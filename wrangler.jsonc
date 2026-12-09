@@ -1,0 +1,31 @@
+{
+  "name": "karaoke-del-atelier",
+  "main": "src/index.js",
+  "compatibility_date": "2026-12-08",
+  "migrations": [
+    {
+      "new_sqlite_classes": [
+        "KaraokeRoom"
+      ],
+      "tag": "v1"
+    }
+  ],
+  "durable_objects": {
+    "bindings": [
+      {
+        "class_name": "KaraokeRoom",
+        "name": "ROOMS"
+      }
+    ]
+  },
+  "observability": {
+    "enabled": true
+  },
+  "assets": {
+    "directory": "./public",
+    "binding": "ASSETS",
+    "run_worker_first": [
+      "/live"
+    ]
+  }
+}

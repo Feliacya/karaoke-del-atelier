@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#101015">
+<title>Karaoke del Atelier</title>
+<link rel="stylesheet" href="/style.css">
+<script src="/app.js" defer></script>
+<script src="/tops.js" defer></script>
+</head>
+<body>
+<header class="top"><a href="/" class="brand"><span class="mark" aria-hidden="true">♫</span><span>Karaoke del Atelier</span></a><span class="tag">KARAOKE EN GRUPO</span><button id="invite" class="secondary" hidden>Copiar invitación</button></header>
+<main>
+<section id="lobby" class="lobby">
+<div class="intro">
+<p class="eyebrow"><span></span> TU SALA DE KARAOKE</p>
+<h1 id="headline">La noche<br>suena <em>mejor<br>juntos.</em></h1>
+<p class="description" id="intro-copy">Pon tus canciones favoritas, comparte el enlace y canta con tu gente. La pista y los micrófonos, en la misma sala.</p>
+<div class="mode-picker" id="mode-picker" role="group" aria-label="Modo de sala">
+<button class="secondary" id="mode-karaoke" type="button" aria-pressed="true">Karaoke</button>
+<button class="secondary" id="mode-tops" type="button" aria-pressed="false">Tops</button>
+</div>
+<form id="entry">
+<div id="top-settings" hidden>
+<label for="top-name">Nombre del top</label>
+<input id="top-name" maxlength="70" placeholder="Ej. Mis videos favoritos">
+<label for="top-size">Puestos por persona</label>
+<select id="top-size"><option>10</option><option>11</option><option>12</option><option>13</option><option>14</option><option>15</option></select>
+<label class="check"><input id="top-clip" type="checkbox"> Reproducir solo los primeros 30 segundos</label>
+</div>
+<label for="name">Tu nombre</label>
+<div class="form-row"><input id="name" name="name" maxlength="30" placeholder="Ej. Valeria" required autocomplete="nickname"><button id="enter" class="primary">Crear sala <span aria-hidden="true">↗</span></button></div>
+</form>
+<p class="capacity" id="capacity">♪ &nbsp; Hasta 10 personas por sala</p>
+</div>
+<div class="poster" aria-hidden="true"><div class="orb"><div class="record"><div class="record-label">♫</div></div></div><i class="spark s1">✦</i><i class="spark s2">✧</i><i class="spark s3">✦</i><div class="bars"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></div>
+</section>
+<section id="studio" hidden>
+<div class="room-head"><div><p class="eyebrow"><span></span> EN VIVO</p><h1>Sala de karaoke</h1></div><a href="/" class="secondary">Salir</a></div>
+<div class="grid">
+<div>
+<section class="card video-card" aria-label="Reproductor de YouTube">
+<div class="stage">
+<div id="player"></div>
+<div id="empty"><span aria-hidden="true">♫</span><strong>El escenario está listo</strong><p>Agrega un video de YouTube para empezar.</p></div>
+<button id="enable-video" class="primary video-unlock" hidden>Activar reproducción</button>
+</div>
+<div class="controls">
+<div class="transport"><button id="play" class="secondary" disabled>Reproducir</button><button id="skip" class="secondary" disabled>Saltar ↠</button></div>
+<div class="timeline"><input type="range" id="seek" min="0" max="0" value="0" aria-label="Posición del video" disabled><span id="time">0:00</span></div>
+</div>
+</section>
+<section class="card audio-card"><div><h2>Micrófono</h2><p id="audio-status">Usa auriculares para reducir el eco.</p></div><div class="audio-buttons"><button id="listen" class="secondary" hidden>Activar sonido</button><button id="mic" class="primary" aria-pressed="false">Activar micrófono</button></div></section>
+</div>
+<aside>
+<section class="card rail"><div class="section-title"><h2>Cola de canciones</h2><span id="queue-count" class="count">0</span></div>
+<form id="queue-form"><label for="link">Enlace de YouTube</label><div class="form-row"><input id="link" required placeholder="https://youtu.be/…" inputmode="url"><button class="primary" aria-label="Agregar video" title="Agregar video">+</button></div></form>
+<ol id="queue"></ol><p id="queue-empty">Aquí aparecerán las próximas canciones.</p>
+</section>
+<section class="card rail people"><div class="section-title"><h2>En la sala</h2><span id="member-count" class="count">0 / 10</span></div><ul id="members"></ul></section>
+</aside>
+</div>
+</section>
+<section id="tops" hidden>
+<div class="room-head"><div><p class="eyebrow"><span></span> TOPS</p><h1 id="top-title"></h1></div><a href="/" class="secondary">Salir</a></div>
+<div class="grid">
+<div>
+<section id="top-prepare" class="card rail">
+<h2>Tu lista privada</h2>
+<p>Ordena los videos con tu favorito en el puesto 1. Cada enlace se hará visible al revelar su puesto.</p>
+<form id="top-form"><div id="top-fields"></div><button class="primary">Confirmar mi lista</button></form>
+<div id="top-locked" hidden><p>Lista confirmada.</p><button id="top-edit" class="secondary">Editar mi lista</button></div>
+</section>
+<section id="top-reveals" class="card rail" hidden>
+<p class="eyebrow"><span></span><span id="top-rank"></span></p>
+<h2 id="top-turn" aria-live="polite"></h2>
+<div class="top-actions"><button id="top-reveal" class="primary" hidden>Revelar mi video</button></div>
+<div id="top-player-wrap" hidden>
+<p id="top-current"></p>
+<button id="top-play" class="primary">Reproducir</button>
+<p id="top-playing" hidden></p>
+<div class="stage" id="top-player" hidden></div>
+</div>
+</section>
+</div>
+<aside>
+<section class="card rail"><div class="section-title"><h2>Participantes</h2><span class="count" id="top-count"></span></div><ul id="top-members"></ul><button id="top-start" class="primary" hidden>Iniciar revelación</button><p id="top-wait"></p></section>
+<section class="card rail people" id="top-history-card" hidden><div class="section-title"><h2>Videos revelados</h2><span class="count" id="top-history-count"></span></div><ol id="top-history"></ol></section>
+</aside>
+</div>
+</section>
+<p id="notice" role="status" hidden></p>
+</main>
+<footer><span>Karaoke del Atelier</span><span>Video de YouTube · Audio en vivo</span></footer>
+</body>
+</html>
