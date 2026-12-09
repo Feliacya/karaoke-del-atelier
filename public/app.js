@@ -1,7 +1,7 @@
 'use strict';
 
 const $ = id => document.getElementById(id);
-const roomCode = new URLSearchParams(location.search).get('sala');
+let roomCode = new URLSearchParams(location.search).get('sala');
 const peers = new Map();
 let socket;
 let state;
@@ -39,15 +39,57 @@ if (roomCode) {
   $('enter').textContent = 'Unirme ↗';
 }
 
-$('entry').addEventListener('submit', event => {
-  event.preventDefault();
-  const name = $('name').value.trim();
-  if (!name) return notice('Escribe tu nombre.');
+function readSession(code) {
+  try { return JSON.parse(localStorage.getItem('atelier:room:' + code)); }
+  catch { return null; }
+}
+function forgetSession(code) {
+  try {
+    localStorage.removeItem('atelier:room:' + code);
+    if (localStorage.getItem('atelier:lastRoom') === code) localStorage.removeItem('atelier:lastRoom');
+  } catch {}
+}
+function rememberSession(message) {
+  if (!message.code || !message.token) return;
+  roomCode = message.code;
+  const url = new URL('/', location.origin);
+  url.searchParams.set('sala', roomCode);
+  if (message.mode === 'tops') url.searchParams.set('modo', 'tops');
+  history.replaceState(null, '', url);
+  try {
+    localStorage.setItem('atelier:room:' + roomCode, JSON.stringify({
+      id: message.id, token: message.token, mode: message.mode
+    }));
+    localStorage.setItem('atelier:lastRoom', roomCode);
+  } catch {}
+}
+
+let reconnectUntil = 0;
+let initialised = false;
+let resumeSession;
+let preferredName;
+
+function connect(resume) {
+  resumeSession = resume;
   $('enter').disabled = true;
-  socket = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/live' + (roomCode ? '?sala=' + encodeURIComponent(roomCode) : ''));
-  socket.onopen = () => send(roomCode ? 'join' : 'create', { name, code: roomCode, ...topSettings() });
+  socket = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') +
+    location.host + '/live' + (roomCode ? '?sala=' + encodeURIComponent(roomCode) : ''));
+  socket.onopen = () => {
+    if (resume) send('resume', { id: resume.id, token: resume.token });
+    else send(roomCode ? 'join' : 'create', { name: preferredName, code: roomCode, ...topSettings() });
+  };
   socket.onmessage = event => {
     const msg = JSON.parse(event.data);
+    if (msg.type === 'resume-unavailable') {
+      forgetSession(roomCode);
+      socket.close(4000);
+      if (initialised) {
+        const url = new URL(location.href);
+        url.searchParams.set('conexion', 'perdida');
+        location.replace(url);
+      } else notice('La sesión anterior expiró. Puedes intentar entrar de nuevo.');
+      return;
+    }
     if (msg.type === 'error') {
       notice(msg.message);
       if (!self) socket.close(4000, 'Fallo al ingresar');
@@ -55,10 +97,18 @@ $('entry').addEventListener('submit', event => {
     if (msg.type === 'welcome') {
       self = msg.id;
       iceServers = msg.iceServers;
+      rememberSession(msg);
+      if (resume) notice('Volviste a la sala.');
+      reconnectUntil = 0;
       $('lobby').hidden = true;
       $(msg.mode === 'tops' ? 'tops' : 'studio').hidden = false;
       $('invite').hidden = false;
-      if (msg.mode !== 'tops') loadYouTube();
+      if (msg.mode === 'tops') restoreTopPicks(msg.picks);
+      if (!initialised) {
+        initialised = true;
+        if (msg.mode === 'tops') loadTopPlayer();
+        else loadYouTube();
+      }
     }
     if (msg.type === 'state') {
       clockOffset = msg.now - Date.now();
@@ -72,19 +122,60 @@ $('entry').addEventListener('submit', event => {
   };
   socket.onclose = event => {
     $('enter').disabled = false;
-    if (!self) {
-      if (event.code !== 4000) notice('No se pudo conectar con la sala.');
-      return;
-    }
-    if (microphone) microphone.stop();
     for (const peer of peers.values()) closePeer(peer);
     peers.clear();
+    loadedKey = null;
     player?.pauseVideo?.();
-    location.replace(location.pathname + '?sala=' + encodeURIComponent(state?.code || roomCode || '') + '&conexion=perdida' + (state?.top ? '&modo=tops' : ''));
+    if (microphone) {
+      microphone.stop();
+      microphone = null;
+      updateMic();
+    }
+    suspendTopPlayer();
+    if (event.code === 4001) {
+      notice('La sala se abrió en otra pestaña.');
+      return;
+    }
+    if (event.code === 4000) return;
+    const previous = readSession(roomCode) || resumeSession;
+    if (!previous) {
+      notice('No se pudo conectar con la sala.');
+      return;
+    }
+    reconnectUntil ||= Date.now() + 115000;
+    if (Date.now() < reconnectUntil) {
+      notice('Se perdió la conexión. Intentando volver a la sala…');
+      setTimeout(() => connect(previous), 1600);
+    } else {
+      forgetSession(roomCode);
+      location.replace(location.href);
+    }
   };
+}
+
+$('entry').addEventListener('submit', event => {
+  event.preventDefault();
+  preferredName = $('name').value.trim();
+  if (!preferredName) return notice('Escribe tu nombre.');
+  connect(null);
 });
 
-if (new URLSearchParams(location.search).has('conexion')) notice('Se perdió la conexión. Intenta volver a unirte.');
+function resumeOnEntry() {
+  const previous = roomCode && readSession(roomCode);
+  if (previous) return connect(previous);
+  if (roomCode) return;
+  try {
+    const last = localStorage.getItem('atelier:lastRoom');
+    const session = last && readSession(last);
+    if (!session) return;
+    const url = new URL('/', location.origin);
+    url.searchParams.set('sala', last);
+    if (session.mode === 'tops') url.searchParams.set('modo', 'tops');
+    $('return-room').href = url.href;
+    $('return-room').hidden = false;
+  } catch {}
+}
+if (new URLSearchParams(location.search).has('conexion')) notice('La sesión anterior expiró. Puedes intentar entrar de nuevo.');
 
 $('invite').onclick = async () => {
   if (!state) return;
@@ -163,7 +254,7 @@ function render() {
     name.textContent = member.name + (member.id === self ? ' (tú)' : '');
     const role = document.createElement('span');
     role.className = 'role';
-    role.textContent = [member.id === state.host && 'Anfitrión', member.mic && 'Mic activo'].filter(Boolean).join(' · ');
+    role.textContent = [member.id === state.host && 'Anfitrión', member.mic && 'Mic activo', member.online === false && 'Reconectando'].filter(Boolean).join(' · ');
     row.append(avatar, name, role);
     return row;
   }));
@@ -171,7 +262,7 @@ function render() {
 }
 
 function loadYouTube() {
-  window.onYouTubeIframeAPIReady = () => {
+  loadYouTubeApi(() => {
     player = new YT.Player('player', {
       playerVars: { controls: 0, disablekb: 1, playsinline: 1, origin: location.origin, rel: 0 },
       events: {
@@ -196,7 +287,12 @@ function loadYouTube() {
         }
       }
     });
-  };
+  });
+}
+
+function loadYouTubeApi(onReady) {
+  if (window.YT?.Player) return onReady();
+  window.onYouTubeIframeAPIReady = onReady;
   const script = document.createElement('script');
   script.src = 'https://www.youtube.com/iframe_api';
   script.onerror = () => notice('No se pudo cargar el reproductor de YouTube.');
@@ -209,7 +305,7 @@ function position() {
   return playback.position + (playback.playing ? Math.max(0, (Date.now() + clockOffset - playback.at) / 1000) : 0);
 }
 function syncVideo() {
-  if (!ready || !state) return;
+  if (!ready || !state || socket?.readyState !== WebSocket.OPEN) return;
   const current = state.current;
   if (!current) {
     if (loadedKey) player.stopVideo();
@@ -284,13 +380,13 @@ function closePeer(peer) {
   clearTimeout(peer.statusTimer);
   peer.audio.remove();
 }
-function connectPeer(id) {
+function connectPeer(id, generation) {
   const pc = new RTCPeerConnection({ iceServers });
   const audio = document.createElement('audio');
   audio.autoplay = true;
   audio.playsInline = true;
   document.body.append(audio);
-  const peer = { pc, audio, created: Date.now(), candidates: [], tasks: Promise.resolve(), sender: null };
+  const peer = { pc, audio, generation, created: Date.now(), candidates: [], tasks: Promise.resolve(), sender: null };
   peers.set(id, peer);
   pc.ontrack = event => {
     audio.srcObject = new MediaStream([event.track]);
@@ -313,15 +409,16 @@ function connectPeer(id) {
 }
 function syncPeers() {
   if (!window.RTCPeerConnection) return;
-  const others = new Set(state.members.map(member => member.id).filter(id => id !== self));
+  const others = new Map(state.members.filter(member => member.id !== self && member.online !== false)
+    .map(member => [member.id, member.generation]));
   for (const [id, peer] of peers) {
-    if (!others.has(id)) {
+    if (!others.has(id) || others.get(id) !== peer.generation) {
       closePeer(peer);
       peers.delete(id);
     }
   }
-  for (const id of others) {
-    if (!peers.has(id)) connectPeer(id);
+  for (const [id, generation] of others) {
+    if (!peers.has(id)) connectPeer(id, generation);
   }
   refreshAudioStatus();
 }

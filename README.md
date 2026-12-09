@@ -24,4 +24,12 @@ npx wrangler deploy
 
 Abre la URL HTTPS que devuelve Wrangler. Prueba con dos navegadores o dispositivos y acepta el permiso del micrófono. Para redes que requieren retransmisión WebRTC, configura `TURN_URL`, `TURN_USERNAME` y `TURN_CREDENTIAL` como secretos del Worker. Usa un servicio TURN con credenciales y cuotas dedicadas. El navegador recibe las credenciales TURN para conectarse.
 
-YouTube debe permitir que el video se reproduzca insertado. La sincronización de video es aproximada. El modo Tops conserva la privacidad de las listas hasta revelar cada puesto.
+## Presentación de Tops
+
+Cada enlace válido muestra una miniatura privada al preparar la lista. Al iniciar la presentación se reproducen automáticamente todas las elecciones de un puesto, en orden de entrada, y luego se continúa con el puesto siguiente hasta llegar al número uno. Los participantes comparten el reloj de reproducción. Si el navegador bloquea el sonido automático, pulsa **Activar sonido**.
+
+YouTube decide qué videos se pueden reproducir insertados. Si el reproductor del anfitrión devuelve un error, el escenario muestra **Abrir en YouTube** y continúa después de unos segundos. El anfitrión también puede avanzar manualmente. La opción de 30 segundos limita cada video durante la presentación.
+
+## Reconexión
+
+Si recargas, cierras la pestaña o pierdes la conexión, puedes volver desde el enlace de sala o desde **Volver a la última sala**, en el mismo navegador. El servidor reserva tu entrada durante dos minutos. La sesión recupera tu lista confirmada y la presentación en curso. El micrófono vuelve silenciado tras una desconexión y puedes activarlo cuando regreses.

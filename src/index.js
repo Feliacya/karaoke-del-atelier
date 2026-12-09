@@ -20,6 +20,7 @@ export default {
   }
 };
 
+const reconnectMs = 120000;
 const videoId = /^[\w-]{11}$/;
 
 function send(socket, payload) {
@@ -29,18 +30,37 @@ function publicState(room) {
   const { code, host, current, queue, playback, members } = room;
   const state = {
     type: 'state', code, host, current, queue, playback, now: Date.now(),
-    members: [...members.values()].map(({ id, name, mic }) => ({ id, name, mic }))
+    members: [...members.values()].map(({ id, name, mic, disconnectedUntil, generation }) => ({ id, name, mic, online: !disconnectedUntil, generation }))
   };
   if (room.top) {
-    const { title, size, clip, turns, cursor, revealed } = room.top;
-    state.top = { title, size, clip, revealed, started: Boolean(turns), next: turns?.[cursor] ?? null };
-    state.members = [...members.values()].map(({ id, name, picks }) => ({ id, name, ready: Boolean(picks) }));
+    const { title, size, clip, turns, revealed, active } = room.top;
+    state.top = { title, size, clip, revealed, started: Boolean(turns), active: active ?? null };
+    state.members = [...members.values()].map(({ id, name, picks, disconnectedUntil }) => ({ id, name, ready: Boolean(picks), online: !disconnectedUntil }));
   }
   return state;
 }
 function skipAbsentTurns(room) {
   const top = room.top;
   while (top.turns[top.cursor] && !room.members.has(top.turns[top.cursor].id)) top.cursor++;
+}
+
+function revealNext(room, now) {
+  const top = room.top;
+  skipAbsentTurns(room);
+  const next = top.turns[top.cursor];
+  if (!next) {
+    top.active = null;
+    return;
+  }
+  const member = room.members.get(next.id);
+  const entry = { rank: next.rank, name: member.name, video: member.picks[next.rank - 1] };
+  top.revealed.push(entry);
+  top.cursor++;
+  const startsAt = now + 1800;
+  top.active = {
+    ...entry, key: crypto.randomUUID(), startsAt,
+    endsAt: startsAt + (top.clip ? 30000 : 45000)
+  };
 }
 
 function handleTop(room, member, msg, fail, broadcast) {
@@ -60,24 +80,38 @@ function handleTop(room, member, msg, fail, broadcast) {
       break;
     case 'top-start':
       if (top.turns || room.host !== member.id) return;
-      if (room.members.size < 2 || [...room.members.values()].some(person => !person.picks)) {
+      const players = [...room.members.values()].filter(person => !person.disconnectedUntil);
+      if (players.length < 2 || players.some(person => !person.picks)) {
         return fail('Deben participar al menos dos personas y todas deben confirmar su lista.');
       }
       top.turns = Array.from({ length: top.size }, (_, index) => top.size - index)
-        .flatMap(rank => [...room.members.keys()].map(id => ({ rank, id })));
+        .flatMap(rank => players.map(({ id }) => ({ rank, id })));
+      revealNext(room, Date.now());
       break;
-    case 'top-reveal': {
-      const next = top.turns?.[top.cursor];
-      if (!next || next.id !== member.id || msg.rank !== next.rank) return;
-      top.revealed.push({ rank: next.rank, name: member.name, video: member.picks[next.rank - 1] });
-      top.cursor++;
-      skipAbsentTurns(room);
+    case 'top-duration': {
+      const active = top.active;
+      if (room.host !== member.id || !active || active.key !== msg.key ||
+          active.blocked || active.duration || !Number.isFinite(msg.seconds) ||
+          msg.seconds < 1 || msg.seconds > 43200) return;
+      active.duration = Math.min(msg.seconds, top.clip ? 30 : msg.seconds);
+      active.endsAt = Math.max(Date.now() + 500, active.startsAt + active.duration * 1000);
       break;
     }
+    case 'top-error': {
+      const active = top.active;
+      if (room.host !== member.id || !active || active.key !== msg.key || active.blocked) return;
+      active.blocked = true;
+      active.endsAt = Date.now() + 6500;
+      break;
+    }
+    case 'top-skip':
+      if (room.host !== member.id || !top.active || top.active.key !== msg.key) return;
+      revealNext(room, Date.now());
+      break;
     default:
       return;
   }
-  broadcast(room);
+  return broadcast(room);
 }
 
 function advance(room) {
@@ -111,15 +145,22 @@ export class KaraokeRoom extends DurableObject {
     return servers;
   }
 
-  broadcast(room) {
+  async broadcast(room) {
     this.ctx.storage.kv.put('room', room);
+    const deadlines = [...room.members.values()].map(member => member.disconnectedUntil).filter(Boolean);
+    if (room.top?.active) deadlines.push(room.top.active.endsAt);
+    if (deadlines.length) await this.ctx.storage.setAlarm(Math.max(Date.now(), Math.min(...deadlines)));
+    else await this.ctx.storage.deleteAlarm();
+    // A newer input may have arrived while the alarm write was pending.
+    room = this.ctx.storage.kv.get('room');
+    if (!room) return;
     const state = publicState(room);
     for (const peer of this.ctx.getWebSockets()) {
       if (room.members.has(peer.deserializeAttachment()?.id)) send(peer, state);
     }
   }
 
-  webSocketMessage(socket, raw) {
+  async webSocketMessage(socket, raw) {
     const session = socket.deserializeAttachment();
     if (typeof raw !== 'string' || raw.length > 65536) return socket.close(1009);
     const now = Date.now();
@@ -138,6 +179,26 @@ export class KaraokeRoom extends DurableObject {
     let room = this.ctx.storage.kv.get('room');
     let member = room?.members.get(session.id);
     if (!member) {
+      if (msg.type === 'resume') {
+        const restored = room?.members.get(msg.id);
+        if (!session.joining || !restored?.token || restored.token !== msg.token ||
+            (restored.disconnectedUntil && restored.disconnectedUntil <= now)) {
+          return send(socket, { type: 'resume-unavailable' });
+        }
+        const previous = this.ctx.getWebSockets().find(peer => peer.deserializeAttachment()?.id === restored.id);
+        if (previous) {
+          previous.serializeAttachment({ ...previous.deserializeAttachment(), id: null });
+          if (previous.readyState === WebSocket.OPEN) previous.close(4001, 'Sesión reemplazada');
+        }
+        restored.disconnectedUntil = null;
+        restored.mic = false;
+        if (room.members.get(room.host)?.disconnectedUntil) room.host = restored.id;
+        restored.generation = (restored.generation || 0) + 1;
+        session.id = restored.id;
+        socket.serializeAttachment(session);
+        this.welcome(socket, room, restored);
+        return broadcast(room);
+      }
       if (!['create', 'join'].includes(msg.type)) return;
       const name = typeof msg.name === 'string' ? msg.name.trim().slice(0, 30) : '';
       if (!name) return fail('Escribe tu nombre para continuar.');
@@ -158,14 +219,13 @@ export class KaraokeRoom extends DurableObject {
           room.top = { title, size: msg.size, clip: msg.clip === true, turns: null, cursor: 0, revealed: [] };
         }
       }
-      member = { id: crypto.randomUUID(), name, mic: false };
+      member = { id: crypto.randomUUID(), token: crypto.randomUUID(), name, mic: false, generation: 0 };
       session.id = member.id;
       socket.serializeAttachment(session);
       room.members.set(member.id, member);
-      room.host ??= member.id;
-      send(socket, { type: 'welcome', id: member.id, iceServers: room.top ? [] : this.iceServers(), mode: room.top ? 'tops' : 'karaoke' });
-      broadcast(room);
-      return;
+      if (!room.host || room.members.get(room.host)?.disconnectedUntil) room.host = member.id;
+      this.welcome(socket, room, member);
+      return broadcast(room);
     }
     if (room.top) return handleTop(room, member, msg, fail, broadcast);
     switch (msg.type) {
@@ -200,28 +260,52 @@ export class KaraokeRoom extends DurableObject {
       default:
         return;
     }
-    broadcast(room);
+    return broadcast(room);
   }
 
-  removeMember(socket) {
+  welcome(socket, room, member) {
+    send(socket, {
+      type: 'welcome', id: member.id, code: room.code, token: member.token,
+      picks: member.picks, iceServers: room.top ? [] : this.iceServers(),
+      mode: room.top ? 'tops' : 'karaoke'
+    });
+  }
+
+  async removeMember(socket) {
     const id = socket.deserializeAttachment()?.id;
     if (!id) return;
     const room = this.ctx.storage.kv.get('room');
-    if (!room?.members.delete(id)) return;
-    if (!room.members.size) {
-      this.ctx.storage.kv.delete('room');
-      return;
+    const member = room?.members.get(id);
+    if (!member || member.disconnectedUntil) return;
+    member.disconnectedUntil = Date.now() + reconnectMs;
+    member.mic = false;
+    if (room.host === id) {
+      room.host = [...room.members.values()].find(person => !person.disconnectedUntil)?.id ?? id;
     }
-    if (room.host === id) room.host = room.members.keys().next().value;
-    if (room.top?.turns) skipAbsentTurns(room);
-    this.broadcast(room);
+    return this.broadcast(room);
+  }
+
+  async alarm() {
+    const room = this.ctx.storage.kv.get('room');
+    if (!room) return;
+    const now = Date.now();
+    for (const [id, member] of room.members) {
+      if (member.disconnectedUntil && member.disconnectedUntil <= now) room.members.delete(id);
+    }
+    if (!room.members.size) return this.ctx.storage.kv.delete('room');
+    if (!room.members.has(room.host)) {
+      room.host = ([...room.members.values()].find(person => !person.disconnectedUntil) ??
+        room.members.values().next().value).id;
+    }
+    if (room.top?.active?.endsAt <= now) revealNext(room, now);
+    return this.broadcast(room);
   }
 
   webSocketClose(socket) {
-    this.removeMember(socket);
+    return this.removeMember(socket);
   }
 
   webSocketError(socket) {
-    this.removeMember(socket);
+    return this.removeMember(socket);
   }
 }

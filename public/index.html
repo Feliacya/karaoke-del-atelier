@@ -32,6 +32,7 @@
 <label for="name">Tu nombre</label>
 <div class="form-row"><input id="name" name="name" maxlength="30" placeholder="Ej. Valeria" required autocomplete="nickname"><button id="enter" class="primary">Crear sala <span aria-hidden="true">↗</span></button></div>
 </form>
+<a class="secondary return-room" id="return-room" hidden>Volver a la última sala</a>
 <p class="capacity" id="capacity">♪ &nbsp; Hasta 10 personas por sala</p>
 </div>
 <div class="poster" aria-hidden="true"><div class="orb"><div class="record"><div class="record-label">♫</div></div></div><i class="spark s1">✦</i><i class="spark s2">✧</i><i class="spark s3">✦</i><div class="bars"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></div>
@@ -72,15 +73,23 @@
 <form id="top-form"><div id="top-fields"></div><button class="primary">Confirmar mi lista</button></form>
 <div id="top-locked" hidden><p>Lista confirmada.</p><button id="top-edit" class="secondary">Editar mi lista</button></div>
 </section>
-<section id="top-reveals" class="card rail" hidden>
+<section id="top-reveals" class="card cinema" hidden>
+<div class="cinema-head">
 <p class="eyebrow"><span></span><span id="top-rank"></span></p>
 <h2 id="top-turn" aria-live="polite"></h2>
-<div class="top-actions"><button id="top-reveal" class="primary" hidden>Revelar mi video</button></div>
+</div>
 <div id="top-player-wrap" hidden>
-<p id="top-current"></p>
-<button id="top-play" class="primary">Reproducir</button>
-<p id="top-playing" hidden></p>
-<div class="stage" id="top-player" hidden></div>
+<div class="stage" id="top-player">
+<div id="top-youtube"></div>
+<div id="top-curtain" hidden><img id="top-poster" alt=""><p id="top-curtain-text"></p></div>
+<button id="top-sound" class="primary video-unlock" hidden>Activar sonido</button>
+</div>
+<div id="top-progress" class="cinema-progress" aria-hidden="true"><span></span></div>
+<div class="cinema-controls">
+<a id="top-external" class="secondary" target="_blank" rel="noopener noreferrer">Abrir en YouTube ↗</a>
+<button id="top-fullscreen" class="secondary" hidden>Pantalla completa</button>
+<button id="top-skip" class="secondary" hidden>Siguiente video</button>
+</div>
 </div>
 </section>
 </div>
