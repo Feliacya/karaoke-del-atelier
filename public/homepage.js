@@ -6,6 +6,11 @@
   const status = document.getElementById('homepage-editor-status');
   const tools = document.getElementById('homepage-tools');
   const update = document.getElementById('homepage-update');
+  const sections = document.getElementById('homepage-sections');
+  const sectionFields = document.getElementById('homepage-section-fields');
+  const sectionTemplate = document.getElementById('homepage-section-template');
+  const addSection = document.getElementById('homepage-add-section');
+  const sectionLimit = document.getElementById('homepage-section-limit');
   const publish = form.querySelector('button[type="submit"]');
   const texts = [...document.querySelectorAll('[data-home-text]')];
   const images = [...document.querySelectorAll('[data-home-image]')].map(image => ({
@@ -13,6 +18,73 @@
   }));
   let current;
   let canEdit = false;
+
+  function imageUrl(slot, revision) {
+    return '/api/portada/imagen/' + slot + '?v=' + revision;
+  }
+
+  function renderSections(data) {
+    sections.replaceChildren();
+    for (const section of data.sections ?? []) {
+      const item = document.createElement('section');
+      item.className = 'card homepage-extra';
+      if (section.title) {
+        const heading = document.createElement('h2');
+        heading.textContent = section.title;
+        item.append(heading);
+      }
+      if (section.text) {
+        const text = document.createElement('p');
+        text.textContent = section.text;
+        item.append(text);
+      }
+      if (data.images[section.id]) {
+        const image = document.createElement('img');
+        image.src = imageUrl(section.id, data.images[section.id]);
+        image.alt = section.alt;
+        image.loading = 'lazy';
+        item.append(image);
+      }
+      sections.append(item);
+    }
+  }
+
+  function updateSectionLimit() {
+    const full = sectionFields.childElementCount >= 8;
+    addSection.disabled = full;
+    sectionLimit.hidden = !full;
+  }
+
+  function addSectionFields(section) {
+    const fieldset = sectionTemplate.content.firstElementChild.cloneNode(true);
+    fieldset.querySelector('[name=sectionId]').value = section.id;
+    for (const field of fieldset.querySelectorAll('[data-section-field]')) {
+      const fieldName = field.dataset.sectionField;
+      field.name = section.id + fieldName;
+      if (['Title', 'Text', 'Alt'].includes(fieldName)) field.value = section[fieldName.toLowerCase()] ?? '';
+    }
+    const preview = fieldset.querySelector('[data-section-preview]');
+    const revision = current.images[section.id];
+    if (revision) {
+      preview.src = imageUrl(section.id, revision);
+      preview.alt = section.alt;
+      preview.hidden = false;
+      fieldset.querySelector('[data-section-remove-image]').hidden = false;
+    }
+    fieldset.querySelector('[data-section-remove]').onclick = () => {
+      fieldset.remove();
+      updateSectionLimit();
+      addSection.focus();
+    };
+    sectionFields.append(fieldset);
+    updateSectionLimit();
+    return fieldset;
+  }
+
+  addSection.onclick = () => {
+    const fieldset = addSectionFields({ id: 'section-' + crypto.randomUUID() });
+    fieldset.querySelector('[data-section-field=Title]').focus();
+  };
 
   function showPage(data) {
     current = data;
@@ -23,8 +95,9 @@
     for (const { element, slot, original } of images) {
       element.alt = data.content?.[slot + 'Alt'] ?? '';
       const revision = data.images[slot];
-      element.src = revision ? '/api/portada/imagen/' + slot + '?v=' + revision : original;
+      element.src = revision ? imageUrl(slot, revision) : original;
     }
+    renderSections(data);
     tools.hidden = !canEdit;
   }
 
@@ -44,6 +117,9 @@
 
   document.getElementById('homepage-edit').onclick = () => {
     form.reset();
+    sectionFields.replaceChildren();
+    for (const section of current.sections ?? []) addSectionFields(section);
+    updateSectionLimit();
     for (const text of texts) form.elements[text.dataset.homeText].value = text.textContent.trim();
     for (const { element, slot } of images) form.elements[slot + 'Alt'].value = element.alt;
     status.textContent = '';

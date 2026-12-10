@@ -109,3 +109,18 @@
 .homepage-dialog-actions p,.homepage-editor-note,.homepage-update{margin:0;font-size:.87rem;color:var(--muted)}
 .homepage-update{margin-top:12px}
 @media(max-width:700px){.home-rewards-grid,.homepage-editor-cards{grid-template-columns:1fr}}
+
+/* The portal menu keeps its light colors in the dark game rooms. */
+#site-header{--ink:#35172d;--muted:#724962;--surface:#fff9fc;--stroke:#e1bdd0;color:var(--ink)}
+#site-header .secondary{background:#fff4fa;border-color:var(--stroke);color:#5d2348}
+#site-header .secondary:hover:not(:disabled){background:#f4d9e9}
+.game-room-tools{display:flex;justify-content:flex-end;margin-top:12px}
+.game-room-tools:has(button[hidden]){display:none}
+#homepage-dialog .homepage-extra-fields{margin:0 0 10px}
+.homepage-extra-actions{display:flex;justify-content:flex-end;margin-bottom:8px}
+.homepage-editor-preview{display:block;max-width:180px;max-height:120px;border-radius:8px;margin:8px 0;object-fit:contain}
+.homepage-extra{margin-top:16px;min-width:0}
+.homepage-extra h2{font:600 1.45rem/1.15 Fredoka,Nunito,sans-serif;color:#66204c;overflow-wrap:anywhere}
+.homepage-extra p{color:var(--muted);white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.6}
+.homepage-extra img{display:block;width:auto;max-width:100%;max-height:590px;object-fit:contain;border-radius:10px}
+.homepage-extra h2+img,.homepage-extra p+img{margin-top:12px}

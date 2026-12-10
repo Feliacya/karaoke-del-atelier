@@ -2,6 +2,8 @@ import { DurableObject } from 'cloudflare:workers';
 import { atelierOrigin, canEditHomepage, discordIdentity } from './discord.js';
 
 const slots = ['hero', 'rewards'];
+const maxSections = 8;
+const sectionId = /^section-[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/;
 const maxImageBytes = 1024 * 1024;
 const fields = {
   heading: 70, introduction: 700, rewardsHeading: 70, rewardsIntro: 500,
@@ -30,8 +32,9 @@ function imageMime(buffer) {
 export async function homepageRoute(request, env, url) {
   const store = env.HOMEPAGE.getByName('portada');
   if (request.method === 'GET' && url.pathname === '/api/portada') return json(await store.read());
-  const slot = url.pathname.match(/^\/api\/portada\/imagen\/(hero|rewards)$/)?.[1];
-  if (request.method === 'GET' && slot) {
+  const slot = url.pathname.slice('/api/portada/imagen/'.length);
+  if (request.method === 'GET' && url.pathname.startsWith('/api/portada/imagen/') &&
+      (slots.includes(slot) || sectionId.test(slot))) {
     const image = await store.readImage(slot);
     if (!image) return json({ error: 'Imagen no disponible.' }, 404);
     return new Response(image.bytes, {
@@ -43,7 +46,7 @@ export async function homepageRoute(request, env, url) {
   if (request.headers.get('Origin') !== expectedOrigin) return json({ error: 'Origen inválido.' }, 403);
   const account = await discordIdentity(request, env);
   if (!canEditHomepage(account.user)) return json({ error: 'Tu cuenta no tiene permiso para editar la portada.' }, 403);
-  if (Number(request.headers.get('Content-Length')) > 2 * maxImageBytes + 32_768) {
+  if (Number(request.headers.get('Content-Length')) > (slots.length + maxSections) * maxImageBytes + 65_536) {
     return invalid('Puedes subir hasta 1 MiB por imagen.');
   }
 
@@ -65,12 +68,31 @@ export async function homepageRoute(request, env, url) {
     content[key] = value.trim();
   }
 
+  let sections = null;
+  if (form.has('sectionsEdition')) {
+    const ids = form.getAll('sectionId');
+    if (ids.length > maxSections || new Set(ids).size !== ids.length ||
+        ids.some(id => typeof id !== 'string' || !sectionId.test(id))) {
+      return invalid('Puedes agregar hasta ocho apartados válidos.');
+    }
+    sections = [];
+    for (const id of ids) {
+      const title = form.get(id + 'Title');
+      const text = form.get(id + 'Text');
+      const alt = form.get(id + 'Alt');
+      if (typeof title !== 'string' || title.length > 70 || typeof text !== 'string' || text.length > 1600 ||
+          typeof alt !== 'string' || alt.length > 150) {
+        return invalid('Revisa la longitud de los textos de los apartados.');
+      }
+      sections.push({ id, title: title.trim(), text: text.trim(), alt: alt.trim() });
+    }
+  }
   const edits = {};
-  for (const item of slots) {
+  for (const item of [...slots, ...(sections ?? []).map(section => section.id)]) {
     const file = form.get(item + 'Image');
     const restore = form.has(item + 'Restore');
     if (file instanceof File && file.size) {
-      if (restore) return invalid('Elige entre subir una imagen o restaurar la original.');
+      if (restore) return invalid('Elige entre subir una imagen o usar la opción de restaurar o quitar.');
       if (file.size > maxImageBytes) return invalid('Puedes subir hasta 1 MiB por imagen.');
       const bytes = await file.arrayBuffer();
       const type = imageMime(bytes);
@@ -80,29 +102,42 @@ export async function homepageRoute(request, env, url) {
       edits[item] = null;
     }
   }
-  const result = await store.save(version, content, edits);
+  const result = await store.save(version, content, edits, sections);
   if (!result) return json({ error: 'La portada cambió mientras la editabas. Recárgala antes de guardar.' }, 409);
-  return json(result);
+  return result.error ? invalid(result.error) : json(result);
 }
 
 export class AtelierHomepage extends DurableObject {
   async read() {
-    return await this.ctx.storage.get('page') ?? { version: 0, content: null, images: {} };
+    const page = await this.ctx.storage.get('page');
+    return { version: 0, content: null, images: {}, sections: [], ...page };
   }
 
   readImage(slot) {
     return this.ctx.storage.get('image:' + slot);
   }
 
-  async save(version, content, edits) {
+  async save(version, content, edits, sections) {
     return this.ctx.storage.transaction(async transaction => {
       const previous = await transaction.get('page') ?? { version: 0, images: {} };
       if (previous.version !== version) return null;
-      const next = { version: version + 1, content, images: { ...previous.images } };
-      for (const slot of slots) {
-        if (!(slot in edits)) continue;
-        if (edits[slot]) {
-          await transaction.put('image:' + slot, edits[slot]);
+      const updatedSections = sections ?? previous.sections ?? [];
+      for (const section of updatedSections) {
+        const hasImage = section.id in edits ? Boolean(edits[section.id]) : Boolean(previous.images[section.id]);
+        if (!section.title && !section.text && !hasImage) {
+          return { error: 'Añade texto o una imagen en cada apartado, o quita los apartados vacíos.' };
+        }
+      }
+      const next = { version: version + 1, content, images: { ...previous.images }, sections: updatedSections };
+      const activeIds = new Set(updatedSections.map(section => section.id));
+      for (const section of previous.sections ?? []) {
+        if (activeIds.has(section.id) || !next.images[section.id]) continue;
+        await transaction.delete('image:' + section.id);
+        delete next.images[section.id];
+      }
+      for (const [slot, image] of Object.entries(edits)) {
+        if (image) {
+          await transaction.put('image:' + slot, image);
           next.images[slot] = next.version;
         } else {
           await transaction.delete('image:' + slot);

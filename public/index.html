@@ -50,6 +50,7 @@
 </div>
 <a class="secondary" href="/tienda">Ver la tienda</a>
 </section>
+<div id="homepage-sections"></div>
 <p class="homepage-update" id="homepage-update" role="status" hidden></p>
 <dialog id="homepage-dialog" aria-labelledby="homepage-dialog-title">
 <form id="homepage-form">
@@ -78,10 +79,30 @@
 <div><label>Título de la tercera tarjeta <input name="shopTitle" maxlength="60" required></label><label>Texto <textarea name="shopText" rows="4" maxlength="350" required></textarea></label></div>
 </div>
 </fieldset>
+<fieldset>
+<legend>Apartados adicionales</legend>
+<input type="hidden" name="sectionsEdition" value="1">
+<div id="homepage-section-fields"></div>
+<button type="button" class="secondary" id="homepage-add-section">Agregar apartado</button>
+<p id="homepage-section-limit" class="homepage-editor-note" hidden>Puedes publicar hasta ocho apartados adicionales.</p>
+</fieldset>
 <p class="homepage-editor-note">Imágenes PNG, JPG, WebP o GIF, de hasta 1 MiB por archivo.</p>
 <div class="homepage-dialog-actions"><button type="submit" class="primary">Publicar cambios</button><p id="homepage-editor-status" role="status"></p></div>
 </form>
 </dialog>
+<template id="homepage-section-template">
+<fieldset class="homepage-extra-fields">
+<legend>Apartado adicional</legend>
+<div class="homepage-extra-actions"><button type="button" class="secondary" data-section-remove>Quitar apartado</button></div>
+<input type="hidden" name="sectionId">
+<label>Título <input data-section-field="Title" maxlength="70"></label>
+<label>Texto <textarea data-section-field="Text" rows="5" maxlength="1600"></textarea></label>
+<img data-section-preview class="homepage-editor-preview" alt="" hidden>
+<label>Imagen <input data-section-field="Image" type="file" accept="image/png,image/jpeg,image/webp,image/gif"></label>
+<label data-section-remove-image class="home-checkbox" hidden><input data-section-field="Restore" type="checkbox"> Quitar imagen</label>
+<label>Texto alternativo de la imagen <input data-section-field="Alt" maxlength="150"></label>
+</fieldset>
+</template>
 </div>
 </main>
 <footer><span>Atelier de Peluches</span><span>Karaoke · Rankear</span></footer>

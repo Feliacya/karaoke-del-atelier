@@ -6,13 +6,16 @@
 <meta name="theme-color" content="#101015">
 <title>Juegos del Atelier</title>
 <link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="/portal.css">
+<script src="/portal.js" defer></script>
 <script src="/app.js" defer></script>
 <script src="/chat.js" defer></script>
 <script src="/tops.js" defer></script>
 </head>
 <body>
-<header class="top"><a href="/" class="brand"><span class="mark" aria-hidden="true">♫</span><span>Atelier de Peluches</span></a><a class="secondary" href="/perfil">Mi perfil</a><button id="invite" class="secondary" hidden>Copiar invitación</button></header>
+<header id="site-header"></header>
 <main>
+<div class="game-room-tools"><button id="invite" class="secondary" type="button" hidden>Copiar invitación</button></div>
 <section id="lobby" class="lobby">
 <header class="lobby-heading">
 <div class="wordmark" aria-hidden="true"><span>JUEGOS</span><span>del Atelier</span></div>

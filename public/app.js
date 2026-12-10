@@ -170,9 +170,7 @@ async function prepareGameAccount() {
   url.searchParams.set('volver', location.pathname + location.search);
   link.href = url.href;
   try {
-    const response = await fetch('/api/session');
-    if (!response.ok) throw new Error('No se pudo comprobar tu sesión.');
-    const { mode, user, problem } = await response.json();
+    const { mode, user, problem } = await loadPortalAccount();
     if (mode !== 'guest' && !user) {
       $('game-login').hidden = false;
       $('game-login-message').textContent = problem === 'membership' ?

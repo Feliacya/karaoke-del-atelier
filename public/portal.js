@@ -439,10 +439,15 @@ async function renderPage(account) {
   }
 }
 
+let portalSession;
+function loadPortalAccount() {
+  return portalSession ??= api('/api/session');
+}
+
 async function boot() {
   const actions = mountShell();
   let account;
-  try { account = await api('/api/session'); }
+  try { account = await loadPortalAccount(); }
   catch { account = { mode: 'unavailable', user: null }; }
   showMenu(actions, account);
   document.dispatchEvent(new CustomEvent('atelier:account', { detail: account }));
