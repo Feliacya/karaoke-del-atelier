@@ -30,9 +30,16 @@
       "/juegos",
       "/juegos/",
       "/perfil",
-      "/perfil/",
       "/auth/*",
-      "/api/*"
+      "/api/*",
+      "/perfil/*",
+      "/cuenta",
+      "/ajustes",
+      "/rankings",
+      "/comandos",
+      "/roles",
+      "/boosters",
+      "/tienda"
     ]
   }
 }

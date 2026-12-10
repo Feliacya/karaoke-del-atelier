@@ -1,11 +1,17 @@
 import { DurableObject } from 'cloudflare:workers';
 import { atelierOrigin, discordIdentity, discordMode, discordRoute } from './discord.js';
+import { camiRoute } from './cami.js';
 
 const roomCode = /^[A-Za-z0-9_-]{12}$/;
 
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
+    if (url.pathname.startsWith('/api/cami/')) return camiRoute(request, env, url);
+    if (/^\/(?:cuenta|ajustes|rankings|comandos|roles|boosters|tienda|perfil\/[0-9]{17,20})$/.test(url.pathname)) {
+      url.pathname = '/perfil';
+      return env.ASSETS.fetch(new Request(url, request));
+    }
     if (url.pathname.startsWith('/auth/') || url.pathname.startsWith('/api/')) return discordRoute(request, env, url);
     if (url.pathname === '/' && url.searchParams.has('sala')) {
       url.pathname = '/juegos';

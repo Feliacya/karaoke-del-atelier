@@ -61,3 +61,13 @@ Configura estas variables en el Worker. Usa secretos de Cloudflare para el secre
 | `DISCORD_BOOSTER_ROLE_ID` | Opcional. ID del rol Booster que usa Cami |
 
 Cuando se configura Discord, el Worker exige una cuenta del servidor para crear o entrar a una sala. Los mensajes del chat usan la identidad validada en la conexión. El portal muestra los roles actuales del miembro. La edición de roles, los datos de perfil y las preferencias de Cami requieren la integración de escritura con el bot.
+
+## Conectar el portal con Cami
+
+La web consulta los mismos perfiles, estadísticas, saldo y catálogo que Discord. Cami aloja una API opcional en Railway y el Worker la consulta desde el servidor.
+
+1. Despliega [la rama `atelier-web-portal` de Cami](https://github.com/Feliacya/misuzu/tree/atelier-web-portal), que incluye `portal_api.py`. En Railway, define `ATELIER_WEB_TOKEN` con un secreto aleatorio de al menos 32 caracteres ASCII y habilita un dominio HTTPS para el servicio. Railway asigna `PORT`.
+2. En las variables del Worker, añade `CAMI_API_ORIGIN` con el origen HTTPS del servicio de Cami, sin ruta. Guarda el mismo `ATELIER_WEB_TOKEN` como secreto del Worker.
+3. Si quieres mostrar las categorías de `/tops` que requieren un canal restringido, configura `ATELIER_WEB_RANKING_CHANNEL_ID` en Railway con un canal que ya cumpla las reglas de Cami. El bot verifica que el miembro tenga acceso antes de mostrar esas categorías. No aparecen en perfiles públicos.
+
+Los perfiles públicos se pueden abrir por su enlace directo. Incluyen el nombre de Discord, el avatar, la descripción de `/descripcion`, la imagen de `/gifprofile` y solo las estadísticas que el propietario marca para publicar. Desde **Ajustes** se puede cambiar la descripción, subir una imagen, indicar una URL o quitar la imagen. Los formularios Booster reutilizan los permisos y los roles de `/booster`. La tienda web muestra los artículos activos y sus precios. Las compras se completan desde Discord.

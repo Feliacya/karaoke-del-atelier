@@ -71,7 +71,7 @@ function returnPath(raw, origin) {
   if (!raw || !raw.startsWith('/') || raw.length > 2048) return '/perfil';
   try {
     const target = new URL(raw, origin);
-    if (target.origin === origin && ['/juegos', '/perfil', '/'].includes(target.pathname)) {
+    if (target.origin === origin && ['/', '/juegos', '/perfil', '/cuenta', '/ajustes', '/roles', '/rankings', '/boosters', '/tienda'].includes(target.pathname)) {
       return target.pathname + target.search;
     }
   } catch {}

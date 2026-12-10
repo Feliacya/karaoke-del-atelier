@@ -1,0 +1,58 @@
+import { atelierOrigin, discordIdentity } from './discord.js';
+
+const publicPath = /^\/perfiles\/[0-9]{17,20}(?:\/imagen)?$/;
+const readPath = /^\/(cuenta|saldo|rankings|tienda|boosters)$/;
+const writePath = /^\/(cuenta|boosters\/(?:color|titulo))$/;
+
+function failure(error, status) {
+  return Response.json({ error }, { status, headers: { 'Cache-Control': 'no-store' } });
+}
+
+export async function camiRoute(request, env, url) {
+  const path = url.pathname.slice('/api/cami'.length);
+  const publicRead = request.method === 'GET' && publicPath.test(path);
+  const edit = request.method === 'PUT' && writePath.test(path);
+  if (!publicRead && !edit && !(request.method === 'GET' && readPath.test(path))) {
+    return failure('Ruta no disponible.', 404);
+  }
+
+  let user;
+  if (!publicRead) {
+    const account = await discordIdentity(request, env);
+    user = account.user;
+    if (!user) return failure('Entra con Discord para continuar.', 401);
+  }
+  if (edit) {
+    const canonical = atelierOrigin(env);
+    if (request.headers.get('Origin') !== (canonical?.origin ?? url.origin)) return failure('Origen inválido.', 403);
+  }
+
+  const origin = env.CAMI_API_ORIGIN?.trim();
+  if (!origin || !env.ATELIER_WEB_TOKEN) return failure('La conexión con Cami aún no está activada.', 503);
+  try {
+    const base = new URL(origin);
+    if (base.protocol !== 'https:' || base.username || base.password) return failure('La conexión con Cami aún no está activada.', 503);
+    const target = new URL(path + url.search, base);
+    const headers = new Headers({ Authorization: 'Bearer ' + env.ATELIER_WEB_TOKEN });
+    if (user) headers.set('X-Atelier-User', user.id);
+    if (edit && request.headers.has('Content-Type')) headers.set('Content-Type', request.headers.get('Content-Type'));
+    const response = await fetch(target, {
+      method: request.method, headers, body: edit ? request.body : null,
+      redirect: 'error', signal: AbortSignal.timeout(12000)
+    });
+    if (!response.headers.get('Content-Type')?.startsWith('application/json') && !path.endsWith('/imagen')) {
+      if (!response.ok) return failure(response.status === 403 ? 'Esta categoría requiere acceso al canal correspondiente en Discord.' :
+        response.status === 404 ? 'No encontramos el perfil.' : 'Cami no pudo responder.', response.status);
+      return failure('Cami devolvió una respuesta inesperada.', 502);
+    }
+    const resultHeaders = new Headers({ 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' });
+    const type = response.headers.get('Content-Type') || '';
+    if (path.endsWith('/imagen') && (!response.ok || !/^image\/(?:gif|png|jpeg|webp)(?:;|$)/.test(type))) {
+      return failure('Imagen no disponible.', 404);
+    }
+    if (type) resultHeaders.set('Content-Type', type);
+    return new Response(response.body, { status: response.status, headers: resultHeaders });
+  } catch {
+    return failure('Cami no está disponible en este momento.', 502);
+  }
+}

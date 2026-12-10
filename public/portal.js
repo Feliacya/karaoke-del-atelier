@@ -1,63 +1,413 @@
 'use strict';
 
+const find = id => document.getElementById(id);
+const path = location.pathname;
+const money = new Intl.NumberFormat('es');
+const sections = [
+  ['/perfil', 'Mi perfil', '♥'], ['/juegos', 'Juegos', '♫'], ['/rankings', 'Rankings', '★'],
+  ['/comandos', 'Comandos', '⌘'], ['/roles', 'Roles', '◆'], ['/boosters', 'Boosters', '✦'], ['/tienda', 'Tienda', '✿']
+];
+const commands = [
+  ['/perfil', 'Consulta la ficha pública de un miembro.'], ['/descripcion', 'Cambia la descripción de tu perfil.'],
+  ['/gifprofile', 'Añade o quita la imagen de tu perfil.'], ['/tipo-perfil', 'Elige tu tipo de perfil.'],
+  ['/consentimiento', 'Gestiona tus preferencias de consentimiento.'], ['/tops', 'Explora clasificaciones por categoría.'],
+  ['/top-monedas', 'Consulta la clasificación de botones.'], ['/saldo', 'Consulta tu saldo y movimientos.'],
+  ['/tienda', 'Abre la tienda de El Atelier.'], ['/booster', 'Gestiona tu título y tu rol de color.']
+];
+
+function make(tag, text = '', className = '') {
+  const element = document.createElement(tag);
+  element.textContent = text;
+  if (className) element.className = className;
+  return element;
+}
+function link(href, label, className) {
+  const anchor = make('a', label, className);
+  anchor.href = href;
+  return anchor;
+}
 function roleLabel(name) {
-  // Match Cami's convention of separating a decorative prefix with a middle dot.
   const label = name.split(/[・·]/).at(-1) ?? '';
   return label.replace(/^[\p{P}\p{S}\p{Cf}\s]+|[\p{S}\p{Cf}\s]+$/gu, '');
 }
+function loginLink(className = 'primary') {
+  return link('/auth/discord?volver=' + encodeURIComponent(path + location.search), 'Entrar con Discord', className);
+}
 
-async function showPortalAccount() {
-  const login = document.getElementById('portal-login');
-  const status = document.getElementById('profile-status');
-  try {
-    const response = await fetch('/api/session' + (status ? '?roles=1' : ''));
-    if (!response.ok) throw new Error();
-    const { mode, user, problem, roles, rolesUnavailable, booster } = await response.json();
-    if (!status) {
-      if (mode === 'discord' && !user) {
-        login.textContent = 'Entrar con Discord';
-        login.href = '/auth/discord?volver=%2Fperfil';
-      }
-      return;
-    }
+async function api(endpoint, init) {
+  const response = await fetch(endpoint, init);
+  const data = await response.json();
+  if (!response.ok) throw new Error(data.error || 'No pudimos completar la solicitud.');
+  return data;
+}
 
-    if (!user) {
-      const result = new URLSearchParams(location.search).get('login');
-      status.textContent = mode !== 'discord' ? 'El acceso con Discord está pendiente de configuración.' :
-        result === 'secreto' ? 'El secreto de Discord está configurado con el ID de la aplicación. El administrador debe actualizarlo en Cloudflare.' :
-        result === 'miembro' || problem === 'membership' ? 'Para entrar, tu cuenta debe pertenecer al servidor de El Atelier.' :
-        result === 'discord' || problem === 'discord' ? 'Discord no respondió. Inténtalo de nuevo.' :
-        result === 'cancelado' ? 'El inicio de sesión se canceló o venció. Puedes intentarlo de nuevo.' :
-        'Entra con Discord para consultar tu cuenta y tus roles.';
-      login.hidden = mode !== 'discord';
-      return;
-    }
+function mountShell() {
+  const header = find('site-header');
+  if (!header) return null;
+  const brand = link('/', '', 'brand');
+  const mark = make('span', '♥', 'mark');
+  mark.setAttribute('aria-hidden', 'true');
+  brand.append(mark, 'Atelier de Peluches');
+  const actions = make('div', '', 'site-actions');
+  header.append(brand, actions);
 
-    status.hidden = true;
-    document.getElementById('profile-account').hidden = false;
-    document.getElementById('profile-name').textContent = user.name;
-    const avatar = document.getElementById('profile-avatar');
-    if (user.avatar) {
-      avatar.src = user.avatar;
-      avatar.hidden = false;
+  const rail = find('portal-rail');
+  for (const [href, label, icon] of sections) {
+    const anchor = link(href, '');
+    const badge = make('span', icon);
+    badge.setAttribute('aria-hidden', 'true');
+    anchor.append(badge, label);
+    if (path === href || (href === '/perfil' && path.startsWith('/perfil/'))) anchor.setAttribute('aria-current', 'page');
+    rail.append(anchor);
+  }
+  return actions;
+}
+
+function showMenu(actions, account) {
+  if (!actions) return;
+  if (!account.user) {
+    if (account.mode === 'discord') actions.append(loginLink('secondary'));
+    return;
+  }
+  const balance = make('a', '', 'site-balance');
+  balance.href = '/tienda';
+  balance.hidden = true;
+  const menu = make('details', '', 'account-menu');
+  const summary = make('summary', '', 'secondary');
+  if (account.user.avatar) {
+    const image = make('img');
+    image.src = account.user.avatar;
+    image.alt = '';
+    image.width = 24;
+    image.height = 24;
+    summary.append(image);
+  }
+  summary.append(make('span', account.user.name, 'account-name'), make('span', '⌄'));
+  const items = make('div', '', 'menu-links');
+  const logout = make('form');
+  logout.method = 'post';
+  logout.action = '/auth/logout';
+  logout.append(make('button', 'Cerrar sesión'));
+  items.append(link('/perfil/' + account.user.id, 'Ver mi perfil público'), link('/cuenta', 'Cuenta'),
+    link('/ajustes', 'Ajustes'), logout);
+  menu.append(summary, items);
+  document.addEventListener('click', event => { if (!menu.contains(event.target)) menu.open = false; });
+  menu.addEventListener('keydown', event => {
+    if (event.key === 'Escape') { menu.open = false; summary.focus(); }
+  });
+  actions.append(balance, menu);
+  api('/api/cami/saldo').then(({ balance: value }) => {
+    balance.textContent = '◉ ' + money.format(value) + ' botones';
+    balance.hidden = false;
+  }).catch(() => {});
+}
+
+function statList(stats) {
+  const list = make('ul', '', 'stat-list');
+  for (const stat of stats) {
+    const item = make('li');
+    item.append(make('span', stat.label), make('strong', money.format(stat.value)));
+    list.append(item);
+  }
+  return list;
+}
+
+function profileView(profile, title) {
+  const card = make('article', '', 'card');
+  const identity = make('div', '', 'profile-identity');
+  if (profile.avatar) {
+    const avatar = make('img');
+    avatar.src = profile.avatar;
+    avatar.alt = '';
+    avatar.width = 54;
+    avatar.height = 54;
+    identity.append(avatar);
+  }
+  identity.append(make('h2', title || profile.name));
+  card.append(identity);
+  if (profile.description) card.append(make('p', profile.description.replace(/@\u200b/g, '@'), 'profile-description'));
+  if (profile.image) {
+    const image = make('img', '', 'profile-artwork');
+    image.src = profile.image;
+    image.alt = 'Imagen de perfil de ' + profile.name;
+    image.referrerPolicy = 'no-referrer';
+    card.append(image);
+  }
+  return card;
+}
+
+function field(label, element) {
+  const wrapper = make('label', label);
+  wrapper.append(element);
+  return wrapper;
+}
+
+function profileEditor(profile) {
+  const form = make('form', '', 'card edit-profile');
+  form.append(make('h2', 'Editar perfil público'));
+  const description = make('textarea');
+  description.name = 'description';
+  description.maxLength = 1000;
+  description.rows = 4;
+  description.value = (profile.description ?? '').replace(/@\u200b/g, '@');
+  const action = make('select');
+  action.name = 'imageAction';
+  for (const [key, title] of [['keep','Conservar imagen'],['url','Usar enlace HTTPS'],['upload','Subir archivo'],['remove','Quitar imagen']]) {
+    action.add(new Option(title, key));
+  }
+  const url = make('input');
+  url.name = 'imageUrl';
+  url.type = 'url';
+  const upload = make('input');
+  upload.name = 'image';
+  upload.type = 'file';
+  upload.accept = 'image/gif,image/png,image/jpeg,image/webp';
+  const urlField = field('Enlace de la imagen', url);
+  const uploadField = field('Archivo de imagen', upload);
+  function updateImageFields() {
+    urlField.hidden = url.disabled = action.value !== 'url';
+    uploadField.hidden = upload.disabled = action.value !== 'upload';
+    url.required = !url.disabled;
+    upload.required = !upload.disabled;
+  }
+  action.onchange = updateImageFields;
+  updateImageFields();
+  const options = make('fieldset');
+  options.append(make('legend', 'Estadísticas visibles en mi perfil'));
+  for (const stat of profile.stats.filter(stat => stat.publishable)) {
+    const check = make('input');
+    check.type = 'checkbox';
+    check.name = 'stat';
+    check.value = stat.id;
+    check.checked = profile.publicStats.includes(stat.id);
+    const label = make('label');
+    label.append(check, stat.label);
+    options.append(label);
+  }
+  const submit = make('button', 'Guardar cambios', 'primary');
+  const status = make('p');
+  status.setAttribute('role', 'status');
+  form.append(field('Descripción', description), field('Imagen de perfil', action), urlField, uploadField, options, submit, status);
+  form.onsubmit = async event => {
+    event.preventDefault();
+    submit.disabled = true;
+    status.textContent = 'Guardando…';
+    try {
+      await api('/api/cami/cuenta', { method: 'PUT', body: new FormData(form) });
+      status.textContent = 'Cambios guardados en Cami.';
+      action.value = 'keep';
+      upload.value = '';
+      updateImageFields();
+    } catch (error) { status.textContent = error.message; }
+    finally { submit.disabled = false; }
+  };
+  return form;
+}
+
+async function rankings(body) {
+  const card = make('section', '', 'card');
+  const select = make('select');
+  select.setAttribute('aria-label', 'Categoría de ranking');
+  const previous = make('button', 'Anterior', 'secondary');
+  const next = make('button', 'Siguiente', 'secondary');
+  const indicator = make('span');
+  const controls = make('div', '', 'panel-controls');
+  const status = make('p');
+  status.setAttribute('role', 'status');
+  const list = make('ol', '', 'ranking-list');
+  controls.append(select, previous, indicator, next);
+  card.append(controls, status, list);
+  body.append(card);
+  let page = 1;
+  async function load() {
+    const query = new URLSearchParams({ pagina: page });
+    if (select.value) query.set('categoria', select.value);
+    select.disabled = previous.disabled = next.disabled = true;
+    status.textContent = 'Cargando…';
+    try {
+      const data = await api('/api/cami/rankings?' + query);
+      if (!select.options.length) for (const option of data.categories) select.add(new Option(option.label, option.id));
+      list.replaceChildren(...data.rows.map((row, index) => {
+        const item = make('li');
+        item.append(link('/perfil/' + row.id, ((page - 1) * 10 + index + 1) + '. ' + row.name),
+          make('strong', money.format(row.value)));
+        return item;
+      }));
+      indicator.textContent = 'Página ' + page;
+      status.textContent = data.rows.length ? '' : 'Todavía no hay registros en esta categoría.';
+      previous.disabled = page <= 1;
+      next.disabled = !data.more;
+    } catch (error) {
+      status.textContent = error.message;
+    } finally { select.disabled = false; }
+  }
+  select.onchange = () => { page = 1; load(); };
+  previous.onclick = () => { page--; load(); };
+  next.onclick = () => { page++; load(); };
+  await load();
+}
+
+async function shop(body) {
+  const { items } = await api('/api/cami/tienda');
+  const panel = make('section', '', 'card');
+  const choices = make('select');
+  choices.setAttribute('aria-label', 'Categoría de la tienda');
+  choices.add(new Option('Todas las categorías', ''));
+  const category = item => item.category || item.kind;
+  for (const key of [...new Set(items.map(category))].sort()) choices.add(new Option(key, key));
+  const list = make('div', '', 'shop-list');
+  function show() {
+    list.replaceChildren(...items.filter(item => !choices.value || category(item) === choices.value).map(item => {
+      const entry = make('article', '', 'shop-item');
+      entry.append(make('strong', item.name), make('p', item.description || ''), make('span', money.format(item.price) + ' botones'));
+      return entry;
+    }));
+  }
+  choices.onchange = show;
+  panel.append(make('h2', 'Catálogo de Cami'), make('p', 'Para comprar, abre /tienda en Discord.'), choices, list);
+  body.append(panel);
+  show();
+}
+
+async function boosters(body, user) {
+  const intro = make('section', '', 'card');
+  intro.append(make('h2', 'Tus beneficios Booster'),
+    make('p', 'Mientras conserves Booster, puedes crear y editar un rol de color y un título personal en El Atelier.'));
+  body.append(intro);
+  if (!user) return;
+  const { eligible, roles, enhanced } = await api('/api/cami/boosters');
+  if (!eligible) return;
+  for (const [kind, title] of [['color', 'Rol de color'], ['titulo', 'Título personal']]) {
+    const form = make('form', '', 'card booster-form');
+    const name = make('input');
+    name.maxLength = 30;
+    name.required = true;
+    name.value = roles[kind]?.name ?? '';
+    const color = make('input');
+    color.type = 'color';
+    color.value = roles[kind]?.color || '#d684bb';
+    const secondColor = make('input');
+    secondColor.type = 'color';
+    secondColor.value = roles[kind]?.secondColor || '#c7a3f0';
+    const style = make('select');
+    style.add(new Option('Sólido', 'solido'));
+    if (enhanced || roles[kind]?.style === 'degradado') style.add(new Option('Degradado', 'degradado'));
+    if (enhanced || roles[kind]?.style === 'holografico') style.add(new Option('Holográfico', 'holografico'));
+    style.value = roles[kind]?.style || 'solido';
+    const firstField = field('Color', color);
+    const secondField = field('Segundo color', secondColor);
+    function updateColorFields() {
+      firstField.hidden = style.value === 'holografico';
+      secondField.hidden = style.value !== 'degradado';
     }
-    document.getElementById('profile-roles').hidden = false;
-    const rolesStatus = document.getElementById('roles-status');
-    const labels = (roles ?? []).map(role => roleLabel(role.name)).filter(Boolean);
-    if (!labels.length) {
-      rolesStatus.textContent = rolesUnavailable ? 'No pudimos cargar los nombres de tus roles.' : 'No tienes roles asignados.';
-      rolesStatus.hidden = false;
-    }
-    const list = document.getElementById('roles-list');
-    for (const label of labels) {
-      const item = document.createElement('li');
-      item.textContent = label;
-      list.append(item);
-    }
-    document.getElementById('profile-booster').hidden = booster !== true;
-  } catch {
-    if (status) status.textContent = 'No pudimos comprobar tu sesión. Recarga la página para volver a intentarlo.';
+    style.onchange = updateColorFields;
+    updateColorFields();
+    const submit = make('button', 'Guardar', 'primary');
+    const status = make('p');
+    status.setAttribute('role','status');
+    form.append(make('h2', title), field('Nombre', name));
+    if (kind === 'color') form.append(field('Estilo', style), firstField, secondField);
+    form.append(submit, status);
+    form.onsubmit = async event => {
+      event.preventDefault();
+      submit.disabled = true;
+      status.textContent = 'Guardando…';
+      try {
+        await api('/api/cami/boosters/' + kind, { method: 'PUT', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ name: name.value, color: color.value, style: style.value, secondColor: secondColor.value }) });
+        status.textContent = 'Rol guardado en Discord.';
+      } catch (error) { status.textContent = error.message; }
+      finally { submit.disabled = false; }
+    };
+    body.append(form);
   }
 }
 
-showPortalAccount();
+async function renderPage(account) {
+  const body = find('workspace-body');
+  if (!body) return;
+  const status = find('profile-status');
+  const heading = find('page-title');
+  heading.textContent = sections.find(([href]) => href === path)?.[1] ??
+    ({ '/cuenta': 'Cuenta', '/ajustes': 'Ajustes' }[path] || 'Perfil público');
+  document.title = heading.textContent + ' · Atelier de Peluches';
+  const user = account.user;
+  try {
+    if (path === '/comandos') {
+      const panel = make('section', '', 'card');
+      const list = make('ul', '', 'command-list');
+      for (const [command, info] of commands) {
+        const item = make('li');
+        item.append(make('code', command), make('span', info));
+        list.append(item);
+      }
+      panel.append(list);
+      body.append(panel);
+      return;
+    }
+    if (path.startsWith('/perfil/')) {
+      const profile = await api('/api/cami/perfiles/' + path.split('/').at(-1));
+      body.append(profileView(profile));
+      if (profile.stats.length) {
+        const stats = make('section', '', 'card');
+        stats.append(make('h2', 'Estadísticas'), statList(profile.stats));
+        body.append(stats);
+      }
+      return;
+    }
+    if (path === '/boosters') return await boosters(body, user);
+    if (!user) {
+      const result = new URLSearchParams(location.search).get('login');
+      const panel = make('section', '', 'card');
+      const issue = ({ secreto: 'El administrador debe actualizar el Client Secret en Cloudflare.',
+        miembro: 'Tu cuenta debe pertenecer al servidor de El Atelier.', discord: 'Discord no respondió. Inténtalo de nuevo.',
+        cancelado: 'El inicio de sesión se canceló o venció.' })[result];
+      panel.append(make('p', issue || (account.mode === 'discord' ? 'Entra con Discord para continuar.' : 'El acceso con Discord está pendiente de configuración.')));
+      if (account.mode === 'discord') panel.append(loginLink());
+      body.append(panel);
+      return;
+    }
+    if (path === '/rankings') return await rankings(body);
+    if (path === '/tienda') return await shop(body);
+    if (path === '/roles') {
+      const data = await api('/api/session?roles=1');
+      const panel = make('section', '', 'card');
+      panel.append(make('h2', 'Mis roles de Discord'));
+      const list = make('ul', '', 'role-list');
+      for (const label of (data.roles ?? []).map(role => roleLabel(role.name)).filter(Boolean)) list.append(make('li', label));
+      if (list.childElementCount) panel.append(list);
+      else panel.append(make('p', data.rolesUnavailable ? 'No se pudieron cargar los roles.' : 'No tienes roles asignados.'));
+      body.append(panel);
+      return;
+    }
+    if (path === '/perfil' || path === '/cuenta') {
+      body.append(profileView(user, user.name));
+      const publicLink = find('workspace-link');
+      publicLink.href = '/perfil/' + user.id;
+      publicLink.textContent = 'Ver perfil público';
+      publicLink.hidden = false;
+    }
+    const profile = await api('/api/cami/cuenta');
+    if (path === '/ajustes') body.append(profileEditor(profile));
+    else {
+      const stats = make('section', '', 'card');
+      stats.append(make('h2', 'Mis estadísticas privadas'), statList(profile.stats), link('/ajustes', 'Editar perfil y visibilidad', 'secondary'));
+      body.append(stats);
+      const artwork = profileView(profile, 'Mi ficha pública');
+      if (profile.description || profile.image) body.append(artwork);
+    }
+  } catch (error) {
+    status.textContent = error.message;
+    status.hidden = false;
+  }
+}
+
+async function boot() {
+  const actions = mountShell();
+  let account;
+  try { account = await api('/api/session'); }
+  catch { account = { mode: 'unavailable', user: null }; }
+  showMenu(actions, account);
+  await renderPage(account);
+}
+boot();

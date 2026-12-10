@@ -3,31 +3,20 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#421331">
-<title>Mi perfil · Atelier de Peluches</title>
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<title>Atelier de Peluches</title>
 <link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="/portal.css">
 <script src="/portal.js" defer></script>
 </head>
-<body>
-<header class="top"><a href="/" class="brand"><span class="mark" aria-hidden="true">♥</span>Atelier de Peluches</a><nav class="portal-nav" aria-label="Navegación principal"><a href="/juegos">Juegos</a><a href="/perfil" aria-current="page">Mi perfil</a></nav></header>
-<main class="portal">
-<div class="room-head"><h1>Mi perfil</h1></div>
-<section class="card rail account-card" aria-label="Cuenta de Discord">
-<p id="profile-status" role="status">Comprobando tu sesión…</p>
-<a class="primary" id="portal-login" href="/auth/discord?volver=%2Fperfil" hidden>Entrar con Discord</a>
-<div id="profile-account" hidden>
-<div class="account-summary">
-<img id="profile-avatar" alt="" width="56" height="56" hidden>
-<div><h2 id="profile-name"></h2><p>Cuenta de Discord</p></div>
-<form action="/auth/logout" method="post"><button class="secondary">Cerrar sesión</button></form>
-</div>
-</div>
-</section>
-<section class="card rail account-card" id="profile-roles" hidden>
-<h2>Mis roles de Discord</h2>
-<p id="roles-status" role="status" hidden></p>
-<ul id="roles-list" class="role-list"></ul>
-<p id="profile-booster" hidden>Booster de El Atelier</p>
+<body class="portal-site">
+<header id="site-header"></header>
+<main class="portal layout">
+<aside id="portal-rail" aria-label="Secciones del Atelier"></aside>
+<section class="workspace" aria-labelledby="page-title">
+<div class="workspace-head"><h1 id="page-title">Mi perfil</h1><a id="workspace-link" class="secondary" hidden></a></div>
+<p id="profile-status" role="status" hidden></p>
+<div id="workspace-body"></div>
 </section>
 </main>
 <footer><span>Atelier de Peluches</span><span>Karaoke · Rankear</span></footer>
