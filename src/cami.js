@@ -38,8 +38,15 @@ export async function camiRoute(request, env, url) {
     if (edit && request.headers.has('Content-Type')) headers.set('Content-Type', request.headers.get('Content-Type'));
     const response = await fetch(target, {
       method: request.method, headers, body: edit ? request.body : null,
-      redirect: 'error', signal: AbortSignal.timeout(12000)
+      redirect: 'manual', signal: AbortSignal.timeout(12000)
     });
+    if (response.status >= 300 && response.status < 400) {
+      // Never forward the shared token to a redirect destination.
+      return failure('La URL configurada de Cami redirige a otra dirección.', 502);
+    }
+    if (response.status === 401) {
+      return failure('Cami rechazó la conexión. El secreto compartido debe coincidir en Railway y Cloudflare.', 502);
+    }
     if (!response.headers.get('Content-Type')?.startsWith('application/json') && !path.endsWith('/imagen')) {
       if (!response.ok) return failure(response.status === 403 ? 'Esta categoría requiere acceso al canal correspondiente en Discord.' :
         response.status === 404 ? 'No encontramos el perfil.' : 'Cami no pudo responder.', response.status);
