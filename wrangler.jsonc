@@ -1,6 +1,7 @@
 {
   "name": "karaoke-del-atelier",
   "main": "src/index.js",
+  "keep_vars": true,
   "compatibility_date": "2026-12-08",
   "migrations": [
     {

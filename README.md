@@ -42,17 +42,17 @@ Karaoke y Rankear comparten el chat. Cada sala guarda hasta 50 mensajes y los re
 
 La portada vive en `/`, el perfil en `/perfil` y las salas en `/juegos`. Los enlaces anteriores con `/?sala=...` redirigen a Juegos.
 
-Para desplegar bajo `atelier.lycantopia.com`, conecta el dominio al Worker en **Settings → Domains & Routes → Add → Custom Domain**. En el Portal de Desarrolladores de Discord registra esta URL de retorno en **OAuth2 → Redirects**:
+Para desplegar bajo `atelierdepeluches.com`, conecta el dominio al Worker en **Settings → Domains & Routes → Add → Custom Domain**. En el Portal de Desarrolladores de Discord registra esta URL de retorno en **OAuth2 → Redirects**:
 
 ```text
-https://atelier.lycantopia.com/auth/discord/callback
+https://atelierdepeluches.com/auth/discord/callback
 ```
 
 Configura estas variables en el Worker. Usa secretos de Cloudflare para el secreto de OAuth, el token del bot y la clave de sesión. Mantén esos valores fuera del repositorio.
 
 | Variable | Valor |
 | --- | --- |
-| `ATELIER_ORIGIN` | `https://atelier.lycantopia.com`, sin barra final |
+| `ATELIER_ORIGIN` | `https://atelierdepeluches.com`, sin barra final |
 | `DISCORD_CLIENT_ID` | ID de la aplicación OAuth de Discord |
 | `DISCORD_CLIENT_SECRET` | Client Secret de la sección OAuth2. Es distinto del ID de la aplicación y del token del bot |
 | `DISCORD_BOT_TOKEN` | Token de un bot presente en El Atelier. Para esta etapa solo consulta miembros y roles |

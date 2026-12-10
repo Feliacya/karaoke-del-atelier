@@ -49,17 +49,22 @@ function mountShell() {
   mark.setAttribute('aria-hidden', 'true');
   brand.append(mark, 'Atelier de Peluches');
   const actions = make('div', '', 'site-actions');
-  header.append(brand, actions);
-
-  const rail = find('portal-rail');
+  const nav = make('nav', '', 'site-nav');
+  nav.setAttribute('aria-label', 'Secciones del Atelier');
   for (const [href, label, icon] of sections) {
     const anchor = link(href, '');
     const badge = make('span', icon);
     badge.setAttribute('aria-hidden', 'true');
     anchor.append(badge, label);
     if (path === href || (href === '/perfil' && path.startsWith('/perfil/'))) anchor.setAttribute('aria-current', 'page');
-    rail.append(anchor);
+    nav.append(anchor);
   }
+  const roblox = link('https://www.roblox.com/discover/?Keyword=Atelier%20de%20Peluches', 'Roblox', 'roblox-link');
+  roblox.target = '_blank';
+  roblox.rel = 'noopener noreferrer';
+  roblox.setAttribute('aria-label', 'Roblox, buscar Atelier de Peluches (se abre en otra pestaña)');
+  actions.append(roblox);
+  header.append(brand, nav, actions);
   return actions;
 }
 
