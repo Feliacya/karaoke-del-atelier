@@ -168,3 +168,23 @@ footer{border-color:#ffd4e640}
 .chat-form input:not([type=range]):not([type=checkbox]){padding:9px}
 .chat-form button{padding:8px 10px}
 .chat-card .chat-status{color:var(--pink)}
+
+.portal{width:min(980px,calc(100% - 32px));padding-bottom:36px}
+.portal-nav{margin-left:auto;display:flex;gap:18px;align-items:center}
+.portal-nav a{color:var(--ink);font-weight:700;text-decoration:none}
+.portal-nav a:hover,.portal-nav a[aria-current]{text-decoration:underline;text-underline-offset:4px}
+.portal-hero{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);align-items:center;gap:24px;margin:38px 0;padding:clamp(18px,5vw,54px);border-radius:24px;border:1px solid #ffc9e467;background:#421331de;box-shadow:0 18px 65px #220d2358}
+.portal-copy h1{font:1000 clamp(2.6rem,8.5vw,6rem)/.9 Nunito,sans-serif;letter-spacing:-.07em;margin:0 0 14px;color:#fff0de}
+.portal-copy h1 em{font-style:normal;color:#ffbad9}
+.portal-copy p{color:var(--muted);max-width:29ch;line-height:1.5}
+.portal-copy a,.account-card a,.welcome-copy #game-login a{display:inline-block;margin:5px 6px 0 0}
+.portal-hero .welcome-art{scale:1.25;justify-self:center;width:min(170px,78%)}
+.account-card{margin-bottom:14px;padding:18px}
+.account-summary{display:flex;align-items:center;gap:13px;flex-wrap:wrap}
+.account-summary form{margin-left:auto}
+.account-summary img,.avatar img{object-fit:cover;border-radius:50%}
+.avatar img{width:100%;height:100%}
+.role-list{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px!important}
+.role-list li{border:1px solid var(--stroke);border-radius:99px;padding:5px 10px;background:#592844;overflow-wrap:anywhere}
+#game-account{color:#71445f;margin:7px 0}
+@media(max-width:540px){.portal-nav{gap:9px;font-size:.8rem}.portal-hero{margin-top:18px;grid-template-columns:minmax(0,1fr) minmax(0,.48fr);gap:9px}.portal-hero .welcome-art{scale:1}.top>a.secondary{font-size:.75rem;padding:7px}.top{gap:7px}}

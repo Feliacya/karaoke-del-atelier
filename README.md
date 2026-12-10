@@ -37,3 +37,27 @@ Si recargas, cierras la pestaña o pierdes la conexión, puedes volver desde el 
 ## Chat de sala
 
 Karaoke y Rankear comparten el chat. Cada sala guarda hasta 50 mensajes y los recupera al reconectar. Los mensajes desaparecen al cerrar la sala. El servidor atribuye cada mensaje al participante de la sesión usando su identificador de sala y su apodo. Cuando se integre Discord, la identidad y el nombre visible se resolverán al entrar a la sala a partir de la sesión autenticada.
+
+## Portal y acceso con Discord
+
+La portada vive en `/`, el perfil en `/perfil` y las salas en `/juegos`. Los enlaces anteriores con `/?sala=...` redirigen a Juegos.
+
+Para desplegar bajo `atelier.lycantopia.com`, conecta el dominio al Worker en **Settings → Domains & Routes → Add → Custom Domain**. En el Portal de Desarrolladores de Discord registra esta URL de retorno en **OAuth2 → Redirects**:
+
+```text
+https://atelier.lycantopia.com/auth/discord/callback
+```
+
+Configura estas variables en el Worker. Usa secretos de Cloudflare para el secreto de OAuth, el token del bot y la clave de sesión. Mantén esos valores fuera del repositorio.
+
+| Variable | Valor |
+| --- | --- |
+| `ATELIER_ORIGIN` | `https://atelier.lycantopia.com`, sin barra final |
+| `DISCORD_CLIENT_ID` | ID de la aplicación OAuth de Discord |
+| `DISCORD_CLIENT_SECRET` | Secreto del cliente OAuth |
+| `DISCORD_BOT_TOKEN` | Token de un bot presente en El Atelier. Para esta etapa solo consulta miembros y roles |
+| `DISCORD_GUILD_ID` | ID del servidor de El Atelier |
+| `ATELIER_SESSION_SECRET` | Clave aleatoria de al menos 32 caracteres, por ejemplo generada con `openssl rand -hex 32` |
+| `DISCORD_BOOSTER_ROLE_ID` | Opcional. ID del rol Booster que usa Cami |
+
+Cuando se configura Discord, el Worker exige una cuenta del servidor para crear o entrar a una sala. Los mensajes del chat usan la identidad validada en la conexión. El portal muestra los roles actuales del miembro. La edición de roles, los datos de perfil y las preferencias de Cami requieren la integración de escritura con el bot.

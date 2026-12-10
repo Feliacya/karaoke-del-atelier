@@ -21,7 +21,7 @@ function thumbnail(video) {
   return 'https://i.ytimg.com/vi/' + video + '/mqdefault.jpg';
 }
 function draftKey() {
-  return 'atelier:draft:' + roomCode;
+  return sessionKey('draft:' + roomCode);
 }
 function restoreTopPicks(picks) {
   ownPicks = picks;
@@ -319,4 +319,4 @@ function syncCinema() {
 }
 
 setInterval(syncCinema, 350);
-resumeOnEntry();
+prepareGameAccount();

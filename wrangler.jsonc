@@ -25,7 +25,14 @@
     "directory": "./public",
     "binding": "ASSETS",
     "run_worker_first": [
-      "/live"
+      "/",
+      "/live",
+      "/juegos",
+      "/juegos/",
+      "/perfil",
+      "/perfil/",
+      "/auth/*",
+      "/api/*"
     ]
   }
 }

@@ -3,144 +3,23 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#101015">
-<title>Juegos del Atelier</title>
+<meta name="theme-color" content="#421331">
+<title>Atelier de Peluches</title>
 <link rel="stylesheet" href="/style.css">
-<script src="/app.js" defer></script>
-<script src="/chat.js" defer></script>
-<script src="/tops.js" defer></script>
+<script src="/portal.js" defer></script>
 </head>
 <body>
-<header class="top"><a href="/" class="brand"><span class="mark" aria-hidden="true">♫</span><span>Atelier de Peluches</span></a><button id="invite" class="secondary" hidden>Copiar invitación</button></header>
-<main>
-<section id="lobby" class="lobby">
-<header class="lobby-heading">
-<div class="wordmark" aria-hidden="true"><span>JUEGOS</span><span>del Atelier</span></div>
-<h1 class="sr-only">Juegos del Atelier</h1>
-</header>
-<div class="lobby-grid">
-<aside class="games-panel" id="mode-picker">
-<h2>Elige un juego</h2>
-<div class="games-list" role="group" aria-label="Modo de sala">
-<button class="game-card" id="mode-karaoke" type="button" aria-pressed="true">
-<span class="game-icon karaoke-icon" aria-hidden="true">♫</span>
-<span class="game-copy"><strong>Karaoke</strong><span>Canten juntos con videos y micrófonos en vivo.</span></span>
-<span class="game-select" aria-hidden="true"></span>
-</button>
-<button class="game-card" id="mode-tops" type="button" aria-pressed="false">
-<span class="game-icon rank-icon" aria-hidden="true">★</span>
-<span class="game-copy"><strong>Rankear</strong><span>Armen sus tops y vean cada puesto en modo cine.</span></span>
-<span class="game-select" aria-hidden="true"></span>
-</button>
+<header class="top"><a href="/" class="brand"><span class="mark" aria-hidden="true">♥</span>Atelier de Peluches</a><nav class="portal-nav" aria-label="Navegación principal"><a href="/juegos">Juegos</a><a href="/perfil">Mi perfil</a></nav></header>
+<main class="portal">
+<section class="portal-hero">
+<div class="portal-copy">
+<h1>Atelier de<br><em>Peluches</em></h1>
+<p>Tu perfil de Discord y los juegos de El Atelier, en un mismo lugar.</p>
+<a class="primary" href="/juegos">Ir a Juegos <span aria-hidden="true">→</span></a>
+<a class="secondary" id="portal-login" href="/perfil">Mi perfil</a>
 </div>
-</aside>
-<div class="intro">
-<div class="welcome-art" aria-hidden="true">
-<span class="art-spark first">✦</span><span class="art-spark second">✧</span>
-<div class="mascot">
-<div class="mascot-crown"></div>
-<div class="mascot-face"><i></i><i></i><b></b></div>
-<div class="mascot-feet"></div>
-</div>
-<span class="art-spark third">♥</span>
-</div>
-<div class="welcome-copy">
-<h2 id="headline">Tu sala de Karaoke</h2>
-<p class="description" id="intro-copy">Crea una sala para cantar con tus amigos.</p>
-<form id="entry">
-<div id="top-settings" hidden>
-<label for="top-name">Nombre del top</label>
-<input id="top-name" maxlength="70" placeholder="Ej. Mis videos favoritos">
-<label for="top-size">Puestos por persona</label>
-<select id="top-size"><option>10</option><option>11</option><option>12</option><option>13</option><option>14</option><option>15</option></select>
-<label class="check"><input id="top-clip" type="checkbox"> Reproducir un fragmento aleatorio de 30 segundos</label>
-</div>
-<label for="name">Tu apodo</label>
-<div class="form-row entry-row"><input id="name" name="name" maxlength="30" placeholder="Ej. Valeria" required autocomplete="nickname"><button id="enter" class="primary">Crear sala <span aria-hidden="true">→</span></button></div>
-</form>
-<a class="secondary return-room" id="return-room" hidden>Volver a la última sala</a>
-<p class="capacity" id="capacity">Las salas solo admiten hasta 10 jugadores.</p>
-</div>
-</div>
-</div>
+<div class="welcome-art" aria-hidden="true"><span class="art-spark first">✦</span><span class="art-spark second">✧</span><div class="mascot"><div class="mascot-crown"></div><div class="mascot-face"><i></i><i></i><b></b></div><div class="mascot-feet"></div></div><span class="art-spark third">♥</span></div>
 </section>
-<section id="studio" hidden>
-<div class="room-head"><div><p class="eyebrow"><span></span> EN VIVO</p><h1>Sala de karaoke</h1></div><a href="/" class="secondary">Salir</a></div>
-<div class="grid">
-<div>
-<section class="card video-card" aria-label="Reproductor de YouTube">
-<div class="stage">
-<div id="player"></div>
-<div id="empty"><span aria-hidden="true">♫</span><strong>El escenario está listo</strong><p>Agrega un video de YouTube para empezar.</p></div>
-<button id="enable-video" class="primary video-unlock" hidden>Activar reproducción</button>
-</div>
-<div class="controls">
-<div class="transport"><button id="play" class="secondary" disabled>Reproducir</button><button id="skip" class="secondary" disabled>Saltar ↠</button></div>
-<div class="timeline"><input type="range" id="seek" min="0" max="0" value="0" aria-label="Posición del video" disabled><span id="time">0:00</span></div>
-</div>
-</section>
-<section class="card audio-card"><div><h2>Micrófono</h2><p id="audio-status">Usa auriculares para reducir el eco.</p></div><div class="audio-buttons"><button id="listen" class="secondary" hidden>Activar sonido</button><button id="mic" class="primary" aria-pressed="false">Activar micrófono</button></div></section>
-</div>
-<aside>
-<section class="card rail"><div class="section-title"><h2>Cola de canciones</h2><span id="queue-count" class="count">0</span></div>
-<form id="queue-form"><label for="link">Enlace de YouTube</label><div class="form-row"><input id="link" required placeholder="https://youtu.be/…" inputmode="url"><button class="primary" aria-label="Agregar video" title="Agregar video">+</button></div></form>
-<ol id="queue"></ol><p id="queue-empty">Aquí aparecerán las próximas canciones.</p>
-</section>
-<div id="studio-chat"></div>
-<section class="card rail people"><div class="section-title"><h2>En la sala</h2><span id="member-count" class="count">0 / 10</span></div><ul id="members"></ul></section>
-</aside>
-</div>
-</section>
-<section id="tops" hidden>
-<div class="room-head"><div><p class="eyebrow"><span></span> RANKEAR</p><h1 id="top-title"></h1></div><a href="/" class="secondary">Salir</a></div>
-<div class="grid">
-<div>
-<section id="top-prepare" class="card rail">
-<h2>Tu lista privada</h2>
-<p>Ordena los videos con tu favorito en el puesto 1. Cada enlace se hará visible al revelar su puesto.</p>
-<form id="top-form"><div id="top-fields"></div><button class="primary">Confirmar mi lista</button></form>
-<div id="top-locked" hidden><p>Lista confirmada.</p><button id="top-edit" class="secondary">Editar mi lista</button></div>
-</section>
-<section id="top-reveals" class="card cinema" hidden>
-<div class="cinema-head">
-<p class="eyebrow"><span></span><span id="top-rank"></span></p>
-<h2 id="top-turn" aria-live="polite"></h2>
-</div>
-<div id="top-player-wrap" hidden>
-<div class="stage" id="top-player">
-<div id="top-youtube"></div>
-<div id="top-curtain" hidden><img id="top-poster" alt=""><p id="top-curtain-text"></p></div>
-<button id="top-sound" class="primary video-unlock" hidden>Activar sonido</button>
-</div>
-<div id="top-progress" class="cinema-progress" aria-hidden="true"><span></span></div>
-<div class="cinema-controls">
-<a id="top-external" class="secondary" target="_blank" rel="noopener noreferrer">Abrir en YouTube ↗</a>
-<button id="top-fullscreen" class="secondary" hidden>Pantalla completa</button>
-<button id="top-skip" class="secondary" hidden>Siguiente video</button>
-</div>
-</div>
-</section>
-</div>
-<aside>
-<section class="card rail"><div class="section-title"><h2>Participantes</h2><span class="count" id="top-count"></span></div><ul id="top-members"></ul><button id="top-start" class="primary" hidden>Iniciar revelación</button><p id="top-wait"></p></section>
-<div id="tops-chat"></div>
-<section class="card rail people" id="top-history-card" hidden><div class="section-title"><h2>Videos revelados</h2><span class="count" id="top-history-count"></span></div><ol id="top-history"></ol></section>
-</aside>
-</div>
-</section>
-<template id="chat-template">
-<section class="card rail chat-card" aria-label="Chat de la sala">
-<h2>Chat de la sala</h2>
-<p class="chat-empty">Aún no hay mensajes.</p>
-<div class="chat-log" role="log" aria-label="Mensajes del chat" tabindex="0"></div>
-<form class="form-row chat-form">
-<input name="message" type="text" maxlength="500" placeholder="Escribe un mensaje…" aria-label="Mensaje para la sala" autocomplete="off" required>
-<button class="primary">Enviar</button>
-</form>
-<p class="chat-status" role="status" hidden></p>
-</section>
-</template>
-<p id="notice" role="status" hidden></p>
 </main>
 <footer><span>Atelier de Peluches</span><span>Karaoke · Rankear</span></footer>
 </body>

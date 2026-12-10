@@ -1,10 +1,20 @@
 import { DurableObject } from 'cloudflare:workers';
+import { discordIdentity, discordMode, discordRoute } from './discord.js';
 
 const roomCode = /^[A-Za-z0-9_-]{12}$/;
 
 export default {
-  fetch(request, env) {
+  async fetch(request, env) {
     const url = new URL(request.url);
+    if (url.pathname.startsWith('/auth/') || url.pathname.startsWith('/api/')) return discordRoute(request, env, url);
+    if (url.pathname === '/' && url.searchParams.has('sala')) {
+      url.pathname = '/juegos';
+      return Response.redirect(url, 302);
+    }
+    if (['/juegos/', '/perfil/'].includes(url.pathname)) {
+      url.pathname = url.pathname.slice(0, -1);
+      return Response.redirect(url, 302);
+    }
     if (url.pathname !== '/live') return env.ASSETS.fetch(request);
     if (request.headers.get('Upgrade')?.toLowerCase() !== 'websocket') {
       return new Response('Se requiere WebSocket.', { status: 426 });
@@ -16,7 +26,16 @@ export default {
     const code = invited ?? btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(9))))
       .replaceAll('+', '-').replaceAll('/', '_');
     url.searchParams.set('code', code);
-    return env.ROOMS.getByName(code).fetch(new Request(url, request));
+    const account = await discordIdentity(request, env);
+    if (account.mode !== 'guest' && !account.user) {
+      const unavailable = account.mode === 'unavailable' || account.problem === 'discord';
+      return new Response('Se requiere una sesión activa de Discord.', { status: unavailable ? 503 : 401 });
+    }
+    const forwarded = new Request(url, request);
+    forwarded.headers.delete('Cookie');
+    forwarded.headers.delete('x-atelier-user');
+    if (account.user) forwarded.headers.set('x-atelier-user', encodeURIComponent(JSON.stringify(account.user)));
+    return env.ROOMS.getByName(code).fetch(forwarded);
   }
 };
 
@@ -32,12 +51,12 @@ function publicState(room) {
   const { code, host, current, queue, playback, members } = room;
   const state = {
     type: 'state', code, host, current, queue, playback, now: Date.now(),
-    members: [...members.values()].map(({ id, name, mic, disconnectedUntil, generation }) => ({ id, name, mic, online: !disconnectedUntil, generation }))
+    members: [...members.values()].map(({ id, name, avatar, mic, disconnectedUntil, generation }) => ({ id, name, avatar, mic, online: !disconnectedUntil, generation }))
   };
   if (room.top) {
     const { title, size, clip, turns, revealed, active } = room.top;
     state.top = { title, size, clip, revealed, started: Boolean(turns), active: active ?? null };
-    state.members = [...members.values()].map(({ id, name, picks, disconnectedUntil }) => ({ id, name, ready: Boolean(picks), online: !disconnectedUntil }));
+    state.members = [...members.values()].map(({ id, name, avatar, picks, disconnectedUntil }) => ({ id, name, avatar, ready: Boolean(picks), online: !disconnectedUntil }));
   }
   return state;
 }
@@ -135,6 +154,8 @@ export class KaraokeRoom extends DurableObject {
     server.serializeAttachment({
       code: url.searchParams.get('code'),
       joining: url.searchParams.has('sala'),
+      identity: request.headers.has('x-atelier-user') ?
+        JSON.parse(decodeURIComponent(request.headers.get('x-atelier-user'))) : null,
       windowStart: Date.now(),
       count: 0
     });
@@ -182,7 +203,7 @@ export class KaraokeRoom extends DurableObject {
     if (room.chat?.some(message => message.id === id)) return respond();
     if (now - (member.lastChatAt ?? 0) < 900) return respond('Espera un momento antes de enviar otro mensaje.');
 
-    const message = { id, sender: member.id, name: member.name, text, at: now };
+    const message = { id, sender: member.id, name: member.name, avatar: member.avatar, text, at: now };
     member.lastChatAt = now;
     room.chat = [...(room.chat ?? []), message].slice(-chatLimit);
     this.ctx.storage.kv.put('room', room);
@@ -192,6 +213,7 @@ export class KaraokeRoom extends DurableObject {
 
   async webSocketMessage(socket, raw) {
     const session = socket.deserializeAttachment();
+    if (discordMode(this.env) !== 'guest' && !session.identity) return socket.close(1008, 'Conéctate con Discord');
     if (typeof raw !== 'string' || raw.length > 65536) return socket.close(1009);
     const now = Date.now();
     if (!session.id && now - session.windowStart > 20000) return socket.close(1008);
@@ -212,6 +234,7 @@ export class KaraokeRoom extends DurableObject {
       if (msg.type === 'resume') {
         const restored = room?.members.get(msg.id);
         if (!session.joining || !restored?.token || restored.token !== msg.token ||
+            restored.discordId !== session.identity?.id ||
             (restored.disconnectedUntil && restored.disconnectedUntil <= now)) {
           return send(socket, { type: 'resume-unavailable' });
         }
@@ -221,6 +244,10 @@ export class KaraokeRoom extends DurableObject {
           if (previous.readyState === WebSocket.OPEN) previous.close(4001, 'Sesión reemplazada');
         }
         restored.disconnectedUntil = null;
+        if (session.identity) {
+          restored.name = session.identity.name;
+          restored.avatar = session.identity.avatar;
+        }
         restored.mic = false;
         if (room.members.get(room.host)?.disconnectedUntil) room.host = restored.id;
         restored.generation = (restored.generation || 0) + 1;
@@ -230,11 +257,15 @@ export class KaraokeRoom extends DurableObject {
         return broadcast(room);
       }
       if (!['create', 'join'].includes(msg.type)) return;
-      const name = typeof msg.name === 'string' ? msg.name.trim().slice(0, 30) : '';
+      const name = session.identity?.name ??
+        (typeof msg.name === 'string' ? msg.name.trim().slice(0, 30) : '');
       if (!name) return fail('Escribe tu nombre para continuar.');
       if (msg.type === 'join') {
         if (!session.joining || msg.code !== session.code) return fail('Enlace de sala inválido.');
         if (!room) return fail('Esta sala ya no está disponible.');
+        if (session.identity && [...room.members.values()].some(person => person.discordId === session.identity.id)) {
+          return fail('Ya tienes una sesión en esta sala. Vuelve desde el navegador donde entraste.');
+        }
         if (room.members.size >= 10) return fail('La sala está llena (10 personas).');
         if (room.top?.turns) return fail('El top ya empezó. Podrás entrar en una nueva sala.');
       } else {
@@ -249,7 +280,10 @@ export class KaraokeRoom extends DurableObject {
           room.top = { title, size: msg.size, clip: msg.clip === true, turns: null, cursor: 0, revealed: [] };
         }
       }
-      member = { id: crypto.randomUUID(), token: crypto.randomUUID(), name, mic: false, generation: 0 };
+      member = {
+        id: crypto.randomUUID(), token: crypto.randomUUID(), name, mic: false, generation: 0,
+        discordId: session.identity?.id, avatar: session.identity?.avatar
+      };
       session.id = member.id;
       socket.serializeAttachment(session);
       room.members.set(member.id, member);

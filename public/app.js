@@ -35,28 +35,32 @@ function host() {
 
 if (roomCode) $('enter').textContent = 'Unirme →';
 
+function sessionKey(key) {
+  return 'atelier:' + (gameAccount ? 'discord:' + gameAccount.id + ':' : '') + key;
+}
+
 function readSession(code) {
-  try { return JSON.parse(localStorage.getItem('atelier:room:' + code)); }
+  try { return JSON.parse(localStorage.getItem(sessionKey('room:' + code))); }
   catch { return null; }
 }
 function forgetSession(code) {
   try {
-    localStorage.removeItem('atelier:room:' + code);
-    if (localStorage.getItem('atelier:lastRoom') === code) localStorage.removeItem('atelier:lastRoom');
+    localStorage.removeItem(sessionKey('room:' + code));
+    if (localStorage.getItem(sessionKey('lastRoom')) === code) localStorage.removeItem(sessionKey('lastRoom'));
   } catch {}
 }
 function rememberSession(message) {
   if (!message.code || !message.token) return;
   roomCode = message.code;
-  const url = new URL('/', location.origin);
+  const url = new URL('/juegos', location.origin);
   url.searchParams.set('sala', roomCode);
   if (message.mode === 'tops') url.searchParams.set('modo', 'tops');
   history.replaceState(null, '', url);
   try {
-    localStorage.setItem('atelier:room:' + roomCode, JSON.stringify({
+    localStorage.setItem(sessionKey('room:' + roomCode), JSON.stringify({
       id: message.id, token: message.token, mode: message.mode
     }));
-    localStorage.setItem('atelier:lastRoom', roomCode);
+    localStorage.setItem(sessionKey('lastRoom'), roomCode);
   } catch {}
 }
 
@@ -64,6 +68,7 @@ let reconnectUntil = 0;
 let initialised = false;
 let resumeSession;
 let preferredName;
+let gameAccount;
 
 function connect(resume) {
   resumeSession = resume;
@@ -155,19 +160,53 @@ function connect(resume) {
 $('entry').addEventListener('submit', event => {
   event.preventDefault();
   preferredName = $('name').value.trim();
-  if (!preferredName) return notice('Escribe tu nombre.');
+  if (!preferredName && !gameAccount) return notice('Escribe tu nombre.');
   connect(null);
 });
+
+async function prepareGameAccount() {
+  const link = $('game-login-link');
+  const url = new URL('/auth/discord', location.origin);
+  url.searchParams.set('volver', location.pathname + location.search);
+  link.href = url.href;
+  try {
+    const response = await fetch('/api/session');
+    if (!response.ok) throw new Error('No se pudo comprobar tu sesión.');
+    const { mode, user, problem } = await response.json();
+    if (mode !== 'guest' && !user) {
+      $('game-login').hidden = false;
+      $('game-login-message').textContent = problem === 'membership' ?
+        'Tu cuenta debe pertenecer al servidor de El Atelier.' :
+        mode === 'unavailable' ? 'El acceso con Discord todavía se está configurando.' : 'Entra con Discord para jugar.';
+      link.hidden = mode === 'unavailable';
+      return;
+    }
+    gameAccount = user;
+    if (user) {
+      $('name').required = false;
+      $('name').hidden = true;
+      $('name-label').hidden = true;
+      $('game-account').textContent = 'Juegas como ' + user.name;
+      $('game-account').hidden = false;
+    }
+    $('entry').hidden = false;
+    resumeOnEntry();
+  } catch {
+    $('game-login').hidden = false;
+    $('game-login-message').textContent = 'No pudimos comprobar tu sesión. Recarga la página para volver a intentarlo.';
+    link.hidden = true;
+  }
+}
 
 function resumeOnEntry() {
   const previous = roomCode && readSession(roomCode);
   if (previous) return connect(previous);
   if (roomCode) return;
   try {
-    const last = localStorage.getItem('atelier:lastRoom');
+    const last = localStorage.getItem(sessionKey('lastRoom'));
     const session = last && readSession(last);
     if (!session) return;
-    const url = new URL('/', location.origin);
+    const url = new URL('/juegos', location.origin);
     url.searchParams.set('sala', last);
     if (session.mode === 'tops') url.searchParams.set('modo', 'tops');
     $('return-room').href = url.href;
@@ -178,7 +217,7 @@ if (new URLSearchParams(location.search).has('conexion')) notice('La sesión ant
 
 $('invite').onclick = async () => {
   if (!state) return;
-  const url = new URL('/', location.origin);
+  const url = new URL('/juegos', location.origin);
   url.searchParams.set('sala', state.code);
   if (state.top) url.searchParams.set('modo', 'tops');
   try {
@@ -247,7 +286,12 @@ function render() {
     row.className = 'person';
     const avatar = document.createElement('span');
     avatar.className = 'avatar';
-    avatar.textContent = Array.from(member.name)[0].toUpperCase();
+    if (member.avatar) {
+      const image = document.createElement('img');
+      image.src = member.avatar;
+      image.alt = '';
+      avatar.append(image);
+    } else avatar.textContent = Array.from(member.name)[0]?.toUpperCase() ?? '?';
     avatar.setAttribute('aria-hidden', 'true');
     const name = document.createElement('span');
     name.textContent = member.name + (member.id === self ? ' (tú)' : '');
