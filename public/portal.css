@@ -1,10 +1,10 @@
 @font-face{font-family:Manrope;src:url("/atelier/fonts/manrope-500-700.woff2") format("woff2");font-style:normal;font-weight:500 700;font-display:swap}
-@font-face{font-family:"Bricolage Grotesque";src:url("/atelier/fonts/bricolage-grotesque-750.woff2") format("woff2");font-style:normal;font-weight:750;font-display:swap}
+@font-face{font-family:Fredoka;src:url("/atelier/fonts/fredoka-600.woff2") format("woff2");font-style:normal;font-weight:600;font-display:swap}
 .portal-site{color-scheme:light;--ink:#35172d;--muted:#724962;--surface:#fff9fc;--stroke:#e1bdd0;--pink:#ffb7d8;--rose:#a1336e;background:radial-gradient(ellipse at 10% 0,#f8cee4,transparent 53%),radial-gradient(ellipse at 90% 35%,#eedaf8,transparent 60%),#fff1f6}
 .portal-site::before{background:radial-gradient(circle,#ab527f 1px,transparent 1.5px) 0 0/22px 22px;opacity:.17}
 #site-header,.portal-site .layout,.portal-site footer{width:min(1320px,calc(100% - 32px));margin-inline:auto}
 #site-header{margin-top:14px;display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;gap:8px;align-items:center;padding:5px 8px;border:1px solid #e7cedb;background:#fffdfef5;border-radius:14px;box-shadow:0 6px 22px #6b32541b;min-height:47px;font:500 .875rem/1.25 Manrope,system-ui,sans-serif}
-#site-header .brand{display:flex;gap:7px;align-items:center;padding:0 6px 0 2px;color:#541d42;font:750 1rem/1.1 "Bricolage Grotesque",Nunito,sans-serif;letter-spacing:-.045em;white-space:nowrap}
+#site-header .brand{display:flex;gap:7px;align-items:center;padding:0 6px 0 2px;color:#541d42;font:600 1.125rem/1.1 Fredoka,Nunito,sans-serif;letter-spacing:-.02em;white-space:nowrap}
 .site-mark{width:32px;height:32px;object-fit:contain;flex:none}
 .site-actions{display:flex;align-items:center;gap:6px}
 .site-balance,.account-menu summary{min-height:32px;border-radius:9px;box-shadow:inset 0 1px #fff,0 1px 2px #6b325419}
