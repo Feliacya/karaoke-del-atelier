@@ -4,23 +4,49 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#101015">
-<title>Karaoke del Atelier</title>
+<title>Juegos del Atelier</title>
 <link rel="stylesheet" href="/style.css">
 <script src="/app.js" defer></script>
 <script src="/tops.js" defer></script>
 </head>
 <body>
-<header class="top"><a href="/" class="brand"><span class="mark" aria-hidden="true">♫</span><span>Karaoke del Atelier</span></a><span class="tag">KARAOKE EN GRUPO</span><button id="invite" class="secondary" hidden>Copiar invitación</button></header>
+<header class="top"><a href="/" class="brand"><span class="mark" aria-hidden="true">♫</span><span>Juegos del Atelier</span></a><span class="tag">JUEGOS EN GRUPO</span><button id="invite" class="secondary" hidden>Copiar invitación</button></header>
 <main>
 <section id="lobby" class="lobby">
-<div class="intro">
-<p class="eyebrow"><span></span> TU SALA DE KARAOKE</p>
-<h1 id="headline">La noche<br>suena <em>mejor<br>juntos.</em></h1>
-<p class="description" id="intro-copy">Pon tus canciones favoritas, comparte el enlace y canta con tu gente. La pista y los micrófonos, en la misma sala.</p>
-<div class="mode-picker" id="mode-picker" role="group" aria-label="Modo de sala">
-<button class="secondary" id="mode-karaoke" type="button" aria-pressed="true">Karaoke</button>
-<button class="secondary" id="mode-tops" type="button" aria-pressed="false">Tops</button>
+<header class="lobby-heading">
+<div class="wordmark" aria-hidden="true"><span>JUEGOS</span><span>del Atelier</span></div>
+<h1 class="sr-only">Juegos del Atelier</h1>
+<p>Juega con amigos por invitación.</p>
+</header>
+<div class="lobby-grid">
+<aside class="games-panel" id="mode-picker">
+<h2>Elige un juego</h2>
+<div class="games-list" role="group" aria-label="Modo de sala">
+<button class="game-card" id="mode-karaoke" type="button" aria-pressed="true">
+<span class="game-icon karaoke-icon" aria-hidden="true">♫</span>
+<span class="game-copy"><strong>Karaoke</strong><span>Canten juntos con videos y micrófonos en vivo.</span></span>
+<span class="game-select" aria-hidden="true"></span>
+</button>
+<button class="game-card" id="mode-tops" type="button" aria-pressed="false">
+<span class="game-icon rank-icon" aria-hidden="true">★</span>
+<span class="game-copy"><strong>Rankear</strong><span>Armen sus tops y vean cada puesto en modo cine.</span></span>
+<span class="game-select" aria-hidden="true"></span>
+</button>
 </div>
+</aside>
+<div class="intro">
+<div class="welcome-art" aria-hidden="true">
+<span class="art-spark first">✦</span><span class="art-spark second">✧</span>
+<div class="mascot">
+<div class="mascot-crown"></div>
+<div class="mascot-face"><i></i><i></i><b></b></div>
+<div class="mascot-feet"></div>
+</div>
+<span class="art-spark third">♥</span>
+</div>
+<div class="welcome-copy">
+<h2 id="headline">Tu sala de Karaoke</h2>
+<p class="description" id="intro-copy">Crea una sala para cantar con tus amigos.</p>
 <form id="entry">
 <div id="top-settings" hidden>
 <label for="top-name">Nombre del top</label>
@@ -29,13 +55,14 @@
 <select id="top-size"><option>10</option><option>11</option><option>12</option><option>13</option><option>14</option><option>15</option></select>
 <label class="check"><input id="top-clip" type="checkbox"> Reproducir solo los primeros 30 segundos</label>
 </div>
-<label for="name">Tu nombre</label>
-<div class="form-row"><input id="name" name="name" maxlength="30" placeholder="Ej. Valeria" required autocomplete="nickname"><button id="enter" class="primary">Crear sala <span aria-hidden="true">↗</span></button></div>
+<label for="name">Tu apodo</label>
+<div class="form-row entry-row"><input id="name" name="name" maxlength="30" placeholder="Ej. Valeria" required autocomplete="nickname"><button id="enter" class="primary">Crear sala <span aria-hidden="true">→</span></button></div>
 </form>
 <a class="secondary return-room" id="return-room" hidden>Volver a la última sala</a>
-<p class="capacity" id="capacity">♪ &nbsp; Hasta 10 personas por sala</p>
+<p class="capacity" id="capacity">Hasta 10 personas por sala</p>
 </div>
-<div class="poster" aria-hidden="true"><div class="orb"><div class="record"><div class="record-label">♫</div></div></div><i class="spark s1">✦</i><i class="spark s2">✧</i><i class="spark s3">✦</i><div class="bars"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></div>
+</div>
+</div>
 </section>
 <section id="studio" hidden>
 <div class="room-head"><div><p class="eyebrow"><span></span> EN VIVO</p><h1>Sala de karaoke</h1></div><a href="/" class="secondary">Salir</a></div>
@@ -64,7 +91,7 @@
 </div>
 </section>
 <section id="tops" hidden>
-<div class="room-head"><div><p class="eyebrow"><span></span> TOPS</p><h1 id="top-title"></h1></div><a href="/" class="secondary">Salir</a></div>
+<div class="room-head"><div><p class="eyebrow"><span></span> RANKEAR</p><h1 id="top-title"></h1></div><a href="/" class="secondary">Salir</a></div>
 <div class="grid">
 <div>
 <section id="top-prepare" class="card rail">
@@ -101,6 +128,6 @@
 </section>
 <p id="notice" role="status" hidden></p>
 </main>
-<footer><span>Karaoke del Atelier</span><span>Video de YouTube · Audio en vivo</span></footer>
+<footer><span>Juegos del Atelier</span><span>Karaoke · Rankear</span></footer>
 </body>
 </html>

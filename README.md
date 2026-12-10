@@ -1,4 +1,4 @@
-# Karaoke del Atelier · Cloudflare Workers
+# Juegos del Atelier · Cloudflare Workers
 
 Karaoke y Tops se sirven en un Worker. Cada sala tiene un Durable Object con estado aislado, almacenamiento SQLite y WebSockets con hibernación. Los micrófonos se conectan entre navegadores mediante WebRTC.
 

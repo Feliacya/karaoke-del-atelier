@@ -33,11 +33,7 @@ function host() {
   return state?.host === self;
 }
 
-if (roomCode) {
-  $('headline').innerHTML = 'Te toca<br><em>cantar.</em>';
-  $('intro-copy').textContent = 'Te invitaron a una sala de karaoke. Escribe tu nombre para entrar y escuchar a tu gente.';
-  $('enter').textContent = 'Unirme ↗';
-}
+if (roomCode) $('enter').textContent = 'Unirme →';
 
 function readSession(code) {
   try { return JSON.parse(localStorage.getItem('atelier:room:' + code)); }

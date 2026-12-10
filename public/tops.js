@@ -33,15 +33,10 @@ function setMode(mode) {
   $('mode-tops').setAttribute('aria-pressed', String(tops));
   $('top-settings').hidden = !tops || Boolean(roomCode);
   $('top-name').required = tops && !roomCode;
-  if (tops) {
-    $('headline').innerHTML = roomCode ? 'Te toca<br><em>elegir.</em>' : 'Puesto<br>por <em>puesto.</em>';
-    $('intro-copy').textContent = roomCode
-      ? 'Te invitaron a un top. Entra y prepara tu lista privada de videos.'
-      : 'Crea un ranking de YouTube con tus amigos. Guarden sus elecciones y descúbranlas por turnos.';
-  } else if (!roomCode) {
-    $('headline').innerHTML = 'La noche<br>suena <em>mejor<br>juntos.</em>';
-    $('intro-copy').textContent = 'Pon tus canciones favoritas, comparte el enlace y canta con tu gente. La pista y los micrófonos, en la misma sala.';
-  }
+  $('headline').textContent = roomCode ? (tops ? 'Invitación a Rankear' : 'Invitación a Karaoke') :
+    (tops ? 'Tu sala de Rankear' : 'Tu sala de Karaoke');
+  $('intro-copy').textContent = roomCode ? 'Escribe tu apodo para unirte a la sala.' :
+    (tops ? 'Elige cómo se presentará el top de tu sala.' : 'Crea una sala para cantar con tus amigos.');
 }
 
 $('mode-picker').hidden = Boolean(roomCode);
