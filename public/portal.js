@@ -4,9 +4,19 @@ const find = id => document.getElementById(id);
 const path = location.pathname;
 const money = new Intl.NumberFormat('es');
 const sections = [
-  ['/perfil', 'Mi perfil', '♥'], ['/juegos', 'Juegos', '♫'], ['/rankings', 'Rankings', '★'],
-  ['/comandos', 'Comandos', '⌘'], ['/roles', 'Roles', '◆'], ['/boosters', 'Boosters', '✦'], ['/tienda', 'Tienda', '✿']
+  ['/perfil', 'Perfil', 'profile'], ['/juegos', 'Juegos', 'games'], ['/rankings', 'Rankings', 'rankings'],
+  ['/comandos', 'Comandos', 'commands'], ['/roles', 'Roles', 'roles'], ['/boosters', 'Boosters', 'boosters'], ['/tienda', 'Tienda', 'store']
 ];
+const iconPaths = {
+  profile: 'M15.5 7.5a3.5 3.5 0 1 1-7 0 3.5 3.5 0 0 1 7 0ZM5 20v-2a4 4 0 0 1 4-4h6a4 4 0 0 1 4 4v2',
+  games: 'M7.5 8h9a4 4 0 0 1 3.9 3.2l1.1 5.2a2 2 0 0 1-3.4 1.8l-2.3-2.4H8.2l-2.3 2.4a2 2 0 0 1-3.4-1.8l1.1-5.2A4 4 0 0 1 7.5 8Zm0 2.9v3.3m-1.6-1.6h3.3m7-.4h.01m2-1.6h.01',
+  rankings: 'M4 20h16M5 20v-7h4v7m1 0V9h4v11m1 0V5h4v15',
+  commands: 'M5 5h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2Zm2.5 4 3 3-3 3m6 0h4',
+  roles: 'M12 3 4 6v5c0 5 3.5 8 8 10 4.5-2 8-5 8-10V6l-8-3Zm-3 9 2 2 4-4',
+  boosters: 'm13 3-8 11h6l-1 7 9-11h-6l1-7Z',
+  store: 'M5 10h14l-1 10H6L5 10Zm4 1V7a3 3 0 0 1 6 0v4',
+  chevron: 'm7 10 5 5 5-5'
+};
 const commands = [
   ['/perfil', 'Consulta la ficha pública de un miembro.'], ['/descripcion', 'Cambia la descripción de tu perfil.'],
   ['/gifprofile', 'Añade o quita la imagen de tu perfil.'], ['/tipo-perfil', 'Elige tu tipo de perfil.'],
@@ -20,6 +30,16 @@ function make(tag, text = '', className = '') {
   element.textContent = text;
   if (className) element.className = className;
   return element;
+}
+function headerIcon(name) {
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  svg.setAttribute('viewBox', '0 0 24 24');
+  svg.setAttribute('aria-hidden', 'true');
+  svg.classList.add('header-icon', 'header-icon-' + name);
+  const drawing = document.createElementNS(svg.namespaceURI, 'path');
+  drawing.setAttribute('d', iconPaths[name]);
+  svg.append(drawing);
+  return svg;
 }
 function link(href, label, className) {
   const anchor = make('a', label, className);
@@ -47,7 +67,7 @@ function mountShell() {
   const brand = link('/', '', 'brand');
   brand.setAttribute('aria-label', 'Atelier de Peluches, inicio');
   const mark = make('img', '', 'site-mark');
-  mark.src = '/atelier/fresita.png';
+  mark.src = '/atelier/dona-algodon.png';
   mark.alt = '';
   mark.width = 34;
   mark.height = 34;
@@ -57,9 +77,7 @@ function mountShell() {
   nav.setAttribute('aria-label', 'Secciones del Atelier');
   for (const [href, label, icon] of sections) {
     const anchor = link(href, '');
-    const badge = make('span', icon);
-    badge.setAttribute('aria-hidden', 'true');
-    anchor.append(badge, label);
+    anchor.append(headerIcon(icon), label);
     if (path === href || (href === '/perfil' && path.startsWith('/perfil/'))) anchor.setAttribute('aria-current', 'page');
     nav.append(anchor);
   }
@@ -100,7 +118,7 @@ function showMenu(actions, account) {
   } else {
     summary.append(make('span', account.user.name.slice(0, 1).toLocaleUpperCase(), 'account-initial'));
   }
-  summary.append(make('span', account.user.name, 'account-name'), make('span', '⌄'));
+  summary.append(make('span', account.user.name, 'account-name'), headerIcon('chevron'));
   const items = make('div', '', 'menu-links');
   const logout = make('form');
   logout.method = 'post';
@@ -351,7 +369,7 @@ async function renderPage(account) {
   if (!body) return;
   const status = find('profile-status');
   const heading = find('page-title');
-  heading.textContent = sections.find(([href]) => href === path)?.[1] ??
+  heading.textContent = path === '/perfil' ? 'Mi perfil' : sections.find(([href]) => href === path)?.[1] ??
     ({ '/cuenta': 'Cuenta', '/ajustes': 'Ajustes' }[path] || 'Perfil público');
   document.title = heading.textContent + ' · Atelier de Peluches';
   const user = account.user;
