@@ -8,7 +8,6 @@ main,.top,footer{width:min(1180px,calc(100% - 80px));margin-inline:auto}
 .brand{text-decoration:none;color:var(--ink);font:700 clamp(18px,3vw,27px)/1.05 "Space Grotesk",sans-serif;letter-spacing:-.05em;display:flex;align-items:center}
 .mark{flex:none;display:grid;place-items:center;color:#171224;background:var(--rose);width:37px;height:37px;border-radius:11px;font-size:23px;margin-right:10px;letter-spacing:0}
 
-.tag{margin-left:auto;color:var(--muted);font-size:11px;letter-spacing:.19em;font-weight:700}
 main{flex:1}
 .lobby{display:grid;grid-template-columns:1fr 1.03fr;align-items:center;gap:64px;padding:64px 0 72px}
 .eyebrow{color:var(--pink);font-size:12px;font-weight:700;letter-spacing:.2em;margin:0 0 17px;display:flex;align-items:center;gap:10px}
@@ -103,8 +102,8 @@ h2{margin:0;font-size:18px;letter-spacing:-.035em}
 body{background:radial-gradient(ellipse at 35% 0,#9b2c69,transparent 60%),linear-gradient(145deg,#4d163d,#681744 61%,#3c153a);position:relative;isolation:isolate}
 body::before{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(circle,#ffd1e9 1px,transparent 1.5px) 0 0/19px 19px;opacity:.11;z-index:-1}
 .top{height:68px;border-color:#ffd4e640}
+#invite{margin-left:auto}
 .mark{color:#401032;background:#ffb7d7}
-.tag{letter-spacing:.16em}
 .lobby{display:block;width:min(100%,1000px);margin:36px auto;padding:28px 32px 32px;border:1px solid #ffc9e44d;border-radius:30px;background:#421331cf;box-shadow:0 20px 70px #220d235c,inset 0 1px #ffe0ed30}
 .lobby-heading{text-align:center;margin:3px auto 28px}
 .wordmark{display:inline-flex;position:relative;flex-direction:column;align-items:center;font-family:Nunito,"DM Sans",sans-serif;font-weight:1000;line-height:.82;transform:rotate(-5deg);color:#fff1dc;text-shadow:0 4px #6c204f,0 8px #311428;-webkit-text-stroke:1px #62204a}
@@ -113,7 +112,6 @@ body::before{content:"";position:absolute;inset:0;pointer-events:none;background
 .wordmark::before,.wordmark::after{content:"✦";position:absolute;color:#ffd59d;-webkit-text-stroke:0;text-shadow:none;font-size:clamp(1rem,3vw,2rem)}
 .wordmark::before{left:-1.22em;top:12%}
 .wordmark::after{right:-1.3em;bottom:10%}
-.lobby-heading p{margin:20px 0 0;color:#fbe2ee;font-weight:600}
 .lobby-grid{display:grid;grid-template-columns:minmax(0,1.38fr) minmax(0,1fr);grid-template-areas:"form games";gap:17px}
 .lobby-grid:has(.games-panel[hidden]){max-width:570px;margin-inline:auto;grid-template-columns:minmax(0,1fr);grid-template-areas:"form"}
 .intro,.games-panel{border:1px solid #ffe0ea55;border-radius:20px}
@@ -155,5 +153,5 @@ body::before{content:"";position:absolute;inset:0;pointer-events:none;background
 .grid>div,.grid>aside,.transport{min-width:0}
 footer{border-color:#ffd4e640}
 @media(max-width:800px){main,.top,footer{width:calc(100% - 32px)}.lobby{padding:22px}.intro{padding:16px;gap:10px}.grid{grid-template-columns:minmax(0,1fr)}}
-@media(max-width:650px){.lobby{margin:20px auto;padding:17px}.lobby-heading{margin-bottom:19px}.lobby-grid{grid-template-columns:minmax(0,1fr);grid-template-areas:"games" "form"}.games-list{grid-template-columns:repeat(2,minmax(0,1fr))}.tag{display:none}#invite{margin-left:auto;white-space:normal}.controls{flex-wrap:wrap}.timeline{min-width:120px}.audio-card button{white-space:normal}.room-head{align-items:center}}
+@media(max-width:650px){.lobby{margin:20px auto;padding:17px}.lobby-heading{margin-bottom:19px}.lobby-grid{grid-template-columns:minmax(0,1fr);grid-template-areas:"games" "form"}.games-list{grid-template-columns:repeat(2,minmax(0,1fr))}#invite{margin-left:auto;white-space:normal}.controls{flex-wrap:wrap}.timeline{min-width:120px}.audio-card button{white-space:normal}.room-head{align-items:center}}
 @media(max-width:420px){.lobby{padding:12px}.games-panel{padding:12px}.game-card{grid-template-columns:30px minmax(0,1fr);gap:6px;padding:7px}.game-icon{width:30px;height:30px;font-size:1.05rem}.game-copy strong{font-size:1rem}.game-copy span{font-size:.68rem}.game-select{display:none}.intro{padding:12px;grid-template-columns:minmax(75px,.58fr) minmax(0,1.42fr)}.welcome-art{min-height:130px}}

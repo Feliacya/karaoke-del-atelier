@@ -8,6 +8,7 @@ let cinemaPlayer;
 let cinemaReady = false;
 let cinemaKey;
 let cinemaStarted = false;
+let cinemaProbing = false;
 let cinemaError;
 let cinemaMuted = false;
 let reportedDuration;
@@ -113,12 +114,12 @@ $('top-fullscreen').onclick = () => {
 };
 $('top-fullscreen').hidden = !document.fullscreenEnabled;
 $('top-sound').onclick = () => {
-  if (!cinemaReady || !state.top.active) return;
+  if (!cinemaReady || !state.top.active || cinemaProbing) return;
   cinemaMuted = false;
   cinemaPlayer.unMute();
   const active = state.top.active;
   if (cinemaStarted && active.key === cinemaKey && !active.blocked && !cinemaError) {
-    cinemaPlayer.seekTo(cinemaPosition(active), true);
+    cinemaPlayer.seekTo((active.offset ?? 0) + cinemaPosition(active), true);
     cinemaPlayer.playVideo();
   }
   $('top-sound').hidden = true;
@@ -195,7 +196,7 @@ function loadTopPlayer() {
           syncCinema();
         },
         onAutoplayBlocked: () => {
-          if (!cinemaStarted || cinemaError) return;
+          if (!cinemaStarted || cinemaProbing || cinemaError) return;
           if (!cinemaMuted) {
             cinemaMuted = true;
             cinemaPlayer.mute();
@@ -204,7 +205,7 @@ function loadTopPlayer() {
           $('top-sound').hidden = false;
         },
         onError: () => {
-          if (!cinemaStarted) return;
+          if (!cinemaStarted && !cinemaProbing) return;
           cinemaError = cinemaKey;
           syncCinema();
         }
@@ -213,10 +214,28 @@ function loadTopPlayer() {
   });
 }
 
-function suspendTopPlayer() {
-  if (cinemaReady) cinemaPlayer.stopVideo();
-  cinemaKey = null;
+function stopCinemaPlayback() {
+  if (cinemaReady) {
+    cinemaPlayer.stopVideo();
+    if (cinemaProbing && !cinemaMuted) cinemaPlayer.unMute();
+  }
+  cinemaProbing = false;
   cinemaStarted = false;
+}
+
+function suspendTopPlayer() {
+  stopCinemaPlayback();
+  cinemaKey = null;
+}
+
+function reportCinemaDuration(active) {
+  if (!host() || active.duration || reportedDuration === active.key ||
+      cinemaPlayer.getVideoData()?.video_id !== active.video) return;
+  const seconds = cinemaPlayer.getDuration();
+  if (seconds >= 1) {
+    reportedDuration = active.key;
+    send('top-duration', { key: active.key, seconds });
+  }
 }
 
 function cinemaPosition(active) {
@@ -239,44 +258,63 @@ function syncCinema() {
   }
   const now = Date.now() + clockOffset;
   const elapsed = cinemaPosition(active);
-  const progress = Math.min(1, elapsed * 1000 / Math.max(1, active.endsAt - active.startsAt));
+  const preparing = active.offset === null;
+  const ended = now >= active.endsAt;
+  const progress = preparing ? 0 : Math.min(1, elapsed * 1000 / Math.max(1, active.endsAt - active.startsAt));
   $('top-progress').firstElementChild.style.width = progress * 100 + '%';
   const failed = cinemaError === active.key || active.blocked;
-  const waiting = now < active.startsAt || !cinemaReady;
+  const waiting = preparing || now < active.startsAt || !cinemaReady || ended;
   $('top-curtain').hidden = !failed && !waiting;
   $('top-curtain-text').textContent = failed ? 'YouTube no permite reproducir este video aquí. Puedes abrirlo en YouTube.' :
-    'La siguiente selección está por empezar';
+    preparing ? 'Seleccionando un fragmento del video…' : 'La siguiente selección está por empezar';
   if (failed) {
     $('top-sound').hidden = true;
-    if (cinemaStarted) {
-      cinemaStarted = false;
-      cinemaPlayer.stopVideo();
-    }
+    if (cinemaStarted || cinemaProbing) stopCinemaPlayback();
     if (host() && !active.blocked && reportedError !== active.key) {
       reportedError = active.key;
       send('top-error', { key: active.key });
     }
     return;
   }
-  if (waiting || now >= active.endsAt) return;
+  if (ended) {
+    $('top-sound').hidden = true;
+    if (cinemaStarted || cinemaProbing) stopCinemaPlayback();
+    return;
+  }
+  if (preparing) {
+    $('top-sound').hidden = true;
+    if (!cinemaReady || !host()) {
+      if (cinemaProbing) stopCinemaPlayback();
+      return;
+    }
+    if (!cinemaProbing) {
+      // YouTube may only report the duration after playback begins.
+      cinemaProbing = true;
+      cinemaPlayer.mute();
+      cinemaPlayer.loadVideoById({ videoId: active.video });
+    } else {
+      reportCinemaDuration(active);
+    }
+    return;
+  }
+  if (cinemaProbing) {
+    stopCinemaPlayback();
+    $('top-sound').hidden = !cinemaMuted;
+  }
+  if (waiting) return;
+  const offset = active.offset ?? 0;
+  const current = offset + elapsed;
   if (!cinemaStarted) {
     cinemaStarted = true;
-    const args = { videoId: active.video, startSeconds: elapsed };
-    if (clip) args.endSeconds = 30;
+    const args = { videoId: active.video, startSeconds: current };
+    if (clip) args.endSeconds = offset + (active.duration ?? 30);
     cinemaPlayer.loadVideoById(args);
     return;
   }
-  const playing = cinemaPlayer.getPlayerState() === 1;
-  if (!playing || cinemaPlayer.getVideoData()?.video_id !== active.video) return;
-  if (host() && !active.duration && reportedDuration !== active.key) {
-    const seconds = cinemaPlayer.getDuration();
-    if (seconds >= 1) {
-      reportedDuration = active.key;
-      send('top-duration', { key: active.key, seconds });
-    }
-  }
-  if (Math.abs(cinemaPlayer.getCurrentTime() - elapsed) > 1.5) {
-    cinemaPlayer.seekTo(elapsed, true);
+  if (cinemaPlayer.getPlayerState() !== 1 || cinemaPlayer.getVideoData()?.video_id !== active.video) return;
+  reportCinemaDuration(active);
+  if (Math.abs(cinemaPlayer.getCurrentTime() - current) > 1.5) {
+    cinemaPlayer.seekTo(current, true);
   }
 }
 

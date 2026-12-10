@@ -10,13 +10,12 @@
 <script src="/tops.js" defer></script>
 </head>
 <body>
-<header class="top"><a href="/" class="brand"><span class="mark" aria-hidden="true">♫</span><span>Juegos del Atelier</span></a><span class="tag">JUEGOS EN GRUPO</span><button id="invite" class="secondary" hidden>Copiar invitación</button></header>
+<header class="top"><a href="/" class="brand"><span class="mark" aria-hidden="true">♫</span><span>Atelier de Peluches</span></a><button id="invite" class="secondary" hidden>Copiar invitación</button></header>
 <main>
 <section id="lobby" class="lobby">
 <header class="lobby-heading">
 <div class="wordmark" aria-hidden="true"><span>JUEGOS</span><span>del Atelier</span></div>
 <h1 class="sr-only">Juegos del Atelier</h1>
-<p>Juega con amigos por invitación.</p>
 </header>
 <div class="lobby-grid">
 <aside class="games-panel" id="mode-picker">
@@ -53,13 +52,13 @@
 <input id="top-name" maxlength="70" placeholder="Ej. Mis videos favoritos">
 <label for="top-size">Puestos por persona</label>
 <select id="top-size"><option>10</option><option>11</option><option>12</option><option>13</option><option>14</option><option>15</option></select>
-<label class="check"><input id="top-clip" type="checkbox"> Reproducir solo los primeros 30 segundos</label>
+<label class="check"><input id="top-clip" type="checkbox"> Reproducir un fragmento aleatorio de 30 segundos</label>
 </div>
 <label for="name">Tu apodo</label>
 <div class="form-row entry-row"><input id="name" name="name" maxlength="30" placeholder="Ej. Valeria" required autocomplete="nickname"><button id="enter" class="primary">Crear sala <span aria-hidden="true">→</span></button></div>
 </form>
 <a class="secondary return-room" id="return-room" hidden>Volver a la última sala</a>
-<p class="capacity" id="capacity">Hasta 10 personas por sala</p>
+<p class="capacity" id="capacity">Las salas solo admiten hasta 10 jugadores.</p>
 </div>
 </div>
 </div>
@@ -128,6 +127,6 @@
 </section>
 <p id="notice" role="status" hidden></p>
 </main>
-<footer><span>Juegos del Atelier</span><span>Karaoke · Rankear</span></footer>
+<footer><span>Atelier de Peluches</span><span>Karaoke · Rankear</span></footer>
 </body>
 </html>

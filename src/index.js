@@ -59,7 +59,8 @@ function revealNext(room, now) {
   const startsAt = now + 1800;
   top.active = {
     ...entry, key: crypto.randomUUID(), startsAt,
-    endsAt: startsAt + (top.clip ? 30000 : 45000)
+    offset: top.clip ? null : 0,
+    endsAt: top.clip ? now + 20000 : startsAt + 45000
   };
 }
 
@@ -93,7 +94,13 @@ function handleTop(room, member, msg, fail, broadcast) {
       if (room.host !== member.id || !active || active.key !== msg.key ||
           active.blocked || active.duration || !Number.isFinite(msg.seconds) ||
           msg.seconds < 1 || msg.seconds > 43200) return;
-      active.duration = Math.min(msg.seconds, top.clip ? 30 : msg.seconds);
+      if (active.offset === null) {
+        active.duration = Math.min(msg.seconds, 30);
+        active.offset = Math.random() * (msg.seconds - active.duration);
+        active.startsAt = Date.now() + 1800;
+      } else {
+        active.duration = top.clip ? Math.min(msg.seconds, 30) : msg.seconds;
+      }
       active.endsAt = Math.max(Date.now() + 500, active.startsAt + active.duration * 1000);
       break;
     }

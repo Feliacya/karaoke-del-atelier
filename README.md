@@ -28,7 +28,7 @@ Abre la URL HTTPS que devuelve Wrangler. Prueba con dos navegadores o dispositiv
 
 Cada enlace válido muestra una miniatura privada al preparar la lista. Al iniciar la presentación se reproducen automáticamente todas las elecciones de un puesto, en orden de entrada, y luego se continúa con el puesto siguiente hasta llegar al número uno. Los participantes comparten el reloj de reproducción. Si el navegador bloquea el sonido automático, pulsa **Activar sonido**.
 
-YouTube decide qué videos se pueden reproducir insertados. Si el reproductor del anfitrión devuelve un error, el escenario muestra **Abrir en YouTube** y continúa después de unos segundos. El anfitrión también puede avanzar manualmente. La opción de 30 segundos limita cada video durante la presentación.
+YouTube decide qué videos se pueden reproducir insertados. Si el reproductor del anfitrión devuelve un error, el escenario muestra **Abrir en YouTube** y continúa después de unos segundos. El anfitrión también puede avanzar manualmente. Con la opción de 30 segundos, la sala elige un fragmento aleatorio que todos ven sincronizado. Los videos de 30 segundos o menos se muestran completos.
 
 ## Reconexión
 
