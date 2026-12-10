@@ -1,5 +1,5 @@
 import { DurableObject } from 'cloudflare:workers';
-import { discordIdentity, discordMode, discordRoute } from './discord.js';
+import { atelierOrigin, discordIdentity, discordMode, discordRoute } from './discord.js';
 
 const roomCode = /^[A-Za-z0-9_-]{12}$/;
 
@@ -20,7 +20,9 @@ export default {
       return new Response('Se requiere WebSocket.', { status: 426 });
     }
     const origin = request.headers.get('Origin');
-    if (origin && origin !== url.origin) return new Response('Origen inválido.', { status: 403 });
+    const canonical = atelierOrigin(env);
+    const expectedOrigin = canonical?.host === url.host ? canonical.origin : url.origin;
+    if (origin && origin !== expectedOrigin) return new Response('Origen inválido.', { status: 403 });
     const invited = url.searchParams.get('sala');
     if (invited !== null && !roomCode.test(invited)) return new Response('Enlace inválido.', { status: 400 });
     const code = invited ?? btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(9))))

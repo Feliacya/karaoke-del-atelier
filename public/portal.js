@@ -18,6 +18,7 @@ async function showPortalAccount() {
     if (!user) {
       const result = new URLSearchParams(location.search).get('login');
       status.textContent = mode !== 'discord' ? 'El acceso con Discord está pendiente de configuración.' :
+        result === 'secreto' ? 'El secreto de Discord está configurado con el ID de la aplicación. El administrador debe actualizarlo en Cloudflare.' :
         result === 'miembro' || problem === 'membership' ? 'Para entrar, tu cuenta debe pertenecer al servidor de El Atelier.' :
         result === 'discord' || problem === 'discord' ? 'Discord no respondió. Inténtalo de nuevo.' :
         result === 'cancelado' ? 'El inicio de sesión se canceló o venció. Puedes intentarlo de nuevo.' :

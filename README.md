@@ -54,7 +54,7 @@ Configura estas variables en el Worker. Usa secretos de Cloudflare para el secre
 | --- | --- |
 | `ATELIER_ORIGIN` | `https://atelier.lycantopia.com`, sin barra final |
 | `DISCORD_CLIENT_ID` | ID de la aplicación OAuth de Discord |
-| `DISCORD_CLIENT_SECRET` | Secreto del cliente OAuth |
+| `DISCORD_CLIENT_SECRET` | Client Secret de la sección OAuth2. Es distinto del ID de la aplicación y del token del bot |
 | `DISCORD_BOT_TOKEN` | Token de un bot presente en El Atelier. Para esta etapa solo consulta miembros y roles |
 | `DISCORD_GUILD_ID` | ID del servidor de El Atelier |
 | `ATELIER_SESSION_SECRET` | Clave aleatoria de al menos 32 caracteres, por ejemplo generada con `openssl rand -hex 32` |

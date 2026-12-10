@@ -9,9 +9,19 @@ const configKeys = [
   'DISCORD_GUILD_ID', 'ATELIER_SESSION_SECRET', 'ATELIER_ORIGIN'
 ];
 
+export function atelierOrigin(env) {
+  try {
+    const url = new URL(env.ATELIER_ORIGIN.trim());
+    if (url.protocol === 'https:' && url.pathname === '/' && !url.search && !url.hash &&
+        !url.username && !url.password) return url;
+  } catch {}
+  return null;
+}
+
 export function discordMode(env) {
   if (!configKeys.some(key => env[key])) return 'guest';
-  return configKeys.every(key => env[key]) && env.ATELIER_SESSION_SECRET.length >= 32 ? 'discord' : 'unavailable';
+  return configKeys.every(key => env[key]) && env.ATELIER_SESSION_SECRET.length >= 32 && atelierOrigin(env)
+    ? 'discord' : 'unavailable';
 }
 
 function cookie(request, name) {
@@ -128,22 +138,31 @@ export async function discordRoute(request, env, url) {
     return json({ mode, user, roles, booster: boosterId ? assigned.has(boosterId) : null });
   }
   if (url.pathname === '/auth/logout') {
-    if (request.method !== 'POST' || request.headers.get('Origin') !== url.origin) return json({ error: 'Solicitud inválida' }, 403);
+    const canonical = atelierOrigin(env);
+    const expectedOrigin = canonical?.host === url.host ? canonical.origin : url.origin;
+    if (request.method !== 'POST' || request.headers.get('Origin') !== expectedOrigin) {
+      return json({ error: 'Solicitud inválida' }, 403);
+    }
     return redirect('/', [setCookie(sessionCookie, '', 0)]);
   }
   if (!['/auth/discord', callback].includes(url.pathname)) return json({ error: 'Ruta no encontrada' }, 404);
   if (request.method !== 'GET') return json({ error: 'Método no permitido' }, 405);
   if (mode !== 'discord') return redirect('/perfil?login=config');
-  if (url.origin !== env.ATELIER_ORIGIN) {
-    const target = new URL(url.pathname + url.search, env.ATELIER_ORIGIN);
-    return redirect(target.href);
+  if (env.DISCORD_CLIENT_SECRET.trim() === env.DISCORD_CLIENT_ID.trim()) {
+    return redirect('/perfil?login=secreto');
+  }
+  const canonical = atelierOrigin(env);
+  // Only switch hostnames here. The public HTTPS origin is used for OAuth and
+  // the request scheme seen by the Worker may reflect its reverse proxy.
+  if (url.host !== canonical.host) {
+    return redirect(new URL(url.pathname + url.search, canonical).href);
   }
 
-  const redirectUri = env.ATELIER_ORIGIN + callback;
+  const redirectUri = canonical.origin + callback;
   if (url.pathname === '/auth/discord') {
     const state = encode(crypto.getRandomValues(new Uint8Array(32)));
     const login = await seal({
-      kind: 'login', state, returnTo: returnPath(url.searchParams.get('volver'), url.origin),
+      kind: 'login', state, returnTo: returnPath(url.searchParams.get('volver'), canonical.origin),
       exp: Date.now() + loginSeconds * 1000
     }, env);
     const authorization = new URL('https://discord.com/oauth2/authorize');
