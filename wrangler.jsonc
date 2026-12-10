@@ -9,6 +9,12 @@
         "KaraokeRoom"
       ],
       "tag": "v1"
+    },
+    {
+      "new_sqlite_classes": [
+        "AtelierHomepage"
+      ],
+      "tag": "v2"
     }
   ],
   "durable_objects": {
@@ -16,6 +22,10 @@
       {
         "class_name": "KaraokeRoom",
         "name": "ROOMS"
+      },
+      {
+        "class_name": "AtelierHomepage",
+        "name": "HOMEPAGE"
       }
     ]
   },

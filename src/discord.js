@@ -9,6 +9,10 @@ const configKeys = [
   'DISCORD_GUILD_ID', 'ATELIER_SESSION_SECRET', 'ATELIER_ORIGIN'
 ];
 
+export function canEditHomepage(user) {
+  return user?.id === '396368473397395477';
+}
+
 export function atelierOrigin(env) {
   try {
     const url = new URL(env.ATELIER_ORIGIN.trim());
@@ -126,7 +130,7 @@ export async function discordRoute(request, env, url) {
     if (request.method !== 'GET') return json({ error: 'Método no permitido' }, 405);
     const { user, member, problem } = await discordIdentity(request, env);
     if (!user) return json({ mode, user: null, problem });
-    if (url.searchParams.get('roles') !== '1') return json({ mode, user });
+    if (url.searchParams.get('roles') !== '1') return json({ mode, user, canEditHomepage: canEditHomepage(user) });
     const catalogue = await fetch(api + '/guilds/' + env.DISCORD_GUILD_ID + '/roles', {
       headers: { Authorization: 'Bot ' + env.DISCORD_BOT_TOKEN }
     });

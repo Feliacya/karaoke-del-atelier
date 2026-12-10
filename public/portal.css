@@ -3,7 +3,7 @@
 .portal-site{color-scheme:light;--ink:#35172d;--muted:#724962;--surface:#fff9fc;--stroke:#e1bdd0;--pink:#ffb7d8;--rose:#a1336e;background:radial-gradient(ellipse at 10% 0,#f8cee4,transparent 53%),radial-gradient(ellipse at 90% 35%,#eedaf8,transparent 60%),#fff1f6}
 .portal-site::before{background:radial-gradient(circle,#ab527f 1px,transparent 1.5px) 0 0/22px 22px;opacity:.17}
 #site-header,.portal-site .layout,.portal-site footer{width:min(1320px,calc(100% - 32px));margin-inline:auto}
-#site-header{margin-top:14px;display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;gap:8px;align-items:center;padding:5px 8px;border:1px solid #e7cedb;background:#fffdfef5;border-radius:14px;box-shadow:0 6px 22px #6b32541b;min-height:47px;font:500 .875rem/1.25 Manrope,system-ui,sans-serif}
+#site-header{margin-top:14px;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px;align-items:center;padding:5px 8px;border:1px solid #e7cedb;background:#fffdfef5;border-radius:14px;box-shadow:0 6px 22px #6b32541b;min-height:47px;font:500 .875rem/1.25 Manrope,system-ui,sans-serif}
 #site-header .brand{display:flex;gap:7px;align-items:center;padding:0 6px 0 2px;color:#541d42;font:600 1.125rem/1.1 Fredoka,Nunito,sans-serif;letter-spacing:-.02em;white-space:nowrap}
 .site-mark{width:32px;height:32px;object-fit:contain;flex:none}
 .site-actions{display:flex;align-items:center;gap:6px}
@@ -31,9 +31,6 @@
 .header-icon-chevron{width:14px;height:14px;flex-basis:14px;stroke-width:1.9;transition:transform .16s ease}
 .account-menu[open] .header-icon-chevron{transform:rotate(180deg)}
 @media(prefers-reduced-motion:reduce){.header-icon-chevron{transition:none}}
-.roblox-link{display:flex;align-items:center;gap:7px;padding:6px 10px;border:1px solid #831c55;border-radius:9px;background:linear-gradient(#b63b7c,#90235f);box-shadow:inset 0 1px #ffd6ea50,0 2px 4px #69234a38;color:#fff;text-decoration:none;font-size:.875rem;font-weight:700;white-space:nowrap}
-.roblox-link::before{content:"";width:10px;height:10px;background:currentColor;transform:rotate(16deg);mask-image:radial-gradient(circle at center,transparent 2px,#000 2.4px)}
-.roblox-link:hover{background:#7e1e51}
 .workspace-head{display:flex;gap:10px;align-items:center;justify-content:space-between;margin-bottom:15px;min-width:0}
 .workspace-head h1{font:1000 clamp(1.7rem,5vw,3rem)/1 Nunito,sans-serif;letter-spacing:-.06em;margin:0;overflow-wrap:anywhere}
 .workspace .card{margin-bottom:13px;padding:16px}
@@ -63,7 +60,7 @@
 .panel-controls{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:10px 0}
 .portal-site .role-list li{background:#f4daea}
 @media(max-width:1140px){
-  #site-header{grid-template-columns:minmax(0,1fr) auto auto;gap:7px}
+  #site-header{grid-template-columns:minmax(0,1fr) auto;gap:7px}
   .site-nav{grid-row:2;grid-column:1/-1;justify-content:flex-start;overflow-x:auto;padding:4px 2px 1px;border:0;border-top:1px solid var(--stroke);scrollbar-width:thin}
   .site-nav a{flex:none}
 }
@@ -74,7 +71,6 @@
   .site-actions{gap:5px}
   .account-menu .account-name{max-width:60px}
   .site-balance{font-size:.86rem;padding:4px 5px;max-width:128px}
-  .roblox-link{font-size:.88rem;padding:5px 7px}
   .portal-site .portal-hero{min-height:230px}
 }
 @media(max-width:480px){
@@ -87,3 +83,29 @@
 @media(max-width:380px){
   .account-menu .account-name{display:none}
 }
+
+.homepage-tools{display:flex;justify-content:flex-end;margin-bottom:10px}
+.portal-copy h1,.portal-copy p,.home-rewards p,.home-rewards h2,.home-rewards h3{overflow-wrap:anywhere}
+.portal-copy p,.home-rewards p{white-space:pre-line}
+.home-rewards{margin-top:22px;border:1px solid var(--stroke);border-radius:20px;background:#fff8fbdc;padding:clamp(14px,3vw,24px)}
+.home-rewards-head{display:flex;align-items:center;justify-content:space-between;gap:14px}
+.home-rewards-head h2{font:600 clamp(1.5rem,4vw,2rem)/1 Fredoka,Nunito,sans-serif;color:#66204c}
+.home-rewards-head p{color:var(--muted);max-width:66ch;margin:8px 0 0;line-height:1.5}
+.home-rewards-head img{width:64px;height:64px;object-fit:contain;flex:none}
+.home-rewards-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:14px 0 4px}
+.home-rewards-grid h3{font-size:1rem;margin:0;color:#66204c}
+.home-rewards-grid p{font-size:.88rem;line-height:1.55}
+.home-rewards>a{display:inline-block}
+#homepage-dialog{width:min(820px,calc(100% - 24px));max-height:90dvh;padding:18px;color:var(--ink);background:#fff9fc;border:1px solid var(--stroke);border-radius:15px;box-shadow:0 18px 70px #42133165}
+#homepage-dialog::backdrop{background:#36132988}
+.homepage-dialog-header,.homepage-dialog-actions{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+#homepage-dialog fieldset{margin:14px 0;padding:12px;border:1px solid var(--stroke);border-radius:9px;min-width:0}
+#homepage-dialog legend{font-weight:700;color:#66204c}
+#homepage-dialog input:not([type=checkbox]),#homepage-dialog textarea{display:block;width:100%;margin-top:4px}
+#homepage-dialog textarea{resize:vertical}
+#homepage-dialog .home-checkbox{display:flex;align-items:center;gap:7px}
+.home-checkbox input{accent-color:#992760}
+.homepage-editor-cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
+.homepage-dialog-actions p,.homepage-editor-note,.homepage-update{margin:0;font-size:.87rem;color:var(--muted)}
+.homepage-update{margin-top:12px}
+@media(max-width:700px){.home-rewards-grid,.homepage-editor-cards{grid-template-columns:1fr}}

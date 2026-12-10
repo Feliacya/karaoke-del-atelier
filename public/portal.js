@@ -81,11 +81,7 @@ function mountShell() {
     if (path === href || (href === '/perfil' && path.startsWith('/perfil/'))) anchor.setAttribute('aria-current', 'page');
     nav.append(anchor);
   }
-  const roblox = link('https://www.roblox.com/discover/?Keyword=Atelier%20de%20Peluches', 'Roblox', 'roblox-link');
-  roblox.target = '_blank';
-  roblox.rel = 'noopener noreferrer';
-  roblox.setAttribute('aria-label', 'Roblox, buscar Atelier de Peluches (se abre en otra pestaña)');
-  header.append(brand, nav, roblox, actions);
+  header.append(brand, nav, actions);
   return actions;
 }
 
@@ -449,6 +445,7 @@ async function boot() {
   try { account = await api('/api/session'); }
   catch { account = { mode: 'unavailable', user: null }; }
   showMenu(actions, account);
+  document.dispatchEvent(new CustomEvent('atelier:account', { detail: account }));
   await renderPage(account);
 }
 boot();

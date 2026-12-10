@@ -7,21 +7,81 @@
 <title>Atelier de Peluches</title>
 <link rel="stylesheet" href="/style.css">
 <link rel="stylesheet" href="/portal.css">
+<script src="/homepage.js" defer></script>
 <script src="/portal.js" defer></script>
 </head>
 <body class="portal-site">
 <header id="site-header"></header>
 <main class="portal layout">
 <div class="workspace">
+<div class="homepage-tools" hidden id="homepage-tools">
+<button class="secondary" id="homepage-edit" type="button">Editar portada</button>
+</div>
 <section class="portal-hero">
 <div class="portal-copy">
-<h1>Atelier de<br><em>Peluches</em></h1>
-<p>Tu perfil de Discord y los juegos de El Atelier, en un mismo lugar.</p>
+<h1 data-home-text="heading">Atelier de Peluches</h1>
+<p data-home-text="introduction">Un servidor de Discord para conversar, compartir tus gustos y jugar en comunidad. Cami acompaña el Atelier con perfiles, actividades, clasificaciones y una tienda de peluches.</p>
 <a class="primary" href="/juegos">Ir a Juegos <span aria-hidden="true">→</span></a>
-<a class="secondary" id="portal-login" href="/perfil">Mi perfil</a>
+<a class="secondary" href="/perfil">Mi perfil</a>
 </div>
-<div class="portal-art" aria-hidden="true"><img src="/atelier/conejita-nube.png" width="128" height="128" alt=""></div>
+<div class="portal-art"><img data-home-image="hero" src="/atelier/conejita-nube.png" width="128" height="128" alt=""></div>
 </section>
+<section class="home-rewards" aria-labelledby="home-rewards-title">
+<div class="home-rewards-head">
+<div>
+<h2 id="home-rewards-title" data-home-text="rewardsHeading">Cómo ganar botones</h2>
+<p data-home-text="rewardsIntro">Los botones son la moneda del Atelier. Cami los acredita en tu cuenta de Discord. Puedes consultar tu saldo arriba al iniciar sesión o con /saldo en el servidor.</p>
+</div>
+<img data-home-image="rewards" src="/atelier/boton.png" width="64" height="64" alt="">
+</div>
+<div class="home-rewards-grid">
+<article class="card">
+<h3 data-home-text="chatTitle">Participa en el chat</h3>
+<p data-home-text="chatText">Escribe en los canales de Discord donde Cami tiene activadas las recompensas. Hay un intervalo entre premios por mensajes.</p>
+</article>
+<article class="card">
+<h3 data-home-text="workTitle">Usa /work</h3>
+<p data-home-text="workText">Haz un trabajo con el comando /work en Discord. Cami te dice cuántos botones ganaste y cuándo puedes volver a usarlo.</p>
+</article>
+<article class="card">
+<h3 data-home-text="shopTitle">Usa tus botones en la tienda</h3>
+<p data-home-text="shopText">Explora los peluches, accesorios y servicios disponibles. Para comprar, usa /tienda en Discord.</p>
+</article>
+</div>
+<a class="secondary" href="/tienda">Ver la tienda</a>
+</section>
+<p class="homepage-update" id="homepage-update" role="status" hidden></p>
+<dialog id="homepage-dialog" aria-labelledby="homepage-dialog-title">
+<form id="homepage-form">
+<div class="homepage-dialog-header">
+<h2 id="homepage-dialog-title">Editar portada</h2>
+<button class="secondary" id="homepage-close" type="button">Cerrar</button>
+</div>
+<fieldset>
+<legend>Presentación del servidor</legend>
+<label>Título <input name="heading" maxlength="70" required></label>
+<label>Descripción del servidor <textarea name="introduction" rows="4" maxlength="700" required></textarea></label>
+<label>Imagen de presentación <input name="heroImage" type="file" accept="image/png,image/jpeg,image/webp,image/gif"></label>
+<label class="home-checkbox"><input type="checkbox" name="heroRestore"> Restaurar imagen original</label>
+<label>Texto alternativo de la imagen <input name="heroAlt" maxlength="150"></label>
+</fieldset>
+<fieldset>
+<legend>Guía de botones</legend>
+<label>Título <input name="rewardsHeading" maxlength="70" required></label>
+<label>Introducción <textarea name="rewardsIntro" rows="3" maxlength="500" required></textarea></label>
+<label>Imagen de la guía <input name="rewardsImage" type="file" accept="image/png,image/jpeg,image/webp,image/gif"></label>
+<label class="home-checkbox"><input type="checkbox" name="rewardsRestore"> Restaurar imagen original</label>
+<label>Texto alternativo de la imagen <input name="rewardsAlt" maxlength="150"></label>
+<div class="homepage-editor-cards">
+<div><label>Título de la primera tarjeta <input name="chatTitle" maxlength="60" required></label><label>Texto <textarea name="chatText" rows="4" maxlength="350" required></textarea></label></div>
+<div><label>Título de la segunda tarjeta <input name="workTitle" maxlength="60" required></label><label>Texto <textarea name="workText" rows="4" maxlength="350" required></textarea></label></div>
+<div><label>Título de la tercera tarjeta <input name="shopTitle" maxlength="60" required></label><label>Texto <textarea name="shopText" rows="4" maxlength="350" required></textarea></label></div>
+</div>
+</fieldset>
+<p class="homepage-editor-note">Imágenes PNG, JPG, WebP o GIF, de hasta 1 MiB por archivo.</p>
+<div class="homepage-dialog-actions"><button type="submit" class="primary">Publicar cambios</button><p id="homepage-editor-status" role="status"></p></div>
+</form>
+</dialog>
 </div>
 </main>
 <footer><span>Atelier de Peluches</span><span>Karaoke · Rankear</span></footer>

@@ -1,12 +1,15 @@
 import { DurableObject } from 'cloudflare:workers';
 import { atelierOrigin, discordIdentity, discordMode, discordRoute } from './discord.js';
 import { camiRoute } from './cami.js';
+import { homepageRoute } from './homepage.js';
+export { AtelierHomepage } from './homepage.js';
 
 const roomCode = /^[A-Za-z0-9_-]{12}$/;
 
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
+    if (url.pathname === '/api/portada' || url.pathname.startsWith('/api/portada/')) return homepageRoute(request, env, url);
     if (url.pathname.startsWith('/api/cami/')) return camiRoute(request, env, url);
     if (/^\/(?:cuenta|ajustes|rankings|comandos|roles|boosters|tienda|perfil\/[0-9]{17,20})$/.test(url.pathname)) {
       url.pathname = '/perfil';
