@@ -99,6 +99,7 @@ function connect(resume) {
       $('lobby').hidden = true;
       $(msg.mode === 'tops' ? 'tops' : 'studio').hidden = false;
       $('invite').hidden = false;
+      roomChat.open(msg.mode, msg.chat ?? []);
       if (msg.mode === 'tops') restoreTopPicks(msg.picks);
       if (!initialised) {
         initialised = true;
@@ -115,8 +116,10 @@ function connect(resume) {
       syncVideo();
     }
     if (msg.type === 'signal') handleSignal(msg.from, msg.data);
+    if (msg.type === 'chat-message' || msg.type === 'chat-result') roomChat.receive(msg);
   };
   socket.onclose = event => {
+    roomChat.disconnect();
     $('enter').disabled = false;
     for (const peer of peers.values()) closePeer(peer);
     peers.clear();

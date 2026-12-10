@@ -21,6 +21,8 @@ export default {
 };
 
 const reconnectMs = 120000;
+const chatLimit = 50;
+const chatLength = 500;
 const videoId = /^[\w-]{11}$/;
 
 function send(socket, payload) {
@@ -161,10 +163,31 @@ export class KaraokeRoom extends DurableObject {
     // A newer input may have arrived while the alarm write was pending.
     room = this.ctx.storage.kv.get('room');
     if (!room) return;
-    const state = publicState(room);
+    this.sendToRoom(room, publicState(room));
+  }
+
+  sendToRoom(room, payload) {
     for (const peer of this.ctx.getWebSockets()) {
-      if (room.members.has(peer.deserializeAttachment()?.id)) send(peer, state);
+      if (room.members.has(peer.deserializeAttachment()?.id)) send(peer, payload);
     }
+  }
+
+  addChatMessage(socket, room, member, msg, now) {
+    const { requestId } = msg;
+    if (typeof requestId !== 'string' || !/^[a-f0-9-]{36}$/.test(requestId)) return;
+    const respond = error => send(socket, { type: 'chat-result', requestId, error });
+    const text = typeof msg.text === 'string' ? msg.text.trim() : '';
+    if (!text || text.length > chatLength) return respond('Escribe un mensaje de hasta 500 caracteres.');
+    const id = member.id + ':' + requestId;
+    if (room.chat?.some(message => message.id === id)) return respond();
+    if (now - (member.lastChatAt ?? 0) < 900) return respond('Espera un momento antes de enviar otro mensaje.');
+
+    const message = { id, sender: member.id, name: member.name, text, at: now };
+    member.lastChatAt = now;
+    room.chat = [...(room.chat ?? []), message].slice(-chatLimit);
+    this.ctx.storage.kv.put('room', room);
+    this.sendToRoom(room, { type: 'chat-message', message });
+    respond();
   }
 
   async webSocketMessage(socket, raw) {
@@ -234,6 +257,7 @@ export class KaraokeRoom extends DurableObject {
       this.welcome(socket, room, member);
       return broadcast(room);
     }
+    if (msg.type === 'chat-send') return this.addChatMessage(socket, room, member, msg, now);
     if (room.top) return handleTop(room, member, msg, fail, broadcast);
     switch (msg.type) {
       case 'add': {
@@ -273,7 +297,7 @@ export class KaraokeRoom extends DurableObject {
   welcome(socket, room, member) {
     send(socket, {
       type: 'welcome', id: member.id, code: room.code, token: member.token,
-      picks: member.picks, iceServers: room.top ? [] : this.iceServers(),
+      picks: member.picks, chat: room.chat ?? [], iceServers: room.top ? [] : this.iceServers(),
       mode: room.top ? 'tops' : 'karaoke'
     });
   }

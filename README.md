@@ -33,3 +33,7 @@ YouTube decide qué videos se pueden reproducir insertados. Si el reproductor de
 ## Reconexión
 
 Si recargas, cierras la pestaña o pierdes la conexión, puedes volver desde el enlace de sala o desde **Volver a la última sala**, en el mismo navegador. El servidor reserva tu entrada durante dos minutos. La sesión recupera tu lista confirmada y la presentación en curso. El micrófono vuelve silenciado tras una desconexión y puedes activarlo cuando regreses.
+
+## Chat de sala
+
+Karaoke y Rankear comparten el chat. Cada sala guarda hasta 50 mensajes y los recupera al reconectar. Los mensajes desaparecen al cerrar la sala. El servidor atribuye cada mensaje al participante de la sesión usando su identificador de sala y su apodo. Cuando se integre Discord, la identidad y el nombre visible se resolverán al entrar a la sala a partir de la sesión autenticada.

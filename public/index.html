@@ -7,6 +7,7 @@
 <title>Juegos del Atelier</title>
 <link rel="stylesheet" href="/style.css">
 <script src="/app.js" defer></script>
+<script src="/chat.js" defer></script>
 <script src="/tops.js" defer></script>
 </head>
 <body>
@@ -85,6 +86,7 @@
 <form id="queue-form"><label for="link">Enlace de YouTube</label><div class="form-row"><input id="link" required placeholder="https://youtu.be/…" inputmode="url"><button class="primary" aria-label="Agregar video" title="Agregar video">+</button></div></form>
 <ol id="queue"></ol><p id="queue-empty">Aquí aparecerán las próximas canciones.</p>
 </section>
+<div id="studio-chat"></div>
 <section class="card rail people"><div class="section-title"><h2>En la sala</h2><span id="member-count" class="count">0 / 10</span></div><ul id="members"></ul></section>
 </aside>
 </div>
@@ -121,10 +123,23 @@
 </div>
 <aside>
 <section class="card rail"><div class="section-title"><h2>Participantes</h2><span class="count" id="top-count"></span></div><ul id="top-members"></ul><button id="top-start" class="primary" hidden>Iniciar revelación</button><p id="top-wait"></p></section>
+<div id="tops-chat"></div>
 <section class="card rail people" id="top-history-card" hidden><div class="section-title"><h2>Videos revelados</h2><span class="count" id="top-history-count"></span></div><ol id="top-history"></ol></section>
 </aside>
 </div>
 </section>
+<template id="chat-template">
+<section class="card rail chat-card" aria-label="Chat de la sala">
+<h2>Chat de la sala</h2>
+<p class="chat-empty">Aún no hay mensajes.</p>
+<div class="chat-log" role="log" aria-label="Mensajes del chat" tabindex="0"></div>
+<form class="form-row chat-form">
+<input name="message" type="text" maxlength="500" placeholder="Escribe un mensaje…" aria-label="Mensaje para la sala" autocomplete="off" required>
+<button class="primary">Enviar</button>
+</form>
+<p class="chat-status" role="status" hidden></p>
+</section>
+</template>
 <p id="notice" role="status" hidden></p>
 </main>
 <footer><span>Atelier de Peluches</span><span>Karaoke · Rankear</span></footer>

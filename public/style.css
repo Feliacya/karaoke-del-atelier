@@ -155,3 +155,16 @@ footer{border-color:#ffd4e640}
 @media(max-width:800px){main,.top,footer{width:calc(100% - 32px)}.lobby{padding:22px}.intro{padding:16px;gap:10px}.grid{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:650px){.lobby{margin:20px auto;padding:17px}.lobby-heading{margin-bottom:19px}.lobby-grid{grid-template-columns:minmax(0,1fr);grid-template-areas:"games" "form"}.games-list{grid-template-columns:repeat(2,minmax(0,1fr))}#invite{margin-left:auto;white-space:normal}.controls{flex-wrap:wrap}.timeline{min-width:120px}.audio-card button{white-space:normal}.room-head{align-items:center}}
 @media(max-width:420px){.lobby{padding:12px}.games-panel{padding:12px}.game-card{grid-template-columns:30px minmax(0,1fr);gap:6px;padding:7px}.game-icon{width:30px;height:30px;font-size:1.05rem}.game-copy strong{font-size:1rem}.game-copy span{font-size:.68rem}.game-select{display:none}.intro{padding:12px;grid-template-columns:minmax(75px,.58fr) minmax(0,1.42fr)}.welcome-art{min-height:130px}}
+
+.chat-card{margin-top:14px}
+.chat-log{display:grid;align-content:start;gap:8px;max-height:260px;overflow:auto;margin:10px 0;scrollbar-width:thin}
+.chat-log:empty{display:none}
+.chat-message{min-width:0;overflow-wrap:anywhere;border-radius:9px;padding:7px 9px;background:#4c2240}
+.chat-message.own{background:#582644}
+.chat-message header{display:flex;align-items:baseline;justify-content:space-between;gap:8px;font-size:.77rem;margin-bottom:3px}
+.chat-message time{flex:none;font-size:.69rem;color:var(--muted)}
+.chat-message div{font-size:.88rem;line-height:1.4;white-space:pre-wrap}
+.chat-form{margin-top:10px}
+.chat-form input:not([type=range]):not([type=checkbox]){padding:9px}
+.chat-form button{padding:8px 10px}
+.chat-card .chat-status{color:var(--pink)}
