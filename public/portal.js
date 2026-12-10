@@ -1,5 +1,11 @@
 'use strict';
 
+function roleLabel(name) {
+  // Match Cami's convention of separating a decorative prefix with a middle dot.
+  const label = name.split(/[・·]/).at(-1) ?? '';
+  return label.replace(/^[\p{P}\p{S}\p{Cf}\s]+|[\p{S}\p{Cf}\s]+$/gu, '');
+}
+
 async function showPortalAccount() {
   const login = document.getElementById('portal-login');
   const status = document.getElementById('profile-status');
@@ -37,14 +43,15 @@ async function showPortalAccount() {
     }
     document.getElementById('profile-roles').hidden = false;
     const rolesStatus = document.getElementById('roles-status');
-    if (!roles?.length) {
+    const labels = (roles ?? []).map(role => roleLabel(role.name)).filter(Boolean);
+    if (!labels.length) {
       rolesStatus.textContent = rolesUnavailable ? 'No pudimos cargar los nombres de tus roles.' : 'No tienes roles asignados.';
       rolesStatus.hidden = false;
     }
     const list = document.getElementById('roles-list');
-    for (const role of roles ?? []) {
+    for (const label of labels) {
       const item = document.createElement('li');
-      item.textContent = role.name;
+      item.textContent = label;
       list.append(item);
     }
     document.getElementById('profile-booster').hidden = booster !== true;
