@@ -81,7 +81,11 @@ function mountShell() {
     if (path === href || (href === '/perfil' && path.startsWith('/perfil/'))) anchor.setAttribute('aria-current', 'page');
     nav.append(anchor);
   }
-  header.append(brand, nav, actions);
+  const roblox = link('https://www.roblox.com/es/games/118284977239117/Atelier-de-Peluches', 'Roblox', 'roblox-link');
+  roblox.target = '_blank';
+  roblox.rel = 'noopener noreferrer';
+  roblox.setAttribute('aria-label', 'Roblox, jugar Atelier de Peluches (se abre en otra pestaña)');
+  header.append(brand, nav, roblox, actions);
   return actions;
 }
 
@@ -241,41 +245,91 @@ function profileEditor(profile) {
   return form;
 }
 
+function rankingGroup(id) {
+  if (['diaper', 'change', 'nappy', 'changes_given'].includes(id)) return 'Usos de pañal';
+  if (['abrazar', 'mimos', 'tickle', 'morder', 'besar_frente', 'besar_mejilla', 'besar_boca'].includes(id)) {
+    return 'Cariños';
+  }
+  return 'Acciones';
+}
+
+function populateRankingCategories(select, categories) {
+  const groups = new Map(['Acciones', 'Usos de pañal', 'Cariños'].map(label => {
+    const group = make('optgroup');
+    group.label = label;
+    return [label, group];
+  }));
+  for (const { id, label } of categories) groups.get(rankingGroup(id)).append(new Option(label, id));
+  select.append(...[...groups.values()].filter(group => group.childElementCount));
+  if (categories.some(category => category.id === 'abrazar')) select.value = 'abrazar';
+}
+
+function rankingEntry(row, rank) {
+  const item = make('li');
+  item.dataset.rank = String(rank);
+  const profile = link('/perfil/' + row.id, '', 'ranking-community-member');
+  profile.setAttribute('aria-label', rank + '. ' + row.name);
+  const avatar = make('span', Array.from(row.name.trim())[0]?.toLocaleUpperCase() ?? '', 'ranking-avatar');
+  avatar.setAttribute('aria-hidden', 'true');
+  if (row.avatar) {
+    const image = make('img');
+    image.src = row.avatar;
+    image.alt = '';
+    if (rank > 3) image.loading = 'lazy';
+    image.onerror = () => image.remove();
+    avatar.append(image);
+  }
+  const position = make('span', String(rank), 'ranking-position');
+  position.setAttribute('aria-hidden', 'true');
+  profile.append(position, avatar, make('span', row.name, 'ranking-name'));
+  item.append(profile, make('strong', money.format(row.value), 'ranking-score'));
+  return item;
+}
+
 async function rankings(body) {
-  const card = make('section', '', 'card');
+  const card = make('section', '', 'card rankings-panel');
   const select = make('select');
   select.setAttribute('aria-label', 'Categoría de ranking');
   const previous = make('button', 'Anterior', 'secondary');
   const next = make('button', 'Siguiente', 'secondary');
   const indicator = make('span');
-  const controls = make('div', '', 'panel-controls');
+  const pager = make('div', '', 'panel-controls ranking-pager');
   const status = make('p');
   status.setAttribute('role', 'status');
+  const podium = make('ol', '', 'ranking-podium');
+  podium.setAttribute('aria-label', 'Primeros puestos');
   const list = make('ol', '', 'ranking-list');
-  controls.append(select, previous, indicator, next);
-  card.append(controls, status, list);
+  const category = field('Categoría', select);
+  category.className = 'ranking-category';
+  pager.append(previous, indicator, next);
+  pager.hidden = true;
+  card.append(category, status, podium, list, pager);
   body.append(card);
   let page = 1;
   async function load() {
     const query = new URLSearchParams({ pagina: page });
     if (select.value) query.set('categoria', select.value);
     select.disabled = previous.disabled = next.disabled = true;
+    podium.replaceChildren();
+    list.replaceChildren();
     status.textContent = 'Cargando…';
     try {
       const data = await api('/api/cami/rankings?' + query);
-      if (!select.options.length) for (const option of data.categories) select.add(new Option(option.label, option.id));
-      list.replaceChildren(...data.rows.map((row, index) => {
-        const item = make('li');
-        item.append(link('/perfil/' + row.id, ((page - 1) * 10 + index + 1) + '. ' + row.name),
-          make('strong', money.format(row.value)));
-        return item;
-      }));
+      if (!select.options.length) populateRankingCategories(select, data.categories);
+      const baseRank = (page - 1) * 10;
+      const podiumSize = page === 1 ? Math.min(3, data.rows.length) : 0;
+      for (const [index, row] of data.rows.entries()) {
+        (index < podiumSize ? podium : list).append(rankingEntry(row, baseRank + index + 1));
+      }
+      list.start = baseRank + podiumSize + 1;
       indicator.textContent = 'Página ' + page;
       status.textContent = data.rows.length ? '' : 'Todavía no hay registros en esta categoría.';
+      pager.hidden = page === 1 && !data.more;
       previous.disabled = page <= 1;
       next.disabled = !data.more;
     } catch (error) {
       status.textContent = error.message;
+      previous.disabled = page <= 1;
     } finally { select.disabled = false; }
   }
   select.onchange = () => { page = 1; load(); };
