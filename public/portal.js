@@ -45,9 +45,13 @@ function mountShell() {
   const header = find('site-header');
   if (!header) return null;
   const brand = link('/', '', 'brand');
-  const mark = make('span', '♥', 'mark');
-  mark.setAttribute('aria-hidden', 'true');
-  brand.append(mark, 'Atelier de Peluches');
+  brand.setAttribute('aria-label', 'Atelier de Peluches, inicio');
+  const mark = make('img', '', 'site-mark');
+  mark.src = '/atelier/fresita.png';
+  mark.alt = '';
+  mark.width = 34;
+  mark.height = 34;
+  brand.append(mark, make('span', 'Atelier de Peluches'));
   const actions = make('div', '', 'site-actions');
   const nav = make('nav', '', 'site-nav');
   nav.setAttribute('aria-label', 'Secciones del Atelier');
@@ -63,8 +67,7 @@ function mountShell() {
   roblox.target = '_blank';
   roblox.rel = 'noopener noreferrer';
   roblox.setAttribute('aria-label', 'Roblox, buscar Atelier de Peluches (se abre en otra pestaña)');
-  actions.append(roblox);
-  header.append(brand, nav, actions);
+  header.append(brand, nav, roblox, actions);
   return actions;
 }
 
@@ -76,9 +79,17 @@ function showMenu(actions, account) {
   }
   const balance = make('a', '', 'site-balance');
   balance.href = '/tienda';
-  balance.hidden = true;
+  const coin = make('img', '', 'balance-icon');
+  coin.src = '/atelier/boton.png';
+  coin.alt = '';
+  coin.width = 21;
+  coin.height = 21;
+  const balanceText = make('span', 'Cargando saldo…', 'balance-value');
+  balanceText.setAttribute('role', 'status');
+  balance.append(coin, balanceText);
   const menu = make('details', '', 'account-menu');
   const summary = make('summary', '', 'secondary');
+  summary.setAttribute('aria-label', 'Menú de ' + account.user.name);
   if (account.user.avatar) {
     const image = make('img');
     image.src = account.user.avatar;
@@ -86,6 +97,8 @@ function showMenu(actions, account) {
     image.width = 24;
     image.height = 24;
     summary.append(image);
+  } else {
+    summary.append(make('span', account.user.name.slice(0, 1).toLocaleUpperCase(), 'account-initial'));
   }
   summary.append(make('span', account.user.name, 'account-name'), make('span', '⌄'));
   const items = make('div', '', 'menu-links');
@@ -102,9 +115,14 @@ function showMenu(actions, account) {
   });
   actions.append(balance, menu);
   api('/api/cami/saldo').then(({ balance: value }) => {
-    balance.textContent = '◉ ' + money.format(value) + ' botones';
-    balance.hidden = false;
-  }).catch(() => {});
+    if (!Number.isSafeInteger(value)) throw new Error('Saldo inválido');
+    const label = money.format(value) + ' botones';
+    balanceText.textContent = label;
+    balance.title = label;
+  }).catch(() => {
+    balanceText.textContent = 'Saldo no disponible';
+    balance.title = 'No pudimos consultar tu saldo en Cami.';
+  });
 }
 
 function statList(stats) {
