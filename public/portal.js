@@ -614,12 +614,15 @@ function populateRankingCategories(select, categories) {
     group.label = label;
     return [label, group];
   }));
-  for (const { id, label } of categories) groups.get(rankingGroup(id)).append(new Option(label, id));
+  for (const { id, label } of categories) {
+    if (id === 'botones') select.append(new Option(label, id));
+    else groups.get(rankingGroup(id)).append(new Option(label, id));
+  }
   select.append(...[...groups.values()].filter(group => group.childElementCount));
-  if (categories.some(category => category.id === 'abrazar')) select.value = 'abrazar';
+
 }
 
-function rankingEntry(row, rank) {
+function rankingEntry(row, rank, currency) {
   const item = make('li');
   item.dataset.rank = String(rank);
   const profile = link('/perfil/' + row.id, '', 'ranking-community-member');
@@ -637,7 +640,9 @@ function rankingEntry(row, rank) {
   const position = make('span', String(rank), 'ranking-position');
   position.setAttribute('aria-hidden', 'true');
   profile.append(position, avatar, make('span', row.name, 'ranking-name'));
-  item.append(profile, make('strong', money.format(row.value), 'ranking-score'));
+  const score = make('strong', money.format(row.value), 'ranking-score');
+  if (currency) score.prepend(bankArt('botones', 'ranking-coin'));
+  item.append(profile, score);
   return item;
 }
 
@@ -663,7 +668,8 @@ async function rankings(body) {
   let page = 1;
   async function load() {
     const query = new URLSearchParams({ pagina: page });
-    if (select.value) query.set('categoria', select.value);
+    const chosen = select.value || 'botones';
+    query.set('categoria', chosen);
     select.disabled = previous.disabled = next.disabled = true;
     podium.replaceChildren();
     list.replaceChildren();
@@ -674,7 +680,7 @@ async function rankings(body) {
       const baseRank = (page - 1) * 10;
       const podiumSize = page === 1 ? Math.min(3, data.rows.length) : 0;
       for (const [index, row] of data.rows.entries()) {
-        (index < podiumSize ? podium : list).append(rankingEntry(row, baseRank + index + 1));
+        (index < podiumSize ? podium : list).append(rankingEntry(row, baseRank + index + 1, chosen === 'botones'));
       }
       list.start = baseRank + podiumSize + 1;
       indicator.textContent = 'Página ' + page;
@@ -949,16 +955,36 @@ async function boosters(body, user) {
   if (!eligible) return boosterBenefits(body, user);
 
   const panel = make('section', '', 'card booster-editor');
-  const picker = make('select');
-  picker.append(new Option('Elige un rol', ''), new Option('Rol de color', 'color'), new Option('Título personal', 'titulo'));
-  panel.append(make('h2', 'Mis roles Booster'), field('¿Qué rol quieres editar?', picker));
+  const picker = make('div', '', 'booster-role-options');
+  const heading = make('h2', 'Mis roles Booster');
+  panel.append(heading, picker);
   const forms = new Map();
+  const buttons = new Map();
   body.append(panel);
 
   for (const [kind, title] of [['color', 'Rol de color'], ['titulo', 'Título personal']]) {
     const form = make('form', '', 'booster-form');
     form.hidden = true;
     forms.set(kind, form);
+    form.id = 'booster-role-' + kind;
+    const option = make('button', '', 'secondary booster-role-option');
+    option.type = 'button';
+    option.setAttribute('aria-controls', form.id);
+    option.setAttribute('aria-expanded', 'false');
+    const art = make('img');
+    art.src = '/atelier/booster-roles/' + kind + '.webp';
+    art.alt = '';
+    art.width = art.height = 84;
+    option.append(art, make('span', title));
+    picker.append(option);
+    buttons.set(kind, option);
+    option.onclick = () => {
+      const opening = form.hidden;
+      for (const [otherKind, otherForm] of forms) {
+        otherForm.hidden = !opening || otherKind !== kind;
+        buttons.get(otherKind).setAttribute('aria-expanded', String(!otherForm.hidden));
+      }
+    };
     const name = make('input');
     name.maxLength = 30;
     name.required = true;
@@ -1001,9 +1027,6 @@ async function boosters(body, user) {
     };
     panel.append(form);
   }
-  picker.addEventListener('change', () => {
-    for (const [kind, form] of forms) form.hidden = picker.value !== kind;
-  });
 }
 
 async function renderPage(account) {

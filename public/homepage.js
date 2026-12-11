@@ -19,6 +19,52 @@
   let current;
   let canEdit = false;
 
+  const membership = document.getElementById('homepage-membership');
+  const hero = images.find(image => image.slot === 'hero');
+  const preview = document.getElementById('homepage-hero-preview');
+  const frameFields = ['heroX', 'heroY', 'heroZoom'];
+  const defaults = [50, 50, 100];
+  let previewUrl;
+
+  function frame(image, settings) {
+    const [x, y, zoom] = frameFields.map((key, index) => settings[key] ?? defaults[index]);
+    image.style.objectPosition = x + '% ' + y + '%';
+    image.style.transformOrigin = x + '% ' + y + '%';
+    image.style.scale = zoom / 100;
+  }
+
+  function previewFrame() {
+    frame(preview, Object.fromEntries(frameFields.map(key => [key, Number(form.elements[key].value)])));
+  }
+
+  function previewImage() {
+    if (previewUrl) URL.revokeObjectURL(previewUrl);
+    const file = form.elements.heroImage.files[0];
+    previewUrl = file ? URL.createObjectURL(file) : null;
+    preview.src = form.elements.heroRestore.checked ? hero.original : (previewUrl ?? hero.element.getAttribute('src'));
+  }
+
+  for (const key of frameFields) form.elements[key].addEventListener('input', previewFrame);
+  for (const key of ['heroImage', 'heroRestore']) form.elements[key].addEventListener('change', previewImage);
+  dialog.addEventListener('close', () => {
+    if (previewUrl) URL.revokeObjectURL(previewUrl);
+    previewUrl = null;
+  });
+
+  async function refreshCounts() {
+    try {
+      const response = await fetch('/api/portada/discord');
+      if (!response.ok) return;
+      const counts = await response.json();
+      const format = new Intl.NumberFormat('es');
+      for (const [key, id] of [['members', 'home-member-count'], ['online', 'home-online-count']]) {
+        if (Number.isSafeInteger(counts[key])) document.getElementById(id).textContent = format.format(counts[key]);
+      }
+    } catch {
+      // A later refresh can restore the counts.
+    }
+  }
+
   function imageUrl(slot, revision) {
     return '/api/portada/imagen/' + slot + '?v=' + revision;
   }
@@ -97,11 +143,16 @@
       const revision = data.images[slot];
       element.src = revision ? imageUrl(slot, revision) : original;
     }
+    frame(hero.element, data.content ?? {});
     renderSections(data);
     tools.hidden = !canEdit;
   }
 
   document.addEventListener('atelier:account', event => {
+    if (event.detail.user) {
+      membership.href = '/perfil';
+      membership.textContent = 'Mi perfil';
+    }
     canEdit = event.detail.canEditHomepage === true;
     tools.hidden = !canEdit || !current;
   });
@@ -122,6 +173,9 @@
     updateSectionLimit();
     for (const text of texts) form.elements[text.dataset.homeText].value = text.textContent.trim();
     for (const { element, slot } of images) form.elements[slot + 'Alt'].value = element.alt;
+    for (const [index, key] of frameFields.entries()) form.elements[key].value = current.content?.[key] ?? defaults[index];
+    previewImage();
+    previewFrame();
     status.textContent = '';
     dialog.showModal();
   };
@@ -149,4 +203,6 @@
     }
   };
   load();
+  refreshCounts();
+  setInterval(refreshCounts, 60_000);
 })();

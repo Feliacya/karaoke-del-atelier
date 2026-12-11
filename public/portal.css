@@ -59,8 +59,14 @@
 .portal-site .secondary:hover:not(:disabled){background:#f4d9e9}
 .portal-site input:not([type=checkbox]),.portal-site select,.portal-site textarea{color:var(--ink);background:#fff;border:1px solid var(--stroke);border-radius:9px;padding:9px;font:inherit;max-width:100%}
 .portal-site .portal-hero{margin:0;background:#f6d5e7;border-color:#e2b6ce;min-height:320px}
-.portal-art{display:grid;place-items:center;justify-self:center;width:min(205px,95%);aspect-ratio:1;border-radius:50%;background:#fce9f4;border:1px solid #ebb8d5}
-.portal-art img{width:85%;height:auto;filter:drop-shadow(0 8px 8px #a0417c38)}
+.portal-art{width:100%;aspect-ratio:1;overflow:hidden;border-radius:18px;background:#fce9f4;border:1px solid #ebb8d5}
+.portal-art img{display:block;width:100%;height:100%;object-fit:cover}
+.home-frame-preview{width:min(100%,280px);margin:10px auto}
+.home-frame-controls{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,160px),1fr));gap:10px}
+.home-discord-counts{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+.home-discord-counts span{padding:5px 10px;border:1px solid var(--stroke);border-radius:99px;background:#fff6fb;color:var(--muted);font-size:.9rem}
+.home-discord-counts strong{color:var(--ink)}
+@media(max-width:650px){.portal-site .portal-hero{grid-template-columns:minmax(0,1fr);gap:18px}}
 .portal-site .portal-copy h1,.portal-site .portal-copy h1 em{color:#66204c}
 .portal-site footer{border-color:var(--stroke)}
 .profile-identity{display:flex;align-items:center;gap:12px}
@@ -269,3 +275,12 @@
 .role-edit-choices label:has(input:checked){background:#f8dfed;border-color:#bb709b}
 .role-edit-choices input{accent-color:#992760;margin:0}
 .role-edit-grid p:empty{display:none}
+
+
+.booster-editor>h2{text-align:center}
+.booster-role-options{display:flex;justify-content:center;gap:12px;flex-wrap:wrap;margin:14px 0}
+.booster-role-option{display:grid;justify-items:center;gap:8px;padding:12px;width:min(100%,160px)}
+.booster-role-option img{object-fit:contain}
+.booster-role-option[aria-expanded=true]{background:#f4d9e9;border-color:#bb709b}
+.ranking-score:has(.ranking-coin){display:inline-flex;align-items:center;gap:5px}
+.ranking-coin{height:22px;width:22px;object-fit:contain}

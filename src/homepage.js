@@ -29,7 +29,44 @@ function imageMime(buffer) {
   return null;
 }
 
+let cachedDiscordCounts;
+
+async function discordCounts(env) {
+  if (cachedDiscordCounts?.expires > Date.now()) return json(cachedDiscordCounts.counts);
+  try {
+    let counts;
+    if (env.CAMI_API_ORIGIN && env.ATELIER_WEB_TOKEN) {
+      const target = new URL('/discord/conteos', env.CAMI_API_ORIGIN);
+      if (target.protocol !== 'https:' || target.username || target.password) return json({}, 503);
+      const response = await fetch(target, {
+        headers: { Authorization: 'Bearer ' + env.ATELIER_WEB_TOKEN },
+        redirect: 'error', signal: AbortSignal.timeout(5500)
+      });
+      if (response.ok) counts = await response.json();
+    } else {
+      const response = await fetch('https://discord.com/api/v10/invites/stprzJgt66?with_counts=true', {
+        signal: AbortSignal.timeout(4500)
+      });
+      if (response.ok) {
+        const invite = await response.json();
+        if (invite.guild?.id === '1398731590124699788') {
+          counts = { members: invite.approximate_member_count, online: invite.approximate_presence_count };
+        }
+      }
+    }
+    if (counts && [counts.members, counts.online].every(count => Number.isSafeInteger(count) && count >= 0)) {
+      const publicCounts = { members: counts.members, online: counts.online };
+      cachedDiscordCounts = { counts: publicCounts, expires: Date.now() + 60_000 };
+      return json(publicCounts);
+    }
+  } catch {
+    // Visitors can still use the invite while the counts are unavailable.
+  }
+  return cachedDiscordCounts ? json(cachedDiscordCounts.counts) : json({}, 503);
+}
+
 export async function homepageRoute(request, env, url) {
+  if (request.method === 'GET' && url.pathname === '/api/portada/discord') return discordCounts(env);
   const store = env.HOMEPAGE.getByName('portada');
   if (request.method === 'GET' && url.pathname === '/api/portada') return json(await store.read());
   const slot = url.pathname.slice('/api/portada/imagen/'.length);
@@ -66,6 +103,19 @@ export async function homepageRoute(request, env, url) {
       return invalid('Revisa los textos. Completa los campos obligatorios y respeta su longitud máxima.');
     }
     content[key] = value.trim();
+  }
+
+  if (['heroX', 'heroY', 'heroZoom'].some(key => form.has(key))) {
+    const frame = {};
+    for (const [key, min, max] of [['heroX', 0, 100], ['heroY', 0, 100], ['heroZoom', 100, 200]]) {
+      const raw = form.get(key);
+      const value = Number(raw);
+      if (typeof raw !== 'string' || !/^\d+$/.test(raw) || value < min || value > max) {
+        return invalid('Revisa los ajustes de encuadre de la imagen.');
+      }
+      frame[key] = value;
+    }
+    Object.assign(content, frame);
   }
 
   let sections = null;
@@ -128,7 +178,7 @@ export class AtelierHomepage extends DurableObject {
           return { error: 'Añade texto o una imagen en cada apartado, o quita los apartados vacíos.' };
         }
       }
-      const next = { version: version + 1, content, images: { ...previous.images }, sections: updatedSections };
+      const next = { version: version + 1, content: { ...previous.content, ...content }, images: { ...previous.images }, sections: updatedSections };
       const activeIds = new Set(updatedSections.map(section => section.id));
       for (const section of previous.sections ?? []) {
         if (activeIds.has(section.id) || !next.images[section.id]) continue;
