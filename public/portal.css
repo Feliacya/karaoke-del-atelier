@@ -293,3 +293,21 @@
 .profile-dm-badge{background:#e7e4f7;color:#4c3b72}
 
 .home-card-art{display:block;width:64px;height:64px;object-fit:contain;margin-bottom:8px}
+
+@font-face{font-family:DynaPuff;src:url('/atelier/fonts/dynapuff-600.woff2') format('woff2');font-style:normal;font-weight:600;font-display:swap}
+#site-header .brand,.footer-brand,.home-page [data-home-text=heading]{font-family:DynaPuff,Fredoka,sans-serif;font-weight:600}
+.home-page :is(.portal-hero,.home-rewards,.homepage-extra){text-align:center}
+.home-page .portal-copy p,.home-page .home-rewards-head p{margin-inline:auto}
+.home-page .home-rewards-head,.home-page .home-discord-counts{justify-content:center}
+.home-page .home-rewards-head{flex-direction:column}
+.home-page .home-card-art,.home-page .homepage-extra img{margin-inline:auto}
+.portal-site .site-footer,.site-footer{display:grid;justify-items:center;justify-content:center;gap:9px;text-align:center;padding:22px 0}
+.site-footer p{margin:0}
+.site-footer nav{display:flex;justify-content:center;flex-wrap:wrap;gap:8px 18px}
+.site-footer a{color:inherit;text-underline-offset:3px}
+.footer-brand{font-size:1rem}
+.legal-page{max-width:800px}
+.legal-page .card{padding:clamp(16px,4vw,34px)}
+.legal-page h1{font:600 clamp(1.6rem,5vw,2.4rem)/1.15 Fredoka,sans-serif;margin:0 0 18px}
+.legal-page section+section{margin-top:16px}
+.legal-page p{line-height:1.65}
