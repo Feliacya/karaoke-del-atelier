@@ -354,6 +354,17 @@ function statList(stats) {
   return list;
 }
 
+function profileLevel(data) {
+  const panel = make('div', '', 'profile-level-progress');
+  const bar = make('progress');
+  bar.max = data.required;
+  bar.value = data.current;
+  bar.setAttribute('aria-label', 'Progreso al próximo nivel');
+  panel.append(make('strong', 'Nivel ' + money.format(data.level)), bar,
+    make('small', money.format(data.current) + ' / ' + money.format(data.required) + ' XP · ' + money.format(data.xp) + ' XP total'));
+  return panel;
+}
+
 function profileView(profile, publicPage = false) {
   const card = make('article', '', 'card profile-overview');
   const content = make('div');
@@ -384,6 +395,7 @@ function profileView(profile, publicPage = false) {
   }
   identity.append(name);
   content.append(identity);
+  if (profile.levelProgress) content.append(profileLevel(profile.levelProgress));
   if (profile.description) content.append(make('p', profile.description.replace(/@\u200b/g, '@'), 'profile-description'));
   card.append(content);
   if (profile.image) {
@@ -1035,6 +1047,101 @@ async function boosters(body, user) {
   }
 }
 
+async function levelsAdmin(body) {
+  const { settings, channels } = await api('/api/cami/niveles');
+  const panel = make('section', '', 'card levels-settings');
+  const form = make('form');
+  panel.append(make('h2', 'Configuración de niveles'),
+    make('p', 'Curva Amari · 20n² − 40n + 55 XP acumulados. Los rangos se reemplazan al ascender.'));
+  const controls = {};
+  const add = (key, title, element) => {
+    controls[key] = element;
+    element.value = settings[key];
+    form.append(field(title, element));
+    return element;
+  };
+  const enabled = add('enabled', 'Activar XP y rangos en Discord', make('input'));
+  enabled.type = 'checkbox';
+  enabled.checked = settings.enabled;
+  form.append(make('p', 'Activa Cami después de desactivar el sistema de niveles de Lurkr en el servidor.'));
+  for (const [key, title, min, max] of [
+    ['minXp', 'XP mínimo por mensaje', 1, 1000], ['maxXp', 'XP máximo por mensaje', 1, 1000],
+    ['seconds', 'Intervalo de XP en segundos', 10, 86400]
+  ]) {
+    const input = add(key, title, make('input'));
+    input.type = 'number';
+    input.min = min;
+    input.max = max;
+    input.required = true;
+  }
+  for (const [key, title] of [['excludedRoles', 'Roles excluidos'], ['prefixes', 'Prefijos ignorados'], ['announcementLevels', 'Niveles anunciados (vacío: todos)']]) {
+    add(key, title + ' · separados por comas', make('input')).value = settings[key].join(', ');
+  }
+  const channel = make('select');
+  channel.add(new Option('Sin anuncios', ''));
+  for (const item of channels) channel.add(new Option('#' + item.name, item.id));
+  add('announcementChannel', 'Canal de anuncios', channel);
+  add('title', 'Título del anuncio', make('input')).maxLength = 256;
+  add('message', 'Mensaje de ascenso ({user}, {level})', make('textarea')).maxLength = 4096;
+  add('color', 'Color del anuncio', make('input')).type = 'color';
+  const ranks = make('fieldset');
+  ranks.append(make('legend', 'Rangos existentes de Discord'));
+  const rankControls = Object.entries(settings.ranks).map(([name, level]) => {
+    const input = make('input');
+    input.type = 'number';
+    input.min = 1;
+    input.max = 10000;
+    input.required = true;
+    input.value = level;
+    ranks.append(field(name, input));
+    return [name, input];
+  });
+  const save = make('button', 'Guardar configuración', 'primary');
+  const status = make('p');
+  status.setAttribute('role', 'status');
+  form.append(ranks, save, status);
+  form.onsubmit = async event => {
+    event.preventDefault();
+    save.disabled = true;
+    const values = Object.fromEntries(Object.entries(controls).map(([key, input]) => [key, input.value]));
+    const split = key => values[key].split(',').map(value => value.trim()).filter(Boolean);
+    try {
+      await api('/api/cami/niveles', { method: 'PUT', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ...values, enabled: enabled.checked, minXp: Number(values.minXp),
+          maxXp: Number(values.maxXp), seconds: Number(values.seconds), excludedRoles: split('excludedRoles'),
+          prefixes: split('prefixes'), announcementLevels: split('announcementLevels').map(Number),
+          ranks: Object.fromEntries(rankControls.map(([name, input]) => [name, Number(input.value)])) }) });
+      status.textContent = 'Configuración guardada.';
+    } catch (error) { status.textContent = error.message; }
+    finally { save.disabled = false; }
+  };
+  panel.append(form);
+  const migration = make('section', '', 'card levels-settings');
+  const upload = make('form');
+  const file = make('input');
+  file.type = 'file';
+  file.accept = '.json,application/json';
+  file.required = true;
+  const importButton = make('button', 'Importar progreso', 'primary');
+  const imported = make('p');
+  imported.setAttribute('role', 'status');
+  upload.append(field('Exportación de Lurkr', file), importButton, imported);
+  upload.onsubmit = async event => {
+    event.preventDefault();
+    importButton.disabled = true;
+    imported.textContent = 'Importando…';
+    try {
+      const result = await api('/api/cami/niveles/importar', {method: 'POST', headers: {'Content-Type': 'application/json'},
+        body: await file.files[0].text()});
+      imported.textContent = money.format(result.updated) + ' de ' + money.format(result.records) + ' registros actualizados.';
+    } catch (error) { imported.textContent = error.message; }
+    finally { importButton.disabled = false; }
+  };
+  migration.append(make('h2', 'Importar progreso de Lurkr'),
+    make('p', 'El archivo se valida antes de guardar. Si lo vuelves a importar, conserva el XP ya ganado en Cami.'), upload);
+  body.append(migration, panel);
+}
+
 async function renderPage(account) {
   const body = find('workspace-body');
   if (!body) return;
@@ -1043,7 +1150,7 @@ async function renderPage(account) {
   const publicPage = path.startsWith('/perfil/');
   if (publicPage) heading.closest('.workspace-head').hidden = true;
   heading.textContent = path === '/perfil' ? 'Mi perfil' : sections.find(([href]) => href === path)?.[1] ??
-    ({ '/cuenta': 'Cuenta', '/ajustes': 'Ajustes', '/saldo': 'Saldo' }[path] || 'Perfil');
+    ({ '/cuenta': 'Cuenta', '/ajustes': 'Ajustes', '/saldo': 'Saldo', '/niveles': 'Administrar niveles' }[path] || 'Perfil');
   document.title = heading.textContent + ' · Atelier de Peluches';
   const user = account.user;
   try {
@@ -1076,6 +1183,7 @@ async function renderPage(account) {
     if (path === '/rankings') return await rankings(body);
     if (path === '/tienda') return await shop(body);
     if (path === '/saldo') return await bankPage(body, user);
+    if (path === '/niveles') return await levelsAdmin(body);
     if (path === '/roles') {
       const edit = find('workspace-link');
       edit.href = '/ajustes#editar-roles';
@@ -1094,6 +1202,7 @@ async function renderPage(account) {
       const roleEditor = make('section', '', 'card role-editor');
       roleEditor.id = 'editar-roles';
       body.append(profileEditor(profile), roleEditor);
+      if (profile.canManageLevels) body.prepend(link('/niveles', 'Administrar niveles', 'secondary levels-admin-link'));
       await renderRoleEditor(roleEditor);
       if (location.hash === '#editar-roles') roleEditor.scrollIntoView();
     }

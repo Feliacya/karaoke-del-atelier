@@ -314,3 +314,13 @@
 .home-hero-figure figcaption{margin-top:7px;text-align:right;font-size:.84rem;color:#653651;overflow-wrap:anywhere}
 .portal-site .portal-copy .home-join{padding:13px 24px;background:#8d275e;color:#fff;font-size:1.05rem;font-weight:800;box-shadow:0 5px 14px #79285635}
 .portal-site .portal-copy .home-join:hover{background:#73204e}
+
+
+.profile-level-progress{display:grid;gap:5px;margin-top:12px;max-width:360px}
+.profile-level-progress progress{width:100%;height:14px;accent-color:#9e336d}
+.profile-level-progress small{color:var(--muted)}
+.levels-settings form>label,.levels-settings fieldset label{display:grid;gap:5px;margin:10px 0}
+.levels-settings label:has(input[type=checkbox]){display:flex;align-items:center;gap:8px}
+.levels-settings fieldset{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:0 12px;border:1px solid var(--stroke);border-radius:10px;margin:12px 0;padding:10px}
+.levels-settings :is(textarea,input:not([type=checkbox]):not([type=color]),select){width:100%;max-width:100%}
+.levels-admin-link{display:inline-flex;margin-bottom:12px}

@@ -51,7 +51,8 @@
       "/roles",
       "/boosters",
       "/tienda",
-      "/saldo"
+      "/saldo",
+      "/niveles"
     ]
   }
 }

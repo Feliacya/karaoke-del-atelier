@@ -1,8 +1,8 @@
 import { atelierOrigin, discordIdentity } from './discord.js';
 
 const publicPath = /^\/perfiles\/[0-9]{17,20}(?:\/imagen)?$/;
-const readPath = /^\/(cuenta|saldo(?:\/historial)?|rankings|tienda|boosters|roles(?:\/editar)?)$/;
-const writePath = /^\/(cuenta|roles\/editar|boosters\/(?:color|titulo))$/;
+const readPath = /^\/(cuenta|saldo(?:\/historial)?|rankings|tienda|boosters|niveles|roles(?:\/editar)?)$/;
+const writePath = /^\/(cuenta|niveles|roles\/editar|boosters\/(?:color|titulo))$/;
 
 function failure(error, status) {
   return Response.json({ error }, { status, headers: { 'Cache-Control': 'no-store' } });
@@ -12,7 +12,7 @@ export async function camiRoute(request, env, url) {
   const path = url.pathname.slice('/api/cami'.length);
   const publicRead = request.method === 'GET' && publicPath.test(path);
   const edit = (request.method === 'PUT' && writePath.test(path)) ||
-    (request.method === 'POST' && path === '/tienda/compras');
+    (request.method === 'POST' && ['/tienda/compras', '/niveles/importar'].includes(path));
   if (!publicRead && !edit && !(request.method === 'GET' && readPath.test(path))) {
     return failure('Ruta no disponible.', 404);
   }

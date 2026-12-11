@@ -11,7 +11,7 @@ export default {
     const url = new URL(request.url);
     if (url.pathname === '/api/portada' || url.pathname.startsWith('/api/portada/')) return homepageRoute(request, env, url);
     if (url.pathname.startsWith('/api/cami/')) return camiRoute(request, env, url);
-    if (/^\/(?:cuenta|ajustes|rankings|comandos|roles|boosters|tienda|saldo|perfil\/[0-9]{17,20})$/.test(url.pathname)) {
+    if (/^\/(?:cuenta|ajustes|rankings|comandos|roles|boosters|tienda|saldo|niveles|perfil\/[0-9]{17,20})$/.test(url.pathname)) {
       url.pathname = '/perfil';
       return env.ASSETS.fetch(new Request(url, request));
     }
