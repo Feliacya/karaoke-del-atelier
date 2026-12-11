@@ -53,7 +53,12 @@
 
   async function refreshCounts() {
     try {
-      const response = await fetch('/api/portada/discord');
+      let response = await fetch('/api/portada/discord');
+      if (!response.ok) {
+        response = await fetch('https://misuzu-production.up.railway.app/discord/conteos', {
+          credentials: 'omit', referrerPolicy: 'no-referrer'
+        });
+      }
       if (!response.ok) return;
       const counts = await response.json();
       const format = new Intl.NumberFormat('es');
