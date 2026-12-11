@@ -35,15 +35,16 @@ async function discordCounts(env) {
   if (cachedDiscordCounts?.expires > Date.now()) return json(cachedDiscordCounts.counts);
   try {
     let counts;
-    if (env.CAMI_API_ORIGIN && env.ATELIER_WEB_TOKEN) {
-      const target = new URL('/discord/conteos', env.CAMI_API_ORIGIN);
+    const camiOrigin = env.CAMI_API_ORIGIN?.trim() || 'https://misuzu-production.up.railway.app';
+    {
+      const target = new URL('/discord/conteos', camiOrigin);
       if (target.protocol !== 'https:' || target.username || target.password) return json({}, 503);
       const response = await fetch(target, {
-        headers: { Authorization: 'Bearer ' + env.ATELIER_WEB_TOKEN },
         redirect: 'error', signal: AbortSignal.timeout(5500)
       });
       if (response.ok) counts = await response.json();
-    } else {
+    }
+    if (!counts) {
       const response = await fetch('https://discord.com/api/v10/invites/stprzJgt66?with_counts=true', {
         signal: AbortSignal.timeout(4500)
       });
