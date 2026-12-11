@@ -354,7 +354,7 @@ function statList(stats) {
   return list;
 }
 
-function profileView(profile) {
+function profileView(profile, publicPage = false) {
   const card = make('article', '', 'card profile-overview');
   const content = make('div');
   const identity = make('div', '', 'profile-identity');
@@ -366,7 +366,9 @@ function profileView(profile) {
     identity.append(avatar);
   }
   const name = make('div', '', 'profile-name');
-  name.append(make('h2', profile.name));
+  const nameHeading = make(publicPage ? 'h1' : 'h2', profile.name);
+  if (publicPage) nameHeading.id = 'public-profile-name';
+  name.append(nameHeading);
   const { level, booster, roles = [], roleDetails } = profile.community ?? {};
   const staff = [...new Set((roleDetails ?? roles.map(name => ({ name })))
     .filter(role => !role.kind).map(role => roleLabel(role.name)).filter(label => staffRole.test(label)))];
@@ -1034,15 +1036,19 @@ async function renderPage(account) {
   if (!body) return;
   const status = find('profile-status');
   const heading = find('page-title');
+  const publicPage = path.startsWith('/perfil/');
+  if (publicPage) heading.closest('.workspace-head').hidden = true;
   heading.textContent = path === '/perfil' ? 'Mi perfil' : sections.find(([href]) => href === path)?.[1] ??
-    ({ '/cuenta': 'Cuenta', '/ajustes': 'Ajustes', '/saldo': 'Saldo' }[path] || 'Perfil público');
+    ({ '/cuenta': 'Cuenta', '/ajustes': 'Ajustes', '/saldo': 'Saldo' }[path] || 'Perfil');
   document.title = heading.textContent + ' · Atelier de Peluches';
   const user = account.user;
   try {
     if (path === '/comandos') return renderCommands(body);
-    if (path.startsWith('/perfil/')) {
+    if (publicPage) {
       const profile = await api('/api/cami/perfiles/' + path.split('/').at(-1));
-      body.append(profileView(profile));
+      body.append(profileView(profile, true));
+      body.closest('.workspace').setAttribute('aria-labelledby', 'public-profile-name');
+      document.title = profile.name + ' · Atelier de Peluches';
       renderProfileCommunity(body, profile.community);
       if (profile.stats.length) {
         const stats = make('section', '', 'card');

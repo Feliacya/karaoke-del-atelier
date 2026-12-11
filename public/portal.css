@@ -19,7 +19,7 @@
 .profile-overview{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-start;gap:16px;background:linear-gradient(135deg,#fae1ee,var(--surface))}
 .profile-overview>div{flex:1 1 270px;min-width:0}
 .profile-overview .profile-artwork{margin:0;max-height:240px;max-width:min(100%,360px)}
-.profile-name h2{font:600 clamp(1.5rem,4vw,2.5rem)/1.1 Fredoka,sans-serif;margin:0;overflow-wrap:anywhere}
+.profile-name :is(h1,h2){font:600 clamp(1.5rem,4vw,2.5rem)/1.1 Fredoka,sans-serif;margin:0;overflow-wrap:anywhere}
 .profile-badges{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
 .profile-badge{background:#f4d7e7;color:#692049;border-radius:99px;padding:4px 9px;font-size:.8rem;font-weight:700}
 .profile-booster-badge{background:#eddbfa;color:#602779}
@@ -51,6 +51,7 @@
 .account-menu[open] .header-icon-chevron{transform:rotate(180deg)}
 @media(prefers-reduced-motion:reduce){.header-icon-chevron{transition:none}}
 .workspace-head{display:flex;gap:10px;align-items:center;justify-content:space-between;margin-bottom:15px;min-width:0}
+.workspace-head[hidden]{display:none}
 .workspace-head h1{font:1000 clamp(1.7rem,5vw,3rem)/1 Nunito,sans-serif;letter-spacing:-.06em;margin:0;overflow-wrap:anywhere}
 .workspace .card{margin-bottom:13px;padding:16px}
 .portal-site .primary{background:#992760;color:#fff}
