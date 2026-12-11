@@ -775,10 +775,11 @@ async function bankPage(body, user) {
   const list = make('ul', '', 'bank-movements');
   const signed = new Intl.NumberFormat('es', { signDisplay: 'exceptZero' });
   const dateTime = new Intl.DateTimeFormat('es', { dateStyle: 'medium', timeStyle: 'short' });
+  const movementIcons = { work: 'work', 'care reward': 'cuidados' };
   for (const movement of movements) {
     const game = bankGames[movement.game];
     const row = make('li');
-    const art = bankArt(game?.[1] ?? (movement.reason === 'work' ? 'work' : 'botones'), 'bank-movement-art');
+    const art = bankArt(game?.[1] ?? movementIcons[movement.reason] ?? 'botones', 'bank-movement-art');
     const title = make('div');
     title.append(make('strong', game ? game[0] : movement.label));
     if (game) title.append(make('span', movement.label));
