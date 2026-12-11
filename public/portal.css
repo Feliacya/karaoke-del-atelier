@@ -64,7 +64,7 @@
 .role-panel .role-panel-message{margin:0;padding:14px 16px;border-top:1px solid var(--stroke)}
 .role-row{display:grid;grid-template-columns:minmax(9rem,1fr) minmax(0,3fr);align-items:center;gap:8px 16px;padding:12px 16px;border-top:1px solid var(--stroke)}
 .role-row h3{margin:0;font-size:.95rem;overflow-wrap:anywhere}
-.role-row .role-list{margin:0!important}
+.role-row .role-list{margin:0!important;padding:0;list-style:none}
 .role-row .role-list li{max-width:100%;min-width:0}
 @media(max-width:520px){.role-row{grid-template-columns:minmax(0,1fr)}}
 .command-list li{display:grid;gap:4px;border-top:1px solid var(--stroke);padding:8px 0;overflow-wrap:anywhere}
