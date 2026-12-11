@@ -119,16 +119,18 @@ function roleLabel(name) {
 }
 const roleCategories = [
   ['Administración', /^(plushmaker|atelier manager|plush guardian|admin(?:istraci[oó]n|istrador[ae]?)?|staff|moderaci[oó]n|moderador[ae]?)$/i],
-  ['Rangos', /^(velvet bear|rango: .+)$/i],
-  ['Títulos', /^(cariñ(?:os|os[oa]|os@)|paciente|consentidor(?:a)?|indulgente|cómplice|t[ií]tulo: .+)$/i],
+  ['Rangos', /^(golden teddy|dreamy plush|velvet bear|fluffy friend|sweet teddy|honey plush|cotton bear|little teddy|rango: .+)$/i],
+  ['Títulos', /^(?:travies[oa@]|berrinchud[oa@]|t[ií]mid[oa@]|despistad[oa@]|consentid[oa@]|juguet[oó]n(?:a)?|dormil[oó]n(?:a)?|soñador(?:a)?|ca[oó]tic[oa@]|pañalos[oa@]|risueñ[oa@]|coleccionista|artista|dibujante|pelucher[oa@]|gamer|lector(?:a)?|mel[oó]man[oa@]|escritor(?:a)?|fot[oó]graf[oa@]|artesan[oa@]|reposter[oa@]|cariños[oa@]?|mimos[oa@]|protector(?:a)?|paciente|consentidor(?:a)?|sobreprotector(?:a)?|firme|estrict[oa@]|indulgente|atent[oa@]|c[oó]mplice|t[ií]tulo: .+)$/i],
+  ['Título Booster'],
+  ['Boosters', /^atelier booster$/i],
   ['Edad', /^(?:edad: .+|(?:\d+\s*[-–—]\s*)?\d+\+?\s*años|\d+\+)$/i],
   ['País', /^(?:pa[ií]s: .+)$/i],
   ['Género', /^(?:g[eé]nero: .+|hombre|mujer|no binari[oaex]|ag[eé]nero|big[eé]nero|g[eé]nero fluido|trans(?:g[eé]nero)?|cis(?:g[eé]nero)?|masculino|femenino)$/i],
   ['Pronombres', /^(?:pronombres?: .+|(?:él|ella|elle|he|she|they|it)\s*[/|]\s*.+|cualquier pronombre)$/i],
   ['Roles de comunidad', /^(?:daddy|mommy|cg|little|middle|dl|ab|switch|cuidador[ae]?|rol: .+)$/i],
-  ['Orientación sexual', /^(?:orientaci[oó]n(?: sexual)?: .+|hetero(?:sexual)?|demisexual|asexual|arrom[aá]ntic[oa]|bisexual|pansexual|homosexual|gay|lesbiana|queer|grisexual|abrosexual)$/i],
+  ['Orientación sexual', /^(?:orientaci[oó]n(?: sexual)?: .+|hetero(?:sexual)?|demisexual|asexual|arrom[aá]ntic[oa]|bisexual|pansexual|homosexual|gay|lesbiana|queer|grisexual|abrosexual|preg[uú]ntarme)$/i],
   ['Estado de DM', /^(?:dm(?:s)?(?:\s|:)|(?:mensajes? privados?)\b)/i],
-  ['Roles de ping', /^ping\s*:/i],
+  ['Roles de ping', /^(?:ping\s*:|revivir chat$|minecraft$|roblox$|look at me!?$)/i],
   ['Otros roles']
 ];
 
@@ -149,12 +151,23 @@ function roleCategory(label) {
 
 const staffRole = /^(plushmaker|atelier manager|plush guardian)$/i;
 
+const decorativeColorRoles = new Set([
+  'rose cloud', 'cotton candy', 'soft pink', 'dusty rose', 'sakura', 'strawberry',
+  'lavender', 'lilac dream', 'soft violet', 'mauve', 'periwinkle', 'sky blue',
+  'baby blue', 'misty blue', 'blue lavender', 'mint cream', 'matcha', 'sage green',
+  'pistachio', 'aqua', 'vanilla', 'honey', 'peach', 'soft apricot', 'coral',
+  'caramel', 'beige', 'milk coffee', 'pearl gray', 'cream white'
+]);
+
 function renderRoles(body, data, title = 'Mis roles de Discord') {
   const groups = new Map(roleCategories.map(([category]) => [category, []]));
   for (const role of data.roles ?? []) {
     const label = roleLabel(role.name);
     if (!label || /^tiny plush$/i.test(label)) continue;
-    const category = data.level && label === roleLabel(data.level) ? 'Rangos' :
+    if (!role.kind && decorativeColorRoles.has(searchKey(label))) continue;
+    const category = role.kind === 'booster_title' ? 'Título Booster' :
+      role.kind === 'booster' ? 'Boosters' :
+      data.level && label === roleLabel(data.level) ? 'Rangos' :
       role.administrator ? 'Administración' : roleCategory(label);
     groups.get(category).push(label);
   }
@@ -353,8 +366,9 @@ function profileView(profile) {
   }
   const name = make('div', '', 'profile-name');
   name.append(make('h2', profile.name));
-  const { level, booster, roles = [] } = profile.community ?? {};
-  const staff = [...new Set(roles.map(roleLabel).filter(role => staffRole.test(role)))];
+  const { level, booster, roles = [], roleDetails } = profile.community ?? {};
+  const staff = [...new Set((roleDetails ?? roles.map(name => ({ name })))
+    .filter(role => !role.kind).map(role => roleLabel(role.name)).filter(label => staffRole.test(label)))];
   if (level || booster || staff.length) {
     const badges = make('div', '', 'profile-badges');
     if (level) badges.append(make('span', roleLabel(level), 'profile-badge'));
@@ -378,7 +392,7 @@ function profileView(profile) {
 
 function renderProfileCommunity(body, community) {
   if (!community) return;
-  renderRoles(body, { roles: [...new Set(community.roles)].map(name => ({ name })), level: community.level }, 'Roles de Discord');
+  renderRoles(body, { roles: community.roleDetails ?? [...new Set(community.roles)].map(name => ({ name })), level: community.level }, 'Roles de Discord');
 
   const relationships = make('div', '', 'profile-relationships');
   for (const [title, people, empty] of [
@@ -853,7 +867,7 @@ async function renderPage(account) {
     }
     if (path === '/rankings') return await rankings(body);
     if (path === '/tienda') return await shop(body);
-    if (path === '/roles') return renderRoles(body, await api('/api/session?roles=1'));
+    if (path === '/roles') return renderRoles(body, await api('/api/cami/roles'));
     if (path === '/perfil' || path === '/cuenta') {
       const publicLink = find('workspace-link');
       publicLink.href = '/perfil/' + user.id;

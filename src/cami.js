@@ -1,7 +1,7 @@
 import { atelierOrigin, discordIdentity } from './discord.js';
 
 const publicPath = /^\/perfiles\/[0-9]{17,20}(?:\/imagen)?$/;
-const readPath = /^\/(cuenta|saldo|rankings|tienda|boosters)$/;
+const readPath = /^\/(cuenta|saldo|rankings|tienda|boosters|roles)$/;
 const writePath = /^\/(cuenta|boosters\/(?:color|titulo))$/;
 
 function failure(error, status) {
