@@ -85,6 +85,8 @@ const commandGroups = [
   ]],
   ["Rankings y comunidad", [
     ["/tops", "Abrir las clasificaciones con un selector de categorías"],
+    ["/nivel", "Consulta tu nivel y progreso de XP o el de otro miembro"],
+    ["/leaderboard", "Clasificación de niveles por XP total"],
     ["/top-monedas", "Clasificación de monedas, diez miembros por página"],
     ["/booster", "Crear o editar tus roles personales de Booster"],
     ["/ayuda", "Conocer los comandos de Cami"],
@@ -632,7 +634,7 @@ function populateRankingCategories(select, categories) {
     return [label, group];
   }));
   for (const { id, label } of categories) {
-    if (id === 'botones') select.append(new Option(label, id));
+    if (id === 'botones' || id === 'niveles') select.append(new Option(label, id));
     else groups.get(rankingGroup(id)).append(new Option(label, id));
   }
   select.append(...[...groups.values()].filter(group => group.childElementCount));
@@ -657,7 +659,9 @@ function rankingEntry(row, rank, currency) {
   const position = make('span', String(rank), 'ranking-position');
   position.setAttribute('aria-hidden', 'true');
   profile.append(position, avatar, make('span', row.name, 'ranking-name'));
-  const score = make('strong', money.format(row.value), 'ranking-score');
+  const score = make('strong', row.level === undefined ? money.format(row.value) :
+    'Nivel ' + money.format(row.level) + ' · ' + money.format(row.value) + ' XP', 'ranking-score');
+  if (row.level !== undefined) score.classList.add('ranking-level-score');
   if (currency) score.prepend(bankArt('botones', 'ranking-coin'));
   item.append(profile, score);
   return item;

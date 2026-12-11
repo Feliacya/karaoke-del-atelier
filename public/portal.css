@@ -224,6 +224,8 @@
 .ranking-podium .ranking-position{background:#fff9fc;border-radius:50px;padding:3px 9px;font-size:.75rem}
 .ranking-podium .ranking-position::before{content:"#"}
 .ranking-score{font-variant-numeric:tabular-nums;color:#762251;white-space:nowrap}
+.ranking-level-score{white-space:normal;text-align:right}
+.ranking-podium .ranking-level-score{text-align:center}
 .ranking-podium .ranking-score{display:block;margin-top:7px}
 .ranking-list li{display:flex;align-items:center;justify-content:space-between;gap:8px;border-top:1px solid var(--stroke);padding:8px 4px}
 .ranking-list .ranking-community-member{display:flex;align-items:center;gap:10px}
