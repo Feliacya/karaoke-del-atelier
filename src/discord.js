@@ -88,13 +88,16 @@ function redirect(location, cookies = []) {
   return new Response(null, { status: 303, headers });
 }
 
-function json(value, status = 200) {
-  return Response.json(value, { status, headers: { 'Cache-Control': 'no-store' } });
+function json(value, status = 200, retryAfter) {
+  const headers = { 'Cache-Control': 'no-store' };
+  if (retryAfter) headers['Retry-After'] = retryAfter;
+  return Response.json(value, { status, headers });
 }
 
 async function memberOf(id, env) {
   return fetch(api + '/guilds/' + env.DISCORD_GUILD_ID + '/members/' + id, {
-    headers: { Authorization: 'Bot ' + env.DISCORD_BOT_TOKEN }
+    headers: { Authorization: 'Bot ' + env.DISCORD_BOT_TOKEN },
+    signal: AbortSignal.timeout(5000)
   });
 }
 
@@ -108,19 +111,40 @@ function identity(user, member) {
   };
 }
 
-export async function discordIdentity(request, env) {
+const recentMembers = new Map();
+
+export async function discordIdentity(request, env, { reuseMember = false } = {}) {
   const mode = discordMode(env);
   if (mode !== 'discord') return { mode };
   const session = await unseal(cookie(request, sessionCookie), env);
   if (session?.kind !== 'session' || !snowflake.test(session.userId)) return { mode };
 
-  const response = await memberOf(session.userId, env);
-  if (response.status === 404) return { mode, problem: 'membership' };
-  if (!response.ok) return { mode, problem: 'discord' };
-  const member = await response.json();
-  if (!member.user || member.user.id !== session.userId || member.pending) return { mode, problem: 'membership' };
-  member.guildId = env.DISCORD_GUILD_ID;
-  return { mode, user: identity(member.user, member), member };
+  const key = env.DISCORD_GUILD_ID + ':' + session.userId;
+  const recent = recentMembers.get(key);
+  if (reuseMember && recent?.expires > Date.now()) {
+    return { mode, user: identity(recent.member.user, recent.member), member: recent.member };
+  }
+
+  try {
+    const response = await memberOf(session.userId, env);
+    if (response.status === 404) {
+      recentMembers.delete(key);
+      return { mode, problem: 'membership' };
+    }
+    if (!response.ok) return { mode, problem: 'discord', retryAfter: response.headers.get('Retry-After') };
+    const member = await response.json();
+    if (member.user?.id !== session.userId) return { mode, problem: 'discord' };
+    if (member.pending || member.user.bot) {
+      recentMembers.delete(key);
+      return { mode, problem: 'membership' };
+    }
+    member.guildId = env.DISCORD_GUILD_ID;
+    if (recentMembers.size >= 256) recentMembers.delete(recentMembers.keys().next().value);
+    recentMembers.set(key, { member, expires: Date.now() + 12_000 });
+    return { mode, user: identity(member.user, member), member };
+  } catch {
+    return { mode, problem: 'discord' };
+  }
 }
 
 export async function discordRoute(request, env, url) {
@@ -128,13 +152,16 @@ export async function discordRoute(request, env, url) {
   const callback = '/auth/discord/callback';
   if (url.pathname === '/api/session') {
     if (request.method !== 'GET') return json({ error: 'Método no permitido' }, 405);
-    const { user, member, problem } = await discordIdentity(request, env);
+    const { user, member, problem, retryAfter } = await discordIdentity(request, env, { reuseMember: true });
+    if (problem === 'discord') {
+      return json({ mode, user: null, problem, error: 'Discord no pudo comprobar tu sesión en este momento.' }, 503, retryAfter);
+    }
     if (!user) return json({ mode, user: null, problem });
     if (url.searchParams.get('roles') !== '1') return json({ mode, user, canEditHomepage: canEditHomepage(user) });
     const catalogue = await fetch(api + '/guilds/' + env.DISCORD_GUILD_ID + '/roles', {
-      headers: { Authorization: 'Bot ' + env.DISCORD_BOT_TOKEN }
-    });
-    if (!catalogue.ok) return json({ mode, user, rolesUnavailable: true });
+      headers: { Authorization: 'Bot ' + env.DISCORD_BOT_TOKEN }, signal: AbortSignal.timeout(5000)
+    }).catch(() => null);
+    if (!catalogue?.ok) return json({ mode, user, rolesUnavailable: true });
     const assigned = new Set(member.roles);
     const roles = (await catalogue.json()).filter(role => assigned.has(role.id))
       .sort((a, b) => b.position - a.position).map(({ id, name, permissions }) => ({
@@ -198,7 +225,8 @@ export async function discordRoute(request, env, url) {
   if (!userResponse.ok) return redirect('/perfil?login=discord', [clear]);
   const user = await userResponse.json();
   if (!snowflake.test(user.id)) return redirect('/perfil?login=discord', [clear]);
-  const memberResponse = await memberOf(user.id, env);
+  const memberResponse = await memberOf(user.id, env).catch(() => null);
+  if (!memberResponse) return redirect('/perfil?login=discord', [clear]);
   if (memberResponse.status === 404) return redirect('/perfil?login=miembro', [clear]);
   if (!memberResponse.ok) return redirect('/perfil?login=discord', [clear]);
   const member = await memberResponse.json();

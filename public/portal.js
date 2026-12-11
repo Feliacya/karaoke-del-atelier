@@ -256,11 +256,40 @@ function loginLink(className = 'primary') {
   return link('/auth/discord?volver=' + encodeURIComponent(path + location.search), 'Entrar con Discord', className);
 }
 
+function retryButton(action = () => location.reload()) {
+  const button = make('button', 'Reintentar', 'secondary');
+  button.type = 'button';
+  button.onclick = action;
+  return button;
+}
+
 async function api(endpoint, init) {
-  const response = await fetch(endpoint, init);
-  const data = await response.json();
-  if (!response.ok) throw new Error(data.error || 'No pudimos completar la solicitud.');
-  return data;
+  const read = !init?.method || init.method === 'GET';
+  const attempts = read ? 3 : 1;
+  for (let attempt = 0; attempt < attempts; attempt++) {
+    let response;
+    let data;
+    try {
+      response = await fetch(endpoint, read ? { ...init, signal: init?.signal ?? AbortSignal.timeout(19000) } : init);
+      data = await response.json();
+      if (response.ok) return data;
+    } catch {
+      // Network errors and non-JSON gateway responses are handled below.
+    }
+    const status = response?.status;
+    const temporary = data?.retryable !== false &&
+      (!status || status === 408 || status === 429 || status >= 500 || (response.ok && data === undefined));
+    const retryAfter = response?.headers.get('Retry-After');
+    const wait = retryAfter && /^\d+(?:\.\d+)?$/.test(retryAfter) ? Number(retryAfter) * 1000 :
+      retryAfter ? Math.max(0, Date.parse(retryAfter) - Date.now()) : 0;
+    if (temporary && attempt + 1 < attempts && !(wait > 5000)) {
+      await new Promise(resolve => setTimeout(resolve, Math.max(wait || 0, 550 * (2 ** attempt))));
+      continue;
+    }
+    const error = new Error(data?.error || (temporary ? 'No pudimos cargar los datos en este momento.' : 'No pudimos completar la solicitud.'));
+    error.temporary = temporary;
+    throw error;
+  }
 }
 
 function mountShell() {
@@ -294,7 +323,8 @@ function mountShell() {
 function showMenu(actions, account) {
   if (!actions) return;
   if (!account.user) {
-    if (account.mode === 'discord') actions.append(loginLink('secondary'));
+    if (account.problem === 'discord') actions.append(retryButton());
+    else if (account.mode === 'discord') actions.append(loginLink('secondary'));
     return;
   }
   const balance = make('a', '', 'site-balance');
@@ -335,16 +365,31 @@ function showMenu(actions, account) {
     if (event.key === 'Escape') { menu.open = false; summary.focus(); }
   });
   actions.append(balance, menu);
-  api('/api/cami/saldo').then(({ balance: value, canManageLevels }) => {
-    if (canManageLevels === true) items.insertBefore(link('/niveles', 'Niveles'), logout);
-    if (!Number.isSafeInteger(value)) throw new Error('Saldo inválido');
-    const label = money.format(value) + ' botones';
-    balanceText.textContent = label;
-    balance.title = label;
-  }).catch(() => {
-    balanceText.textContent = 'Saldo no disponible';
-    balance.title = 'No pudimos consultar tu saldo en Cami.';
+  let saldoFailed = false;
+  async function loadBalance() {
+    saldoFailed = false;
+    balanceText.textContent = 'Cargando saldo…';
+    try {
+      const { balance: value, canManageLevels } = await api('/api/cami/saldo');
+      if (!Number.isSafeInteger(value)) throw new Error('Saldo inválido');
+      const existing = items.querySelector('[href="/niveles"]');
+      if (canManageLevels === true && !existing) items.insertBefore(link('/niveles', 'Niveles'), logout);
+      if (canManageLevels !== true) existing?.remove();
+      balanceText.textContent = money.format(value) + ' botones';
+      balance.title = balanceText.textContent;
+    } catch (error) {
+      saldoFailed = error.temporary === true;
+      balanceText.textContent = saldoFailed ? 'Reintentar saldo' : 'Saldo no disponible';
+      balance.title = error.message;
+    }
+  }
+  balance.addEventListener('click', event => {
+    if (!saldoFailed) return;
+    event.preventDefault();
+    loadBalance();
   });
+  window.addEventListener('online', () => { if (saldoFailed) loadBalance(); });
+  loadBalance();
 }
 
 function statList(stats) {
@@ -685,7 +730,9 @@ async function rankings(body) {
   category.className = 'ranking-category';
   pager.append(previous, indicator, next);
   pager.hidden = true;
-  card.append(category, status, podium, list, pager);
+  const retry = retryButton(() => load());
+  retry.hidden = true;
+  card.append(category, status, retry, podium, list, pager);
   body.append(card);
   let page = 1;
   async function load() {
@@ -695,6 +742,7 @@ async function rankings(body) {
     select.disabled = previous.disabled = next.disabled = true;
     podium.replaceChildren();
     list.replaceChildren();
+    retry.hidden = true;
     status.textContent = 'Cargando…';
     try {
       const data = await api('/api/cami/rankings?' + query);
@@ -712,6 +760,7 @@ async function rankings(body) {
       next.disabled = !data.more;
     } catch (error) {
       status.textContent = error.message;
+      retry.hidden = !error.temporary;
       previous.disabled = page <= 1;
     } finally { select.disabled = false; }
   }
@@ -1182,6 +1231,12 @@ async function renderPage(account) {
       }
       return;
     }
+    if (!user && account.problem === 'discord') {
+      const panel = make('section', '', 'card sign-in-panel');
+      panel.append(make('p', 'Discord no pudo comprobar tu sesión en este momento.'), retryButton());
+      body.append(panel);
+      return;
+    }
     if (path === '/boosters') return await boosters(body, user);
     if (!user) {
       const result = new URLSearchParams(location.search).get('login');
@@ -1229,6 +1284,7 @@ async function renderPage(account) {
   } catch (error) {
     status.textContent = error.message;
     status.hidden = false;
+    if (error.temporary) body.append(retryButton());
   }
 }
 
@@ -1241,7 +1297,7 @@ async function boot() {
   const actions = mountShell();
   let account;
   try { account = await loadPortalAccount(); }
-  catch { account = { mode: 'unavailable', user: null }; }
+  catch (error) { account = { mode: 'unavailable', user: null, problem: error.temporary ? 'discord' : undefined }; }
   showMenu(actions, account);
   document.dispatchEvent(new CustomEvent('atelier:account', { detail: account }));
   await renderPage(account);

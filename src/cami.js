@@ -4,8 +4,10 @@ const publicPath = /^\/perfiles\/[0-9]{17,20}(?:\/imagen)?$/;
 const readPath = /^\/(cuenta|saldo(?:\/historial)?|rankings|tienda|boosters|niveles(?:\/exportar)?|roles(?:\/editar)?)$/;
 const writePath = /^\/(cuenta|niveles|roles\/editar|boosters\/(?:color|titulo))$/;
 
-function failure(error, status) {
-  return Response.json({ error }, { status, headers: { 'Cache-Control': 'no-store' } });
+function failure(error, status, { retryAfter, retryable } = {}) {
+  const headers = { 'Cache-Control': 'no-store' };
+  if (retryAfter) headers['Retry-After'] = retryAfter;
+  return Response.json({ error, retryable }, { status, headers });
 }
 
 export async function camiRoute(request, env, url) {
@@ -19,7 +21,10 @@ export async function camiRoute(request, env, url) {
 
   let user;
   if (!publicRead || (publicRead && !path.endsWith('/imagen') && request.headers.has('Cookie'))) {
-    const account = await discordIdentity(request, env);
+    const account = await discordIdentity(request, env, { reuseMember: !edit && !path.startsWith('/niveles') && path !== '/roles/editar' });
+    if (account.problem === 'discord') {
+      return failure('Discord no pudo comprobar tu sesión en este momento.', 503, { retryAfter: account.retryAfter });
+    }
     user = account.user;
     if (!user && !publicRead) return failure('Entra con Discord para continuar.', 401);
   }
@@ -29,10 +34,10 @@ export async function camiRoute(request, env, url) {
   }
 
   const origin = env.CAMI_API_ORIGIN?.trim();
-  if (!origin || !env.ATELIER_WEB_TOKEN) return failure('La conexión con Cami aún no está activada.', 503);
+  if (!origin || !env.ATELIER_WEB_TOKEN) return failure('La conexión con Cami aún no está activada.', 503, { retryable: false });
   try {
     const base = new URL(origin);
-    if (base.protocol !== 'https:' || base.username || base.password) return failure('La conexión con Cami aún no está activada.', 503);
+    if (base.protocol !== 'https:' || base.username || base.password) return failure('La conexión con Cami aún no está activada.', 503, { retryable: false });
     const target = new URL(path + url.search, base);
     const headers = new Headers({ Authorization: 'Bearer ' + env.ATELIER_WEB_TOKEN });
     if (user) headers.set('X-Atelier-User', user.id);
@@ -43,14 +48,14 @@ export async function camiRoute(request, env, url) {
     });
     if (response.status >= 300 && response.status < 400) {
       // Never forward the shared token to a redirect destination.
-      return failure('La URL configurada de Cami redirige a otra dirección.', 502);
+      return failure('La URL configurada de Cami redirige a otra dirección.', 502, { retryable: false });
     }
     if (response.status === 401) {
-      return failure('Cami rechazó la conexión. El secreto compartido debe coincidir en Railway y Cloudflare.', 502);
+      return failure('Cami rechazó la conexión. El secreto compartido debe coincidir en Railway y Cloudflare.', 502, { retryable: false });
     }
     if (!response.headers.get('Content-Type')?.startsWith('application/json') && !path.endsWith('/imagen')) {
       if (!response.ok) return failure(response.status === 403 ? 'Esta categoría requiere acceso al canal correspondiente en Discord.' :
-        response.status === 404 ? 'No encontramos el perfil.' : 'Cami no pudo responder.', response.status);
+        response.status === 404 ? 'No encontramos el perfil.' : 'Cami no pudo responder.', response.status, { retryAfter: response.headers.get('Retry-After') });
       return failure('Cami devolvió una respuesta inesperada.', 502);
     }
     const resultHeaders = new Headers({ 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' });
@@ -59,6 +64,8 @@ export async function camiRoute(request, env, url) {
       return failure('Imagen no disponible.', 404);
     }
     if (type) resultHeaders.set('Content-Type', type);
+    const retryAfter = response.headers.get('Retry-After');
+    if (retryAfter) resultHeaders.set('Retry-After', retryAfter);
     if (path === '/niveles/exportar' && response.ok) {
       const disposition = response.headers.get('Content-Disposition');
       if (disposition) resultHeaders.set('Content-Disposition', disposition);
