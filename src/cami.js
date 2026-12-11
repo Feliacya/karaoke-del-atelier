@@ -11,7 +11,8 @@ function failure(error, status) {
 export async function camiRoute(request, env, url) {
   const path = url.pathname.slice('/api/cami'.length);
   const publicRead = request.method === 'GET' && publicPath.test(path);
-  const edit = request.method === 'PUT' && writePath.test(path);
+  const edit = (request.method === 'PUT' && writePath.test(path)) ||
+    (request.method === 'POST' && path === '/tienda/compras');
   if (!publicRead && !edit && !(request.method === 'GET' && readPath.test(path))) {
     return failure('Ruta no disponible.', 404);
   }

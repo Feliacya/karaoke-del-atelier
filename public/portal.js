@@ -518,25 +518,128 @@ async function rankings(body) {
   await load();
 }
 
+const shopGuild = 'https://discord.com/channels/1398731590124699788';
+const shopCategories = {
+  peluche: 'Peluches', chupete: 'Chupetes', panal: 'Pañales', biberon: 'Biberones',
+  juguete: 'Juguetes', placa: 'Placas', accesorio: 'Accesorios', rol: 'Roles',
+  color: 'Colores', texto: 'Canales de texto', voz: 'Canales de voz', apodo: 'Apodos', bot: 'Bots'
+};
+const shopFields = {
+  rol: [['request_name', 'Nombre del rol', 90]],
+  color: [['request_name', 'Nombre del rol', 90], ['hex', 'Color hexadecimal (ej. #FFC0CB)', 7]],
+  texto: [['channel_name', 'Nombre del canal', 90], ['purpose', 'Uso del canal', 800]],
+  voz: [['channel_name', 'Nombre del canal', 90], ['purpose', 'Uso del canal', 800]],
+  bot: [['channel', 'ID de tu canal de texto comprado', 20], ['bot_name', 'Nombre del bot', 90], ['bot_description', 'Descripción del bot', 800]]
+};
+const buttonPrice = value => money.format(value) + ' botones';
+
+function shopCheckout(item, dialog, onPurchase) {
+  const title = make('h2', item.name);
+  title.id = 'shop-checkout-title';
+  const price = make('p', buttonPrice(item.price), 'shop-price');
+  const form = make('form');
+  const key = crypto.randomUUID().replaceAll('-', '');
+  const fields = shopFields[item.kind] ?? [];
+  for (const [name, label, length] of fields) {
+    const input = make(length === 800 ? 'textarea' : 'input');
+    input.name = name;
+    input.maxLength = length;
+    input.required = true;
+    if (name === 'channel') input.pattern = '[0-9]{17,20}';
+    if (name === 'hex') input.pattern = '#[0-9a-fA-F]{6}';
+    form.append(field(label, input));
+  }
+  if (fields.length) form.append(make('p', 'El importe se reserva mientras el equipo revisa la solicitud.'));
+  const status = make('p');
+  status.setAttribute('role', 'status');
+  const actions = make('div', '', 'panel-controls');
+  const confirm = make('button', 'Confirmar compra', 'primary');
+  const close = make('button', 'Cancelar', 'secondary');
+  close.type = 'button';
+  close.onclick = () => dialog.close();
+  actions.append(confirm, close);
+  form.append(actions, status);
+  dialog.replaceChildren(title, price, form);
+  dialog.showModal();
+  dialog.oncancel = event => { if (close.disabled) event.preventDefault(); };
+  form.onsubmit = async event => {
+    event.preventDefault();
+    confirm.disabled = close.disabled = true;
+    status.textContent = 'Procesando…';
+    try {
+      const order = await api('/api/cami/tienda/compras', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ item: item.id, version: item.version, key, details: Object.fromEntries(new FormData(form)) })
+      });
+      onPurchase(order.balance);
+      close.textContent = 'Cerrar';
+      status.textContent = ({ completed: 'Compra completada.', pending: 'Solicitud enviada al equipo.',
+        refunded: 'El pedido fue reembolsado.' })[order.state] ?? 'Pedido registrado.';
+    } catch (error) {
+      status.textContent = error.message;
+      confirm.disabled = false;
+    } finally {
+      close.disabled = false;
+    }
+  };
+}
+
 async function shop(body) {
-  const { items } = await api('/api/cami/tienda');
-  const panel = make('section', '', 'card');
+  const { items, balance } = await api('/api/cami/tienda');
+  const panel = make('section', '', 'card shop-tools');
+  const title = make('h2', 'Catálogo del Atelier');
   const choices = make('select');
   choices.setAttribute('aria-label', 'Categoría de la tienda');
   choices.add(new Option('Todas las categorías', ''));
   const category = item => item.category || item.kind;
-  for (const key of [...new Set(items.map(category))].sort()) choices.add(new Option(key, key));
+  for (const key of [...new Set(items.map(category))].sort()) choices.add(new Option(shopCategories[key] ?? key, key));
+  const wallet = make('p', '', 'shop-price');
+  wallet.setAttribute('role', 'status');
+  function updateBalance(value) {
+    if (!Number.isSafeInteger(value)) return;
+    wallet.textContent = 'Tu saldo · ' + buttonPrice(value);
+    const header = document.querySelector('.balance-value');
+    if (header) {
+      header.textContent = buttonPrice(value);
+      header.closest('.site-balance').title = header.textContent;
+    }
+  }
+  updateBalance(balance);
   const list = make('div', '', 'shop-list');
+  const dialog = make('dialog', '', 'shop-checkout');
+  dialog.setAttribute('aria-labelledby', 'shop-checkout-title');
   function show() {
-    list.replaceChildren(...items.filter(item => !choices.value || category(item) === choices.value).map(item => {
-      const entry = make('article', '', 'shop-item');
-      entry.append(make('strong', item.name), make('p', item.description || ''), make('span', money.format(item.price) + ' botones'));
+    const filtered = items.filter(item => !choices.value || category(item) === choices.value);
+    list.replaceChildren(...filtered.map(item => {
+      const entry = make('article', '', 'card shop-item');
+      const art = make('div', '', 'shop-art');
+      const image = make('img');
+      image.alt = '';
+      image.loading = 'lazy';
+      image.width = image.height = 128;
+      const fallback = '/atelier/boton.png';
+      image.src = item.image || fallback;
+      image.onerror = () => { image.onerror = null; image.src = fallback; };
+      if (!item.image && item.symbol) art.append(make('span', item.symbol, 'shop-symbol'));
+      else art.append(image);
+      const details = make('div', '', 'shop-details');
+      details.append(make('h3', item.name), make('p', item.description || ''), make('strong', buttonPrice(item.price), 'shop-price'));
+      if (item.webPurchase) {
+        const buy = make('button', 'Comprar', 'primary');
+        buy.setAttribute('aria-label', 'Comprar ' + item.name);
+        buy.onclick = () => shopCheckout(item, dialog, updateBalance);
+        details.append(buy);
+      } else {
+        details.append(link(shopGuild, 'Comprar en Discord', 'secondary'));
+      }
+      entry.append(art, details);
       return entry;
     }));
+    if (!filtered.length) list.append(make('p', 'No hay artículos en esta categoría.'));
   }
   choices.onchange = show;
-  panel.append(make('h2', 'Catálogo de Cami'), make('p', 'Para comprar, abre /tienda en Discord.'), choices, list);
-  body.append(panel);
+  panel.append(title, choices, wallet);
+  body.append(panel, list, dialog);
   show();
 }
 
@@ -553,7 +656,7 @@ function boosterBenefits(body, user) {
     benefits.append(item);
   }
   const actions = make('div', '', 'booster-actions');
-  actions.append(link('https://discord.com/channels/1398731590124699788', 'Boostear el servidor', 'primary'));
+  actions.append(link('https://discord.com/channels/1398731590124699788/boosts', 'Boostear el servidor', 'primary'));
   if (!user) actions.append(loginLink('secondary'));
   intro.append(make('h2', 'Ventajas de hacer Boost'), benefits, actions);
   body.append(intro);
