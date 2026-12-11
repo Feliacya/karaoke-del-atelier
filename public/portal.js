@@ -1084,6 +1084,11 @@ async function levelsAdmin(body) {
   add('title', 'Título del anuncio', make('input')).maxLength = 256;
   add('message', 'Mensaje de ascenso ({user}, {level})', make('textarea')).maxLength = 4096;
   add('color', 'Color del anuncio', make('input')).type = 'color';
+  const gif = add('imageUrl', 'Enlace directo al GIF del anuncio (opcional)', make('input'));
+  gif.type = 'url';
+  gif.value = settings.imageUrl ?? '';
+  gif.maxLength = 2048;
+  gif.placeholder = 'https://…/imagen.gif';
   const ranks = make('fieldset');
   ranks.append(make('legend', 'Rangos existentes de Discord'));
   const rankControls = Object.entries(settings.ranks).map(([name, level]) => {
