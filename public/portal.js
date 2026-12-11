@@ -540,16 +540,41 @@ async function shop(body) {
   show();
 }
 
-async function boosters(body, user) {
-  const intro = make('section', '', 'card');
-  intro.append(make('h2', 'Tus beneficios Booster'),
-    make('p', 'Mientras conserves Booster, puedes crear y editar un rol de color y un título personal en El Atelier.'));
+function boosterBenefits(body, user) {
+  const intro = make('section', '', 'card booster-benefits');
+  const benefits = make('ul', '', 'booster-benefit-list');
+  for (const [title, detail] of [
+    ['Doble de botones', 'Recibe el doble de botones por escribir en Discord y por trabajar con /work.'],
+    ['Dos roles personalizados', 'Crea un rol de color y un título personal.'],
+    ['Recompensas e ideas', 'Accede a recompensas y propón ideas para el Atelier, Cami y sus proyectos.']
+  ]) {
+    const item = make('li');
+    item.append(make('strong', title), make('span', detail));
+    benefits.append(item);
+  }
+  const actions = make('div', '', 'booster-actions');
+  actions.append(link('https://discord.com/channels/1398731590124699788', 'Boostear el servidor', 'primary'));
+  if (!user) actions.append(loginLink('secondary'));
+  intro.append(make('h2', 'Ventajas de hacer Boost'), benefits, actions);
   body.append(intro);
-  if (!user) return;
+}
+
+async function boosters(body, user) {
+  if (!user) return boosterBenefits(body, user);
   const { eligible, roles, enhanced } = await api('/api/cami/boosters');
-  if (!eligible) return;
+  if (!eligible) return boosterBenefits(body, user);
+
+  const panel = make('section', '', 'card booster-editor');
+  const picker = make('select');
+  picker.append(new Option('Elige un rol', ''), new Option('Rol de color', 'color'), new Option('Título personal', 'titulo'));
+  panel.append(make('h2', 'Mis roles Booster'), field('¿Qué rol quieres editar?', picker));
+  const forms = new Map();
+  body.append(panel);
+
   for (const [kind, title] of [['color', 'Rol de color'], ['titulo', 'Título personal']]) {
-    const form = make('form', '', 'card booster-form');
+    const form = make('form', '', 'booster-form');
+    form.hidden = true;
+    forms.set(kind, form);
     const name = make('input');
     name.maxLength = 30;
     name.required = true;
@@ -576,7 +601,7 @@ async function boosters(body, user) {
     const submit = make('button', 'Guardar', 'primary');
     const status = make('p');
     status.setAttribute('role','status');
-    form.append(make('h2', title), field('Nombre', name));
+    form.append(make('h3', title), field('Nombre del rol', name));
     if (kind === 'color') form.append(field('Estilo', style), firstField, secondField);
     form.append(submit, status);
     form.onsubmit = async event => {
@@ -590,8 +615,11 @@ async function boosters(body, user) {
       } catch (error) { status.textContent = error.message; }
       finally { submit.disabled = false; }
     };
-    body.append(form);
+    panel.append(form);
   }
+  picker.addEventListener('change', () => {
+    for (const [kind, form] of forms) form.hidden = picker.value !== kind;
+  });
 }
 
 async function renderPage(account) {
