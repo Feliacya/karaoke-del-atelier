@@ -22,13 +22,16 @@
 <div class="portal-copy">
 <h1 data-home-text="heading">Atelier de Peluches</h1>
 <p data-home-text="introduction">Un servidor de Discord para conversar, compartir tus gustos y jugar en comunidad. Cami acompaña el Atelier con perfiles, actividades, clasificaciones y una tienda de peluches.</p>
-<a class="secondary" id="homepage-membership" href="https://discord.com/invite/stprzJgt66">Unirse al servidor</a>
+<a class="primary home-join" id="homepage-membership" href="https://discord.com/invite/stprzJgt66">Unirse al servidor</a>
 <div class="home-discord-counts" aria-label="Actividad en Discord">
 <span><strong id="home-member-count">—</strong> miembros</span>
 <span><strong id="home-online-count">—</strong> en línea</span>
 </div>
 </div>
+<figure class="home-hero-figure">
 <div class="portal-art"><img data-home-image="hero" data-original="/atelier/conejita-nube.png" width="128" height="128" alt=""></div>
+<figcaption id="homepage-art-credit" hidden></figcaption>
+</figure>
 </section>
 <section class="home-rewards home-offers" aria-labelledby="home-offers-title">
 <div class="home-rewards-head"><h2 id="home-offers-title" data-home-text="offersHeading">Qué ofrece el Atelier</h2></div>
@@ -81,6 +84,7 @@
 <label>Imagen de presentación <input name="heroImage" type="file" accept="image/png,image/jpeg,image/webp,image/gif"></label>
 <label class="home-checkbox"><input type="checkbox" name="heroRestore"> Restaurar imagen original</label>
 <label>Texto alternativo de la imagen <input name="heroAlt" maxlength="150"></label>
+<label>Arte por <input name="heroCredit" maxlength="120" placeholder="Nombre o alias del artista"></label>
 <div class="portal-art home-frame-preview"><img id="homepage-hero-preview" alt=""></div>
 <div class="home-frame-controls">
 <label>Posición horizontal <input type="range" name="heroX" min="0" max="100" value="50"></label>

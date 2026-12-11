@@ -19,6 +19,7 @@
   let current;
   let canEdit = false;
 
+  const artCredit = document.getElementById('homepage-art-credit');
   const membership = document.getElementById('homepage-membership');
   const hero = images.find(image => image.slot === 'hero');
   const preview = document.getElementById('homepage-hero-preview');
@@ -152,6 +153,9 @@
       } : null;
       element.src = revision ? imageUrl(slot, revision) : original;
     }
+    const credit = data.content?.heroCredit;
+    artCredit.textContent = credit ? 'Arte por ' + credit : '';
+    artCredit.hidden = !credit;
     frame(hero.element, data.content ?? {});
     renderSections(data);
     tools.hidden = !canEdit;
@@ -161,6 +165,8 @@
     if (event.detail.user) {
       membership.href = '/perfil';
       membership.textContent = 'Mi perfil';
+      membership.classList.remove('primary', 'home-join');
+      membership.classList.add('secondary');
     }
     canEdit = event.detail.canEditHomepage === true;
     tools.hidden = !canEdit || !current;
@@ -181,6 +187,7 @@
 
   document.getElementById('homepage-edit').onclick = () => {
     form.reset();
+    form.elements.heroCredit.value = current.content?.heroCredit ?? '';
     sectionFields.replaceChildren();
     for (const section of current.sections ?? []) addSectionFields(section);
     updateSectionLimit();

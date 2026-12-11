@@ -8,7 +8,7 @@ const maxImageBytes = 1024 * 1024;
 const fields = {
   heading: 70, introduction: 700, rewardsHeading: 70, rewardsIntro: 500,
   chatTitle: 60, chatText: 350, workTitle: 60, workText: 350,
-  shopTitle: 60, shopText: 350, heroAlt: 150, rewardsAlt: 150,
+  shopTitle: 60, shopText: 350, heroAlt: 150, rewardsAlt: 150, heroCredit: 120,
   offersHeading: 70, offersLevels: 350, offersRoles: 350, offersBoost: 350, offersCommunity: 350
 };
 
@@ -100,8 +100,8 @@ export async function homepageRoute(request, env, url) {
   const content = {};
   for (const [key, limit] of Object.entries(fields)) {
     const value = form.get(key);
-    if (value === null && key.startsWith('offers')) continue;
-    const optional = key.endsWith('Alt');
+    if (value === null && (key.startsWith('offers') || key === 'heroCredit')) continue;
+    const optional = key.endsWith('Alt') || key === 'heroCredit';
     if (typeof value !== 'string' || (!optional && !value.trim()) || value.length > limit) {
       return invalid('Revisa los textos. Completa los campos obligatorios y respeta su longitud máxima.');
     }

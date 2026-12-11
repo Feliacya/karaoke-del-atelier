@@ -308,3 +308,9 @@
 .legal-page h1{font:600 clamp(1.6rem,5vw,2.4rem)/1.15 Fredoka,sans-serif;margin:0 0 18px}
 .legal-page section+section{margin-top:16px}
 .legal-page p{line-height:1.65}
+
+
+.home-hero-figure{margin:0;min-width:0}
+.home-hero-figure figcaption{margin-top:7px;text-align:right;font-size:.84rem;color:#653651;overflow-wrap:anywhere}
+.portal-site .portal-copy .home-join{padding:13px 24px;background:#8d275e;color:#fff;font-size:1.05rem;font-weight:800;box-shadow:0 5px 14px #79285635}
+.portal-site .portal-copy .home-join:hover{background:#73204e}
