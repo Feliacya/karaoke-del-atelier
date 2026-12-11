@@ -28,6 +28,10 @@
 .profile-people{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 0}
 .profile-people a{display:flex;align-items:center;gap:8px;padding:5px 9px 5px 5px;border:1px solid var(--stroke);border-radius:10px;text-decoration:none;color:var(--ink);overflow-wrap:anywhere}
 .profile-people a:hover{background:#f6e0ed}
+.profile-care-history{list-style:none;margin:10px 0 0;padding:0}
+.profile-care-history li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:3px 8px;border-top:1px solid var(--stroke);padding:8px 0;overflow-wrap:anywhere}
+.profile-care-history a{color:var(--ink);font-weight:700}
+.profile-care-history time{grid-column:1/-1;color:var(--muted);font-size:.82rem}
 .profile-people img{border-radius:50%;object-fit:cover;flex:none}
 .account-menu summary img,.profile-identity img{border-radius:50%;object-fit:cover}
 .profile-identity img{width:clamp(88px,15vw,120px);height:auto;aspect-ratio:1;flex:none}
@@ -81,6 +85,7 @@
 .role-row h3{margin:0;font-size:.95rem;overflow-wrap:anywhere}
 .role-row .role-list{margin:0!important;padding:0;list-style:none}
 .role-row .role-list li{max-width:100%;min-width:0}
+.profile-overview + .role-panel .role-list li{border-radius:7px}
 @media(max-width:520px){.role-row{grid-template-columns:minmax(0,1fr)}}
 .command-list li{display:grid;gap:4px;border-top:1px solid var(--stroke);padding:8px 0;overflow-wrap:anywhere}
 .command-list li[hidden]{display:none}

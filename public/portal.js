@@ -149,16 +149,17 @@ function roleCategory(label) {
 
 const staffRole = /^(plushmaker|atelier manager|plush guardian)$/i;
 
-function renderRoles(body, data) {
+function renderRoles(body, data, title = 'Mis roles de Discord') {
   const groups = new Map(roleCategories.map(([category]) => [category, []]));
   for (const role of data.roles ?? []) {
     const label = roleLabel(role.name);
     if (!label || /^tiny plush$/i.test(label)) continue;
-    const category = role.administrator ? 'Administración' : roleCategory(label);
+    const category = data.level && label === roleLabel(data.level) ? 'Rangos' :
+      role.administrator ? 'Administración' : roleCategory(label);
     groups.get(category).push(label);
   }
   const panel = make('section', '', 'card role-panel');
-  const heading = make('h2', 'Mis roles de Discord', 'role-panel-heading');
+  const heading = make('h2', title, 'role-panel-heading');
   heading.prepend(headerIcon('roles'));
   panel.append(heading);
   for (const [category, labels] of groups) {
@@ -377,24 +378,13 @@ function profileView(profile) {
 
 function renderProfileCommunity(body, community) {
   if (!community) return;
-  const roles = make('section', '', 'card profile-community');
-  roles.append(make('h2', 'Roles de Discord'));
-  const roleList = make('ul', '', 'role-list');
-  for (const label of new Set(community.roles.map(roleLabel).filter(label => label && !/^tiny plush$/i.test(label)))) {
-    const category = community.level && label === roleLabel(community.level) ? 'Rango' : roleCategory(label);
-    const item = make('li');
-    item.append(make('strong', (category === 'Administración' ? 'Administrativo' : category) + ':'), ' ' + label);
-    roleList.append(item);
-  }
-  roles.append(roleList.childElementCount ? roleList : make('p', 'Sin roles para mostrar.'));
-  body.append(roles);
+  renderRoles(body, { roles: [...new Set(community.roles)].map(name => ({ name })), level: community.level }, 'Roles de Discord');
 
   const relationships = make('div', '', 'profile-relationships');
   for (const [title, people, empty] of [
     ['Personas de confianza', community.trusted, 'Todavía no hay personas de confianza.'],
     ['Personas que confían en este perfil', community.trustsProfile, 'Todavía nadie ha añadido este perfil a su lista de confianza.'],
-    ['Personas que cuidó', community.caredFor, 'Todavía no hay cuidados para mostrar.'],
-    ['Personas que le cuidaron', community.caredBy, 'Todavía no hay cuidados para mostrar.']
+    ['Personas que cuidó', community.caredFor, 'Todavía no hay cuidados para mostrar.']
   ]) {
     if (!people) continue;
     const panel = make('section', '', 'card profile-community');
@@ -413,7 +403,29 @@ function renderProfileCommunity(body, community) {
       list.append(item);
     }
     panel.append(people.length ? list : make('p', empty));
-    if ((people === community.caredFor || people === community.caredBy) && community.restrictedCareVisible === false) {
+    if (people === community.caredFor && community.restrictedCareVisible === false) {
+      panel.append(make('p', 'Los registros de pañal requieren acceso al canal de cuidados en Discord.'));
+    }
+    relationships.append(panel);
+  }
+  if (community.recentCare) {
+    const panel = make('section', '', 'card profile-community');
+    panel.append(make('h2', 'Personas que le cuidaron'));
+    const list = make('ol', '', 'profile-care-history');
+    const labels = { nappy: 'Revisión de pañal', change: 'Cambio de pañal', jugar: 'Juego con cuidador' };
+    const dateFormat = new Intl.DateTimeFormat('es', { dateStyle: 'medium', timeStyle: 'short' });
+    for (const event of community.recentCare) {
+      const item = make('li');
+      const person = event.person ? link('/perfil/' + event.person.id, event.person.name) :
+        make('span', event.byCami ? 'Cami' : 'Miembro no disponible');
+      const timestamp = new Date(event.at * 1000);
+      const date = make('time', dateFormat.format(timestamp));
+      date.dateTime = timestamp.toISOString();
+      item.append(person, make('span', labels[event.action]), date);
+      list.append(item);
+    }
+    panel.append(list.childElementCount ? list : make('p', 'Todavía no hay cuidados fechados para mostrar.'));
+    if (community.restrictedCareVisible === false) {
       panel.append(make('p', 'Los registros de pañal requieren acceso al canal de cuidados en Discord.'));
     }
     relationships.append(panel);
