@@ -71,10 +71,12 @@
 .command-list li[hidden]{display:none}
 .command-list code{font-weight:700}
 .command-list span{color:var(--muted)}
+.booster-benefits{text-align:center}
 .booster-benefit-list{list-style:none;margin:12px 0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:10px}
-.booster-benefit-list li{display:grid;align-content:start;gap:4px;padding:12px;border:1px solid var(--stroke);border-radius:10px;background:#fff4fa}
+.booster-benefit-list li{display:grid;align-content:start;gap:6px;justify-items:center;padding:12px;border:1px solid var(--stroke);border-radius:10px;background:#fff4fa}
+.booster-benefit-art{width:min(160px,100%);height:auto;aspect-ratio:1;object-fit:cover;border-radius:14px}
 .booster-benefit-list span{color:var(--muted)}
-.booster-actions{display:flex;gap:8px;flex-wrap:wrap}
+.booster-actions{display:flex;justify-content:center;gap:8px;flex-wrap:wrap}
 .booster-actions a{display:inline-flex;align-items:center}
 .booster-editor>label{margin-top:12px}
 .booster-form{margin-top:14px;padding-top:14px;border-top:1px solid var(--stroke)}

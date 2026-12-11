@@ -586,17 +586,22 @@ function shopCheckout(item, dialog, onPurchase) {
 
 async function shop(body) {
   const { items, balance } = await api('/api/cami/tienda');
+  let availableBalance = balance;
   const panel = make('section', '', 'card shop-tools');
   const title = make('h2', 'Catálogo del Atelier');
   const choices = make('select');
   choices.setAttribute('aria-label', 'Categoría de la tienda');
-  choices.add(new Option('Todas las categorías', ''));
   const category = item => item.category || item.kind;
-  for (const key of [...new Set(items.map(category))].sort()) choices.add(new Option(shopCategories[key] ?? key, key));
+  const categories = [...new Set(items.map(category))];
+  categories.sort((a, b) => (shopCategories[a] ?? a).localeCompare(shopCategories[b] ?? b, 'es'));
+  for (const key of categories) choices.add(new Option(shopCategories[key] ?? key, key));
+  if (categories.includes('peluche')) choices.value = 'peluche';
+  choices.disabled = !categories.length;
   const wallet = make('p', '', 'shop-price');
   wallet.setAttribute('role', 'status');
   function updateBalance(value) {
     if (!Number.isSafeInteger(value)) return;
+    availableBalance = value;
     wallet.textContent = 'Tu saldo · ' + buttonPrice(value);
     const header = document.querySelector('.balance-value');
     if (header) {
@@ -609,7 +614,7 @@ async function shop(body) {
   const dialog = make('dialog', '', 'shop-checkout');
   dialog.setAttribute('aria-labelledby', 'shop-checkout-title');
   function show() {
-    const filtered = items.filter(item => !choices.value || category(item) === choices.value);
+    const filtered = items.filter(item => category(item) === choices.value);
     list.replaceChildren(...filtered.map(item => {
       const entry = make('article', '', 'card shop-item');
       const art = make('div', '', 'shop-art');
@@ -624,10 +629,17 @@ async function shop(body) {
       else art.append(image);
       const details = make('div', '', 'shop-details');
       details.append(make('h3', item.name), make('p', item.description || ''), make('strong', buttonPrice(item.price), 'shop-price'));
-      if (item.webPurchase) {
+      if (!Number.isSafeInteger(availableBalance) || availableBalance < item.price) {
+        const blocked = make('button', Number.isSafeInteger(availableBalance) ? 'Saldo insuficiente' : 'Saldo no disponible', 'primary');
+        blocked.disabled = true;
+        details.append(blocked);
+      } else if (item.webPurchase) {
         const buy = make('button', 'Comprar', 'primary');
         buy.setAttribute('aria-label', 'Comprar ' + item.name);
-        buy.onclick = () => shopCheckout(item, dialog, updateBalance);
+        buy.onclick = () => shopCheckout(item, dialog, value => {
+          updateBalance(value);
+          show();
+        });
         details.append(buy);
       } else {
         details.append(link(shopGuild, 'Comprar en Discord', 'secondary'));
@@ -646,13 +658,17 @@ async function shop(body) {
 function boosterBenefits(body, user) {
   const intro = make('section', '', 'card booster-benefits');
   const benefits = make('ul', '', 'booster-benefit-list');
-  for (const [title, detail] of [
-    ['Doble de botones', 'Recibe el doble de botones por escribir en Discord y por trabajar con /work.'],
-    ['Dos roles personalizados', 'Crea un rol de color y un título personal.'],
-    ['Recompensas e ideas', 'Accede a recompensas y propón ideas para el Atelier, Cami y sus proyectos.']
+  for (const [asset, title, detail] of [
+    ['doble-botones', 'Doble de botones', 'Recibe el doble de botones por escribir en Discord y por trabajar con /work.'],
+    ['roles-personalizados', 'Dos roles personalizados', 'Crea un rol de color y un título personal.'],
+    ['recompensas-ideas', 'Recompensas e ideas', 'Accede a recompensas y propón ideas para el Atelier, Cami y sus proyectos.']
   ]) {
     const item = make('li');
-    item.append(make('strong', title), make('span', detail));
+    const art = make('img', '', 'booster-benefit-art');
+    art.src = '/atelier/boosters/' + asset + '.webp';
+    art.alt = '';
+    art.width = art.height = 160;
+    item.append(art, make('strong', title), make('span', detail));
     benefits.append(item);
   }
   const actions = make('div', '', 'booster-actions');
