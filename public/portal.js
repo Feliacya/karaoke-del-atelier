@@ -150,21 +150,22 @@ function renderRoles(body, data) {
       pattern?.test(label) || (title === 'País' && countryNames.has(roleNameKey(label))))?.[0] ?? 'Otros roles';
     groups.get(category).push(label);
   }
-  const directory = make('div', '', 'role-directory');
+  const panel = make('section', '', 'card role-panel');
+  const heading = make('h2', 'Mis roles de Discord', 'role-panel-heading');
+  heading.prepend(headerIcon('roles'));
+  panel.append(heading);
   for (const [category, labels] of groups) {
     if (!labels.length) continue;
-    const panel = make('section', '', 'card');
+    const row = make('div', '', 'role-row');
     const list = make('ul', '', 'role-list');
     for (const label of labels) list.append(make('li', label));
-    panel.append(make('h2', category), list);
-    directory.append(panel);
+    row.append(make('h3', category), list);
+    panel.append(row);
   }
-  if (directory.childElementCount) body.append(directory);
-  else {
-    const panel = make('section', '', 'card');
-    panel.append(make('p', data.rolesUnavailable ? 'No se pudieron cargar los roles.' : 'No tienes roles para mostrar.'));
-    body.append(panel);
+  if (!panel.querySelector('.role-row')) {
+    panel.append(make('p', data.rolesUnavailable ? 'No se pudieron cargar los roles.' : 'No tienes roles para mostrar.', 'role-panel-message'));
   }
+  body.append(panel);
 }
 
 function renderCommands(body) {
