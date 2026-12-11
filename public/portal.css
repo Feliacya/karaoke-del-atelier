@@ -74,7 +74,11 @@
 .booster-benefits{text-align:center}
 .booster-benefit-list{list-style:none;margin:12px 0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:10px}
 .booster-benefit-list li{display:grid;align-content:start;gap:6px;justify-items:center;padding:12px;border:1px solid var(--stroke);border-radius:10px;background:#fff4fa}
-.booster-benefit-art{width:min(160px,100%);height:auto;aspect-ratio:1;object-fit:cover;border-radius:14px}
+.booster-benefit-art{width:min(160px,100%);height:auto;aspect-ratio:1;object-fit:contain}
+@media(prefers-reduced-motion:no-preference){
+  .booster-benefit-art{transition:transform .24s ease-out}
+  .booster-benefit-list li:hover .booster-benefit-art{transform:translateY(-5px) rotate(-3deg)}
+}
 .booster-benefit-list span{color:var(--muted)}
 .booster-actions{display:flex;justify-content:center;gap:8px;flex-wrap:wrap}
 .booster-actions a{display:inline-flex;align-items:center}
