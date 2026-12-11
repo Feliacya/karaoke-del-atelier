@@ -260,3 +260,12 @@
 .bank-movements span,.bank-movements time{display:block;color:var(--muted);font-size:.8rem}
 .bank-movement-values{text-align:right}
 @media(max-width:680px){.bank-hero{grid-template-columns:1fr}.bank-card{min-height:125px}.bank-chart{height:115px}}
+
+.role-edit-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:12px;margin-top:14px;align-items:start}
+.role-editor fieldset{min-width:0;border:1px solid var(--stroke);border-radius:10px;padding:12px;margin:0}
+.role-editor legend{font-weight:800;padding:0 4px}
+.role-edit-choices{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:11px}
+.role-edit-choices label{display:inline-flex;align-items:center;gap:6px;margin:0;padding:5px 8px;border:1px solid var(--stroke);border-radius:7px;overflow-wrap:anywhere}
+.role-edit-choices label:has(input:checked){background:#f8dfed;border-color:#bb709b}
+.role-edit-choices input{accent-color:#992760;margin:0}
+.role-edit-grid p:empty{display:none}

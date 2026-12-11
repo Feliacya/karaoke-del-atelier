@@ -1,8 +1,8 @@
 import { atelierOrigin, discordIdentity } from './discord.js';
 
 const publicPath = /^\/perfiles\/[0-9]{17,20}(?:\/imagen)?$/;
-const readPath = /^\/(cuenta|saldo(?:\/historial)?|rankings|tienda|boosters|roles)$/;
-const writePath = /^\/(cuenta|boosters\/(?:color|titulo))$/;
+const readPath = /^\/(cuenta|saldo(?:\/historial)?|rankings|tienda|boosters|roles(?:\/editar)?)$/;
+const writePath = /^\/(cuenta|roles\/editar|boosters\/(?:color|titulo))$/;
 
 function failure(error, status) {
   return Response.json({ error }, { status, headers: { 'Cache-Control': 'no-store' } });

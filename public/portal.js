@@ -454,6 +454,90 @@ function field(label, element) {
   return wrapper;
 }
 
+async function renderRoleEditor(panel) {
+  const endpoint = '/api/cami/roles/editar';
+  const status = make('p', 'Cargando roles…');
+  status.setAttribute('role', 'status');
+  const sections = make('div', '', 'role-edit-grid');
+  panel.append(make('h2', 'Editar mis roles'), status, sections);
+
+  function sectionForm(section) {
+    let previous = section.roles.filter(role => role.selected).map(role => role.id);
+    const form = make('form');
+    const fields = make('fieldset');
+    fields.append(make('legend', section.label));
+    const choices = make('div', '', 'role-edit-choices');
+    const notice = make('p');
+    notice.setAttribute('role', 'status');
+    const save = make('button', 'Guardar ' + section.label.toLocaleLowerCase('es'), 'primary');
+    save.disabled = true;
+    const options = section.multiple ? section.roles : [{ id: '', name: 'Sin selección' }, ...section.roles];
+    const controls = options.map(role => {
+      const control = make('input');
+      control.name = 'role';
+      control.type = section.multiple ? 'checkbox' : 'radio';
+      control.value = role.id;
+      choices.append(field(roleLabel(role.name), control));
+      return control;
+    });
+    const selection = () => controls.filter(control => control.checked && control.value).map(control => control.value);
+    function sync() {
+      for (const control of controls) control.checked = control.value ? previous.includes(control.value) : !previous.length;
+      save.disabled = true;
+    }
+    sync();
+    form.onchange = () => {
+      notice.textContent = '';
+      const selected = selection();
+      save.disabled = selected.length === previous.length && selected.every(role => previous.includes(role));
+    };
+    form.onsubmit = async event => {
+      event.preventDefault();
+      const roles = selection();
+      fields.disabled = true;
+      notice.textContent = 'Guardando…';
+      try {
+        const response = await fetch(endpoint, {
+          method: 'PUT', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ section: section.id, roles, previous })
+        });
+        const result = await response.json();
+        if (!response.ok) {
+          if (response.status === 409 && result.section) {
+            previous = result.section.roles.filter(role => role.selected).map(role => role.id);
+            sync();
+          } else {
+            save.disabled = false;
+          }
+          notice.textContent = result.error || 'No se pudieron guardar los roles.';
+          return;
+        }
+        previous = result.roles.filter(role => role.selected).map(role => role.id);
+        sync();
+        notice.textContent = 'Roles actualizados en Discord.';
+      } catch {
+        save.disabled = false;
+        notice.textContent = 'No se pudo confirmar el guardado. Puedes volver a intentarlo.';
+      } finally {
+        fields.disabled = false;
+      }
+    };
+    fields.append(choices, save, notice);
+    form.append(fields);
+    return form;
+  }
+
+  try {
+    const data = await api(endpoint);
+    status.textContent = data.sections.length ?
+      'Elige tus roles y guarda cada sección para actualizar tu perfil de Discord.' :
+      'Por ahora no hay roles disponibles para editar desde la web.';
+    sections.append(...data.sections.map(sectionForm));
+  } catch (error) {
+    status.textContent = error.message;
+  }
+}
+
 function profileEditor(profile) {
   const form = make('form', '', 'card edit-profile');
   form.append(make('h2', 'Editar perfil público'));
@@ -959,7 +1043,13 @@ async function renderPage(account) {
     if (path === '/rankings') return await rankings(body);
     if (path === '/tienda') return await shop(body);
     if (path === '/saldo') return await bankPage(body, user);
-    if (path === '/roles') return renderRoles(body, await api('/api/cami/roles'));
+    if (path === '/roles') {
+      const edit = find('workspace-link');
+      edit.href = '/ajustes#editar-roles';
+      edit.textContent = 'Editar mis roles';
+      edit.hidden = false;
+      return renderRoles(body, await api('/api/cami/roles'));
+    }
     if (path === '/perfil' || path === '/cuenta') {
       const publicLink = find('workspace-link');
       publicLink.href = '/perfil/' + user.id;
@@ -967,12 +1057,18 @@ async function renderPage(account) {
       publicLink.hidden = false;
     }
     const profile = await api('/api/cami/cuenta');
-    if (path === '/ajustes') body.append(profileEditor(profile));
+    if (path === '/ajustes') {
+      const roleEditor = make('section', '', 'card role-editor');
+      roleEditor.id = 'editar-roles';
+      body.append(profileEditor(profile), roleEditor);
+      await renderRoleEditor(roleEditor);
+      if (location.hash === '#editar-roles') roleEditor.scrollIntoView();
+    }
     else {
       body.append(profileView(profile));
       renderProfileCommunity(body, profile.community);
       const stats = make('section', '', 'card');
-      stats.append(make('h2', 'Mis estadísticas privadas'), statList(profile.stats), link('/ajustes', 'Editar perfil y visibilidad', 'secondary'));
+      stats.append(make('h2', 'Mis estadísticas privadas'), statList(profile.stats), link('/ajustes', 'Editar perfil, roles y visibilidad', 'secondary'));
       body.append(stats);
     }
   } catch (error) {
