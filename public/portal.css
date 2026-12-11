@@ -231,3 +231,32 @@
   .ranking-podium .ranking-name{font-size:.82rem}
   .ranking-podium li[data-rank="1"] .ranking-name{font-size:.96rem}
 }
+
+.site-balance[aria-current=page]{border-color:#d79b55;background:#fff0d6}
+.bank-hero{display:grid;grid-template-columns:minmax(180px,1fr) minmax(0,1.2fr) minmax(145px,.65fr);gap:clamp(16px,4vw,48px);align-items:center;background:linear-gradient(120deg,#fae1ec,var(--surface) 56%,#f8edf9)}
+.bank-card{min-height:155px;border-radius:16px;padding:15px;display:grid;justify-items:start;align-content:space-between;gap:8px;background:radial-gradient(ellipse at 90% 15%,#834270,transparent 70%),#46213e;color:#fff7fc;box-shadow:0 8px 18px #461c3f38;overflow-wrap:anywhere}
+.bank-card-art{width:62px;height:62px;object-fit:contain}
+.bank-card strong{font:600 1.2rem Fredoka,sans-serif}
+.bank-card span{font-size:.87rem;color:#f6d9e9}
+.bank-amount{display:block;font:600 clamp(2rem,6vw,4.5rem)/1.05 Fredoka,sans-serif;overflow-wrap:anywhere;margin:5px 0 12px}
+.bank-balance .secondary{display:inline-flex}
+.bank-totals{margin:0;padding:13px;border-radius:12px;background:#fff9fc;border:1px solid var(--stroke)}
+.bank-totals dt{color:var(--muted);font-size:.85rem}
+.bank-totals dd{margin:0;font-size:1.1rem;font-weight:800;overflow-wrap:anywhere}
+.bank-totals dd+dt{margin-top:9px}
+.bank-income{color:#13613f}
+.bank-expense{color:#a02d54}
+.bank-history-header{display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;align-items:center}
+.bank-chart{height:160px;display:flex;gap:1px;align-items:end;margin-top:12px;border-bottom:1px solid var(--stroke);background:repeating-linear-gradient(to top,transparent 0 calc(25% - 1px),#ead6e3 calc(25% - 1px) 25%)}
+.bank-day{height:100%;min-width:0;flex:1;display:flex;justify-content:center;align-items:end;gap:1px}
+.bank-bar{min-width:0;width:42%;max-width:20px;border-radius:3px 3px 0 0}
+.bank-bar-income{background:#3c9870}
+.bank-bar-expenses{background:#cf5b86}
+.bank-chart-axis,.bank-legend{display:flex;justify-content:space-between;gap:6px;flex-wrap:wrap;margin-top:7px;font-size:.8rem;color:var(--muted)}
+.bank-legend{justify-content:center;gap:6px 14px}
+.bank-movements{list-style:none;padding:0;margin:10px 0 0}
+.bank-movements li{display:grid;grid-template-columns:auto minmax(0,1fr) minmax(0,auto);align-items:center;gap:10px;border-top:1px solid var(--stroke);padding:8px 0;overflow-wrap:anywhere}
+.bank-movement-art{width:44px;height:44px;object-fit:contain}
+.bank-movements span,.bank-movements time{display:block;color:var(--muted);font-size:.8rem}
+.bank-movement-values{text-align:right}
+@media(max-width:680px){.bank-hero{grid-template-columns:1fr}.bank-card{min-height:125px}.bank-chart{height:115px}}

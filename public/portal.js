@@ -296,9 +296,10 @@ function showMenu(actions, account) {
     return;
   }
   const balance = make('a', '', 'site-balance');
-  balance.href = '/tienda';
+  balance.href = '/saldo';
+  if (path === '/saldo') balance.setAttribute('aria-current', 'page');
   const coin = make('img', '', 'balance-icon');
-  coin.src = '/atelier/boton.png';
+  coin.src = '/atelier/saldo/botones.png';
   coin.alt = '';
   coin.width = 21;
   coin.height = 21;
@@ -608,6 +609,96 @@ async function rankings(body) {
   await load();
 }
 
+const bankAssets = '/atelier/saldo/';
+const bankGames = {
+  blackjack: ['Blackjack', 'blackjack'], dados: ['Dados', 'dice'],
+  moneda: ['Cara o cruz', 'coin'], ruleta: ['Ruleta', 'roulette'], tragaperras: ['Tragaperras', 'slots']
+};
+
+function bankArt(name, className) {
+  const image = make('img', '', className);
+  image.src = bankAssets + name + '.png';
+  image.alt = '';
+  return image;
+}
+
+async function bankPage(body, user) {
+  const { balance, daily, movements } = await api('/api/cami/saldo/historial');
+  const hero = make('section', '', 'card bank-hero');
+  const card = make('div', '', 'bank-card');
+  card.append(bankArt('botones', 'bank-card-art'), make('strong', 'Atelier de Peluches'), make('span', user.name));
+  const balancePanel = make('div', '', 'bank-balance');
+  balancePanel.append(make('h2', 'Botones disponibles'), make('strong', money.format(balance), 'bank-amount'),
+    link('/tienda', 'Ir a la tienda', 'secondary'));
+  const totals = make('dl', '', 'bank-totals');
+  const income = make('dd', '', 'bank-income');
+  const expenses = make('dd', '', 'bank-expense');
+  totals.append(make('dt', 'Entradas'), income, make('dt', 'Salidas'), expenses);
+  hero.append(card, balancePanel, totals);
+
+  const history = make('section', '', 'card bank-history');
+  const header = make('div', '', 'bank-history-header');
+  const periods = make('select');
+  periods.setAttribute('aria-label', 'Período del historial');
+  for (const days of [7, 30, 90]) periods.add(new Option(days + ' días', days));
+  periods.value = '30';
+  header.append(make('h2', 'Historial de botones'), periods);
+  const chart = make('div', '', 'bank-chart');
+  chart.setAttribute('aria-hidden', 'true');
+  const axis = make('div', '', 'bank-chart-axis');
+  axis.setAttribute('aria-hidden', 'true');
+  const legend = make('p', '', 'bank-legend');
+  legend.setAttribute('role', 'status');
+  history.append(header, chart, axis, legend);
+  const dateLabel = new Intl.DateTimeFormat('es', { day: 'numeric', month: 'short', timeZone: 'UTC' });
+  function drawHistory() {
+    const days = Object.entries(daily).slice(-Number(periods.value));
+    const maximum = Math.max(1, ...days.flatMap(([, row]) => [row.income, row.expenses]));
+    const sum = days.reduce((total, [, row]) => ({ income: total.income + row.income, expenses: total.expenses + row.expenses }), { income: 0, expenses: 0 });
+    income.textContent = '+' + money.format(sum.income);
+    expenses.textContent = '−' + money.format(sum.expenses);
+    chart.replaceChildren(...days.map(([day, row]) => {
+      const bars = make('div', '', 'bank-day');
+      bars.title = dateLabel.format(new Date(day)) + ' · Entradas ' + money.format(row.income) + ' · Salidas ' + money.format(row.expenses);
+      for (const kind of ['income', 'expenses']) {
+        const bar = make('span', '', 'bank-bar bank-bar-' + kind);
+        bar.style.height = 100 * row[kind] / maximum + '%';
+        bars.append(bar);
+      }
+      return bars;
+    }));
+    const dates = [...new Set([days[0]?.[0], days[Math.floor(days.length / 2)]?.[0], days.at(-1)?.[0]].filter(Boolean))];
+    axis.replaceChildren(...dates.map(day => make('span', dateLabel.format(new Date(day)))));
+    legend.replaceChildren(make('span', periods.value + ' días'), make('span', 'Entradas ' + buttonPrice(sum.income), 'bank-income'),
+      make('span', 'Salidas ' + buttonPrice(sum.expenses), 'bank-expense'));
+  }
+  periods.addEventListener('change', drawHistory);
+  drawHistory();
+
+  const activity = make('section', '', 'card bank-activity');
+  activity.append(make('h2', 'Últimos movimientos'));
+  const list = make('ul', '', 'bank-movements');
+  const signed = new Intl.NumberFormat('es', { signDisplay: 'exceptZero' });
+  const dateTime = new Intl.DateTimeFormat('es', { dateStyle: 'medium', timeStyle: 'short' });
+  for (const movement of movements) {
+    const game = bankGames[movement.game];
+    const row = make('li');
+    const art = bankArt(game?.[1] ?? (movement.reason === 'work' ? 'work' : 'botones'), 'bank-movement-art');
+    const title = make('div');
+    title.append(make('strong', game ? game[0] : movement.label));
+    if (game) title.append(make('span', movement.label));
+    const values = make('div', '', 'bank-movement-values');
+    const when = new Date(movement.at * 1000);
+    const time = make('time', dateTime.format(when));
+    time.dateTime = when.toISOString();
+    values.append(make('strong', signed.format(movement.amount), movement.amount < 0 ? 'bank-expense' : 'bank-income'), time);
+    row.append(art, title, values);
+    list.append(row);
+  }
+  activity.append(movements.length ? list : make('p', 'Todavía no hay movimientos.'));
+  body.append(hero, history, activity);
+}
+
 const shopGuild = 'https://discord.com/channels/1398731590124699788';
 const shopCategories = {
   peluche: 'Peluches', chupete: 'Chupetes', panal: 'Pañales', biberon: 'Biberones',
@@ -712,7 +803,7 @@ async function shop(body) {
       image.alt = '';
       image.loading = 'lazy';
       image.width = image.height = 128;
-      const fallback = '/atelier/boton.png';
+      const fallback = '/atelier/saldo/botones.png';
       image.src = item.image || fallback;
       image.onerror = () => { image.onerror = null; image.src = fallback; };
       if (!item.image && item.symbol) art.append(make('span', item.symbol, 'shop-symbol'));
@@ -837,7 +928,7 @@ async function renderPage(account) {
   const status = find('profile-status');
   const heading = find('page-title');
   heading.textContent = path === '/perfil' ? 'Mi perfil' : sections.find(([href]) => href === path)?.[1] ??
-    ({ '/cuenta': 'Cuenta', '/ajustes': 'Ajustes' }[path] || 'Perfil público');
+    ({ '/cuenta': 'Cuenta', '/ajustes': 'Ajustes', '/saldo': 'Saldo' }[path] || 'Perfil público');
   document.title = heading.textContent + ' · Atelier de Peluches';
   const user = account.user;
   try {
@@ -867,6 +958,7 @@ async function renderPage(account) {
     }
     if (path === '/rankings') return await rankings(body);
     if (path === '/tienda') return await shop(body);
+    if (path === '/saldo') return await bankPage(body, user);
     if (path === '/roles') return renderRoles(body, await api('/api/cami/roles'));
     if (path === '/perfil' || path === '/cuenta') {
       const publicLink = find('workspace-link');

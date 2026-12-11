@@ -50,7 +50,8 @@
       "/comandos",
       "/roles",
       "/boosters",
-      "/tienda"
+      "/tienda",
+      "/saldo"
     ]
   }
 }
