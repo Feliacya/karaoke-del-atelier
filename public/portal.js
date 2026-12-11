@@ -118,14 +118,14 @@ function roleLabel(name) {
   return label.replace(/^[\p{P}\p{S}\p{Cf}\s]+|[\p{S}\p{Cf}\s]+$/gu, '');
 }
 const roleCategories = [
-  ['Administración', /^(plushmaker|admin(?:istraci[oó]n|istrador[ae]?)?|staff|moderaci[oó]n|moderador[ae]?)$/i],
+  ['Administración', /^(plushmaker|atelier manager|plush guardian|admin(?:istraci[oó]n|istrador[ae]?)?|staff|moderaci[oó]n|moderador[ae]?)$/i],
   ['Rangos', /^(velvet bear|rango: .+)$/i],
   ['Títulos', /^(cariñ(?:os|os[oa]|os@)|paciente|consentidor(?:a)?|indulgente|cómplice|t[ií]tulo: .+)$/i],
   ['Edad', /^(?:edad: .+|(?:\d+\s*[-–—]\s*)?\d+\+?\s*años|\d+\+)$/i],
   ['País', /^(?:pa[ií]s: .+)$/i],
   ['Género', /^(?:g[eé]nero: .+|hombre|mujer|no binari[oaex]|ag[eé]nero|big[eé]nero|g[eé]nero fluido|trans(?:g[eé]nero)?|cis(?:g[eé]nero)?|masculino|femenino)$/i],
   ['Pronombres', /^(?:pronombres?: .+|(?:él|ella|elle|he|she|they|it)\s*[/|]\s*.+|cualquier pronombre)$/i],
-  ['Roles de comunidad', /^(?:daddy|mommy|cg|little|switch|cuidador[ae]?|rol: .+)$/i],
+  ['Roles de comunidad', /^(?:daddy|mommy|cg|little|middle|dl|ab|switch|cuidador[ae]?|rol: .+)$/i],
   ['Orientación sexual', /^(?:orientaci[oó]n(?: sexual)?: .+|hetero(?:sexual)?|demisexual|asexual|arrom[aá]ntic[oa]|bisexual|pansexual|homosexual|gay|lesbiana|queer|grisexual|abrosexual)$/i],
   ['Estado de DM', /^(?:dm(?:s)?(?:\s|:)|(?:mensajes? privados?)\b)/i],
   ['Roles de ping', /^ping\s*:/i],
@@ -142,13 +142,19 @@ for (const first of 'ABCDEFGHIJKLMNOPQRSTUVWXYZ') {
   }
 }
 
+function roleCategory(label) {
+  return roleCategories.find(([title, pattern]) =>
+    pattern?.test(label) || (title === 'País' && countryNames.has(searchKey(label))))?.[0] ?? 'Otros roles';
+}
+
+const staffRole = /^(plushmaker|atelier manager|plush guardian)$/i;
+
 function renderRoles(body, data) {
   const groups = new Map(roleCategories.map(([category]) => [category, []]));
   for (const role of data.roles ?? []) {
     const label = roleLabel(role.name);
     if (!label || /^tiny plush$/i.test(label)) continue;
-    const category = role.administrator ? 'Administración' : roleCategories.find(([title, pattern]) =>
-      pattern?.test(label) || (title === 'País' && countryNames.has(searchKey(label))))?.[0] ?? 'Otros roles';
+    const category = role.administrator ? 'Administración' : roleCategory(label);
     groups.get(category).push(label);
   }
   const panel = make('section', '', 'card role-panel');
@@ -341,15 +347,17 @@ function profileView(profile) {
     const avatar = make('img');
     avatar.src = profile.avatar;
     avatar.alt = '';
-    avatar.width = avatar.height = 72;
+    avatar.width = avatar.height = 120;
     identity.append(avatar);
   }
   const name = make('div', '', 'profile-name');
   name.append(make('h2', profile.name));
-  const { level, booster } = profile.community ?? {};
-  if (level || booster) {
+  const { level, booster, roles = [] } = profile.community ?? {};
+  const staff = [...new Set(roles.map(roleLabel).filter(role => staffRole.test(role)))];
+  if (level || booster || staff.length) {
     const badges = make('div', '', 'profile-badges');
     if (level) badges.append(make('span', roleLabel(level), 'profile-badge'));
+    for (const label of staff) badges.append(make('span', label, 'profile-badge profile-staff-badge'));
     if (booster) badges.append(make('span', 'Booster', 'profile-badge profile-booster-badge'));
     name.append(badges);
   }
@@ -373,7 +381,10 @@ function renderProfileCommunity(body, community) {
   roles.append(make('h2', 'Roles de Discord'));
   const roleList = make('ul', '', 'role-list');
   for (const label of new Set(community.roles.map(roleLabel).filter(label => label && !/^tiny plush$/i.test(label)))) {
-    roleList.append(make('li', label));
+    const category = community.level && label === roleLabel(community.level) ? 'Rango' : roleCategory(label);
+    const item = make('li');
+    item.append(make('strong', (category === 'Administración' ? 'Administrativo' : category) + ':'), ' ' + label);
+    roleList.append(item);
   }
   roles.append(roleList.childElementCount ? roleList : make('p', 'Sin roles para mostrar.'));
   body.append(roles);
@@ -381,6 +392,7 @@ function renderProfileCommunity(body, community) {
   const relationships = make('div', '', 'profile-relationships');
   for (const [title, people, empty] of [
     ['Personas de confianza', community.trusted, 'Todavía no hay personas de confianza.'],
+    ['Personas que confían en este perfil', community.trustsProfile, 'Todavía nadie ha añadido este perfil a su lista de confianza.'],
     ['Personas que cuidó', community.caredFor, 'Todavía no hay cuidados para mostrar.'],
     ['Personas que le cuidaron', community.caredBy, 'Todavía no hay cuidados para mostrar.']
   ]) {
@@ -401,6 +413,9 @@ function renderProfileCommunity(body, community) {
       list.append(item);
     }
     panel.append(people.length ? list : make('p', empty));
+    if ((people === community.caredFor || people === community.caredBy) && community.restrictedCareVisible === false) {
+      panel.append(make('p', 'Los registros de pañal requieren acceso al canal de cuidados en Discord.'));
+    }
     relationships.append(panel);
   }
   if (relationships.childElementCount) body.append(relationships);
