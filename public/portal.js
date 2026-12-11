@@ -116,6 +116,87 @@ function roleLabel(name) {
   const label = name.split(/[・·]/).at(-1) ?? '';
   return label.replace(/^[\p{P}\p{S}\p{Cf}\s]+|[\p{S}\p{Cf}\s]+$/gu, '');
 }
+const roleCategories = [
+  ['Administración', /^(plushmaker|admin(?:istraci[oó]n|istrador[ae]?)?|staff|moderaci[oó]n|moderador[ae]?)$/i],
+  ['Rangos', /^(velvet bear|rango: .+)$/i],
+  ['Títulos', /^(cariñ(?:os|os[oa]|os@)|paciente|consentidor(?:a)?|indulgente|cómplice|t[ií]tulo: .+)$/i],
+  ['Edad', /^(?:edad: .+|(?:\d+\s*[-–—]\s*)?\d+\+?\s*años|\d+\+)$/i],
+  ['País', /^(?:pa[ií]s: .+)$/i],
+  ['Género', /^(?:g[eé]nero: .+|hombre|mujer|no binari[oaex]|ag[eé]nero|big[eé]nero|g[eé]nero fluido|trans(?:g[eé]nero)?|cis(?:g[eé]nero)?|masculino|femenino)$/i],
+  ['Pronombres', /^(?:pronombres?: .+|(?:él|ella|elle|he|she|they|it)\s*[/|]\s*.+|cualquier pronombre)$/i],
+  ['Roles de comunidad', /^(?:daddy|mommy|cg|little|switch|cuidador[ae]?|rol: .+)$/i],
+  ['Orientación sexual', /^(?:orientaci[oó]n(?: sexual)?: .+|hetero(?:sexual)?|demisexual|asexual|arrom[aá]ntic[oa]|bisexual|pansexual|homosexual|gay|lesbiana|queer|grisexual|abrosexual)$/i],
+  ['Estado de DM', /^(?:dm(?:s)?(?:\s|:)|(?:mensajes? privados?)\b)/i],
+  ['Roles de ping', /^ping\s*:/i],
+  ['Otros roles']
+];
+
+const regionNames = new Intl.DisplayNames('es', { type: 'region', fallback: 'none' });
+const roleNameKey = name => name.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+const countryNames = new Set();
+for (const first of 'ABCDEFGHIJKLMNOPQRSTUVWXYZ') {
+  for (const second of 'ABCDEFGHIJKLMNOPQRSTUVWXYZ') {
+    const name = regionNames.of(first + second);
+    if (name) countryNames.add(roleNameKey(name));
+  }
+}
+
+function renderRoles(body, data) {
+  const groups = new Map(roleCategories.map(([category]) => [category, []]));
+  for (const role of data.roles ?? []) {
+    const label = roleLabel(role.name);
+    if (!label || /^tiny plush$/i.test(label)) continue;
+    const category = role.administrator ? 'Administración' : roleCategories.find(([title, pattern]) =>
+      pattern?.test(label) || (title === 'País' && countryNames.has(roleNameKey(label))))?.[0] ?? 'Otros roles';
+    groups.get(category).push(label);
+  }
+  const directory = make('div', '', 'role-directory');
+  for (const [category, labels] of groups) {
+    if (!labels.length) continue;
+    const panel = make('section', '', 'card');
+    const list = make('ul', '', 'role-list');
+    for (const label of labels) list.append(make('li', label));
+    panel.append(make('h2', category), list);
+    directory.append(panel);
+  }
+  if (directory.childElementCount) body.append(directory);
+  else {
+    const panel = make('section', '', 'card');
+    panel.append(make('p', data.rolesUnavailable ? 'No se pudieron cargar los roles.' : 'No tienes roles para mostrar.'));
+    body.append(panel);
+  }
+}
+
+function renderCommands(body) {
+  const controls = make('div', '', 'card command-controls');
+  const filter = make('select');
+  filter.id = 'command-category';
+  const label = make('label', 'Categoría de comandos');
+  label.htmlFor = filter.id;
+  filter.append(new Option('Todas las categorías', ''));
+  controls.append(label, filter);
+  const directory = make('div', '', 'command-directory');
+  for (const [category, commands] of commandGroups) {
+    filter.append(new Option(category, category));
+    const panel = make('section', '', 'card');
+    panel.dataset.category = category;
+    const list = make('ul', '', 'command-list');
+    for (const [command, info] of commands) {
+      const item = make('li');
+      item.append(make('code', command), make('span', info));
+      list.append(item);
+    }
+    panel.append(make('h2', category), list);
+    directory.append(panel);
+  }
+  filter.addEventListener('change', () => {
+    for (const panel of directory.children) {
+      panel.hidden = Boolean(filter.value && panel.dataset.category !== filter.value);
+    }
+  });
+  body.append(controls, directory);
+}
+
 function loginLink(className = 'primary') {
   return link('/auth/discord?volver=' + encodeURIComponent(path + location.search), 'Entrar con Discord', className);
 }
@@ -490,22 +571,7 @@ async function renderPage(account) {
   document.title = heading.textContent + ' · Atelier de Peluches';
   const user = account.user;
   try {
-    if (path === '/comandos') {
-      const directory = make('div', '', 'command-directory');
-      for (const [category, commands] of commandGroups) {
-        const panel = make('section', '', 'card');
-        const list = make('ul', '', 'command-list');
-        for (const [command, info] of commands) {
-          const item = make('li');
-          item.append(make('code', command), make('span', info));
-          list.append(item);
-        }
-        panel.append(make('h2', category), list);
-        directory.append(panel);
-      }
-      body.append(directory);
-      return;
-    }
+    if (path === '/comandos') return renderCommands(body);
     if (path.startsWith('/perfil/')) {
       const profile = await api('/api/cami/perfiles/' + path.split('/').at(-1));
       body.append(profileView(profile));
@@ -530,17 +596,7 @@ async function renderPage(account) {
     }
     if (path === '/rankings') return await rankings(body);
     if (path === '/tienda') return await shop(body);
-    if (path === '/roles') {
-      const data = await api('/api/session?roles=1');
-      const panel = make('section', '', 'card');
-      panel.append(make('h2', 'Mis roles de Discord'));
-      const list = make('ul', '', 'role-list');
-      for (const label of (data.roles ?? []).map(role => roleLabel(role.name)).filter(Boolean)) list.append(make('li', label));
-      if (list.childElementCount) panel.append(list);
-      else panel.append(make('p', data.rolesUnavailable ? 'No se pudieron cargar los roles.' : 'No tienes roles asignados.'));
-      body.append(panel);
-      return;
-    }
+    if (path === '/roles') return renderRoles(body, await api('/api/session?roles=1'));
     if (path === '/perfil' || path === '/cuenta') {
       body.append(profileView(user, user.name));
       const publicLink = find('workspace-link');

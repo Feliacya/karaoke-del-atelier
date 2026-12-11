@@ -137,7 +137,9 @@ export async function discordRoute(request, env, url) {
     if (!catalogue.ok) return json({ mode, user, rolesUnavailable: true });
     const assigned = new Set(member.roles);
     const roles = (await catalogue.json()).filter(role => assigned.has(role.id))
-      .sort((a, b) => b.position - a.position).map(({ id, name }) => ({ id, name }));
+      .sort((a, b) => b.position - a.position).map(({ id, name, permissions }) => ({
+        id, name, administrator: (BigInt(permissions ?? 0) & 8n) !== 0n
+      }));
     const boosterId = env.DISCORD_BOOSTER_ROLE_ID;
     return json({ mode, user, roles, booster: boosterId ? assigned.has(boosterId) : null });
   }
