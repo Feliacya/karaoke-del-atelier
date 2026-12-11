@@ -18,10 +18,10 @@ export async function camiRoute(request, env, url) {
   }
 
   let user;
-  if (!publicRead) {
+  if (!publicRead || (publicRead && !path.endsWith('/imagen') && request.headers.has('Cookie'))) {
     const account = await discordIdentity(request, env);
     user = account.user;
-    if (!user) return failure('Entra con Discord para continuar.', 401);
+    if (!user && !publicRead) return failure('Entra con Discord para continuar.', 401);
   }
   if (edit) {
     const canonical = atelierOrigin(env);

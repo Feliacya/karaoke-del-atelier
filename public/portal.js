@@ -333,20 +333,30 @@ function statList(stats) {
   return list;
 }
 
-function profileView(profile, title) {
-  const card = make('article', '', 'card');
+function profileView(profile) {
+  const card = make('article', '', 'card profile-overview');
+  const content = make('div');
   const identity = make('div', '', 'profile-identity');
   if (profile.avatar) {
     const avatar = make('img');
     avatar.src = profile.avatar;
     avatar.alt = '';
-    avatar.width = 54;
-    avatar.height = 54;
+    avatar.width = avatar.height = 72;
     identity.append(avatar);
   }
-  identity.append(make('h2', title || profile.name));
-  card.append(identity);
-  if (profile.description) card.append(make('p', profile.description.replace(/@\u200b/g, '@'), 'profile-description'));
+  const name = make('div', '', 'profile-name');
+  name.append(make('h2', profile.name));
+  const { level, booster } = profile.community ?? {};
+  if (level || booster) {
+    const badges = make('div', '', 'profile-badges');
+    if (level) badges.append(make('span', roleLabel(level), 'profile-badge'));
+    if (booster) badges.append(make('span', 'Booster', 'profile-badge profile-booster-badge'));
+    name.append(badges);
+  }
+  identity.append(name);
+  content.append(identity);
+  if (profile.description) content.append(make('p', profile.description.replace(/@\u200b/g, '@'), 'profile-description'));
+  card.append(content);
   if (profile.image) {
     const image = make('img', '', 'profile-artwork');
     image.src = profile.image;
@@ -355,6 +365,45 @@ function profileView(profile, title) {
     card.append(image);
   }
   return card;
+}
+
+function renderProfileCommunity(body, community) {
+  if (!community) return;
+  const roles = make('section', '', 'card profile-community');
+  roles.append(make('h2', 'Roles de Discord'));
+  const roleList = make('ul', '', 'role-list');
+  for (const label of new Set(community.roles.map(roleLabel).filter(label => label && !/^tiny plush$/i.test(label)))) {
+    roleList.append(make('li', label));
+  }
+  roles.append(roleList.childElementCount ? roleList : make('p', 'Sin roles para mostrar.'));
+  body.append(roles);
+
+  const relationships = make('div', '', 'profile-relationships');
+  for (const [title, people, empty] of [
+    ['Personas de confianza', community.trusted, 'Todavía no hay personas de confianza.'],
+    ['Personas que cuidó', community.caredFor, 'Todavía no hay cuidados para mostrar.'],
+    ['Personas que le cuidaron', community.caredBy, 'Todavía no hay cuidados para mostrar.']
+  ]) {
+    if (!people) continue;
+    const panel = make('section', '', 'card profile-community');
+    panel.append(make('h2', title));
+    const list = make('ul', '', 'profile-people');
+    for (const person of people) {
+      const item = make('li');
+      const destination = link('/perfil/' + person.id, person.name);
+      const avatar = make('img');
+      avatar.src = person.avatar;
+      avatar.alt = '';
+      avatar.width = avatar.height = 34;
+      avatar.loading = 'lazy';
+      destination.prepend(avatar);
+      item.append(destination);
+      list.append(item);
+    }
+    panel.append(people.length ? list : make('p', empty));
+    relationships.append(panel);
+  }
+  if (relationships.childElementCount) body.append(relationships);
 }
 
 function field(label, element) {
@@ -755,6 +804,7 @@ async function renderPage(account) {
     if (path.startsWith('/perfil/')) {
       const profile = await api('/api/cami/perfiles/' + path.split('/').at(-1));
       body.append(profileView(profile));
+      renderProfileCommunity(body, profile.community);
       if (profile.stats.length) {
         const stats = make('section', '', 'card');
         stats.append(make('h2', 'Estadísticas'), statList(profile.stats));
@@ -778,7 +828,6 @@ async function renderPage(account) {
     if (path === '/tienda') return await shop(body);
     if (path === '/roles') return renderRoles(body, await api('/api/session?roles=1'));
     if (path === '/perfil' || path === '/cuenta') {
-      body.append(profileView(user, user.name));
       const publicLink = find('workspace-link');
       publicLink.href = '/perfil/' + user.id;
       publicLink.textContent = 'Ver perfil público';
@@ -787,11 +836,11 @@ async function renderPage(account) {
     const profile = await api('/api/cami/cuenta');
     if (path === '/ajustes') body.append(profileEditor(profile));
     else {
+      body.append(profileView(profile));
+      renderProfileCommunity(body, profile.community);
       const stats = make('section', '', 'card');
       stats.append(make('h2', 'Mis estadísticas privadas'), statList(profile.stats), link('/ajustes', 'Editar perfil y visibilidad', 'secondary'));
       body.append(stats);
-      const artwork = profileView(profile, 'Mi ficha pública');
-      if (profile.description || profile.image) body.append(artwork);
     }
   } catch (error) {
     status.textContent = error.message;
