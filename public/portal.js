@@ -120,14 +120,14 @@ function roleLabel(name) {
 const roleCategories = [
   ['Administración', /^(plushmaker|atelier manager|plush guardian|admin(?:istraci[oó]n|istrador[ae]?)?|staff|moderaci[oó]n|moderador[ae]?)$/i],
   ['Rangos', /^(golden teddy|dreamy plush|velvet bear|fluffy friend|sweet teddy|honey plush|cotton bear|little teddy|rango: .+)$/i],
-  ['Títulos', /^(?:travies[oa@]|berrinchud[oa@]|t[ií]mid[oa@]|despistad[oa@]|consentid[oa@]|juguet[oó]n(?:a)?|dormil[oó]n(?:a)?|soñador(?:a)?|ca[oó]tic[oa@]|pañalos[oa@]|risueñ[oa@]|coleccionista|artista|dibujante|pelucher[oa@]|gamer|lector(?:a)?|mel[oó]man[oa@]|escritor(?:a)?|fot[oó]graf[oa@]|artesan[oa@]|reposter[oa@]|cariños[oa@]?|mimos[oa@]|protector(?:a)?|paciente|consentidor(?:a)?|sobreprotector(?:a)?|firme|estrict[oa@]|indulgente|atent[oa@]|c[oó]mplice|t[ií]tulo: .+)$/i],
+  ['Títulos', /^(?:travies[oa@]|berrinchud[oa@]|t[ií]mid[oa@]|despistad[oa@]|consentid[oa@]|juguet[oó@]n(?:a)?|dormil[oó@]n(?:a)?|soñad[o@]r(?:a)?|ca[oó]tic[oa@]|pañalos[oa@]|risueñ[oa@]|coleccionista|artista|dibujante|pelucher[oa@]|gamer|lector(?:a)?|mel[oó]man[oa@]|escritor(?:a)?|fot[oó]graf[oa@]|artesan[oa@]|reposter[oa@]|cariños[oa@]?|mimos[oa@]|protector(?:a)?|paciente|consentidor(?:a)?|sobreprotector(?:a)?|firme|estrict[oa@]|indulgente|atent[oa@]|c[oó]mplice|t[ií]tulo: .+)$/i],
   ['Título Booster'],
   ['Boosters', /^atelier booster$/i],
   ['Edad', /^(?:edad: .+|(?:\d+\s*[-–—]\s*)?\d+\+?\s*años|\d+\+)$/i],
   ['País', /^(?:pa[ií]s: .+)$/i],
   ['Género', /^(?:g[eé]nero: .+|hombre|mujer|no binari[oaex]|ag[eé]nero|big[eé]nero|g[eé]nero fluido|trans(?:g[eé]nero)?|cis(?:g[eé]nero)?|masculino|femenino)$/i],
   ['Pronombres', /^(?:pronombres?: .+|(?:él|ella|elle|he|she|they|it)\s*[/|]\s*.+|cualquier pronombre)$/i],
-  ['Roles de comunidad', /^(?:daddy|mommy|cg|little|middle|dl|ab|switch|cuidador[ae]?|rol: .+)$/i],
+  ['Roles de comunidad', /^(?:daddy|mommy|cg|little|middle|baby|bratt?|dl|ab|switch|cuidador[ae]?|rol: .+)$/i],
   ['Orientación sexual', /^(?:orientaci[oó]n(?: sexual)?: .+|hetero(?:sexual)?|demisexual|asexual|arrom[aá]ntic[oa]|bisexual|pansexual|homosexual|gay|lesbiana|queer|grisexual|abrosexual|preg[uú]ntarme)$/i],
   ['Estado de DM', /^(?:dm(?:s)?(?:\s|:)|(?:mensajes? privados?)\b)/i],
   ['Roles de ping', /^(?:ping\s*:|revivir chat$|minecraft$|roblox$|look at me!?$)/i],
@@ -397,7 +397,7 @@ function renderProfileCommunity(body, community) {
   const relationships = make('div', '', 'profile-relationships');
   for (const [title, people, empty] of [
     ['Personas de confianza', community.trusted, 'Todavía no hay personas de confianza.'],
-    ['Personas que confían en este perfil', community.trustsProfile, 'Todavía nadie ha añadido este perfil a su lista de confianza.']
+    ['Personas que le confían cuidado', community.trustsProfile, 'Todavía nadie ha añadido este perfil a su lista de confianza.']
   ]) {
     if (!people) continue;
     const panel = make('section', '', 'card profile-community');
