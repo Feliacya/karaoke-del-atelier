@@ -113,7 +113,8 @@ function link(href, label, className) {
   return anchor;
 }
 function roleLabel(name) {
-  const label = name.split(/[・·]/).at(-1) ?? '';
+  const trimmed = name.replace(/^[^\p{L}]*?[.．]\s*|[.．・·•‧∙⋅\s]+$/gu, '');
+  const label = trimmed.split(/[・·•‧∙⋅]/u).at(-1) ?? '';
   return label.replace(/^[\p{P}\p{S}\p{Cf}\s]+|[\p{S}\p{Cf}\s]+$/gu, '');
 }
 const roleCategories = [
@@ -132,12 +133,12 @@ const roleCategories = [
 ];
 
 const regionNames = new Intl.DisplayNames('es', { type: 'region', fallback: 'none' });
-const roleNameKey = name => name.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+const searchKey = text => text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
 const countryNames = new Set();
 for (const first of 'ABCDEFGHIJKLMNOPQRSTUVWXYZ') {
   for (const second of 'ABCDEFGHIJKLMNOPQRSTUVWXYZ') {
     const name = regionNames.of(first + second);
-    if (name) countryNames.add(roleNameKey(name));
+    if (name) countryNames.add(searchKey(name));
   }
 }
 
@@ -147,7 +148,7 @@ function renderRoles(body, data) {
     const label = roleLabel(role.name);
     if (!label || /^tiny plush$/i.test(label)) continue;
     const category = role.administrator ? 'Administración' : roleCategories.find(([title, pattern]) =>
-      pattern?.test(label) || (title === 'País' && countryNames.has(roleNameKey(label))))?.[0] ?? 'Otros roles';
+      pattern?.test(label) || (title === 'País' && countryNames.has(searchKey(label))))?.[0] ?? 'Otros roles';
     groups.get(category).push(label);
   }
   const panel = make('section', '', 'card role-panel');
@@ -175,7 +176,17 @@ function renderCommands(body) {
   const label = make('label', 'Categoría de comandos');
   label.htmlFor = filter.id;
   filter.append(new Option('Todas las categorías', ''));
-  controls.append(label, filter);
+  const search = make('input');
+  search.type = 'search';
+  search.id = 'command-search';
+  search.placeholder = 'Ej. abrazar o botones';
+  const searchLabel = make('label', 'Buscar comandos');
+  searchLabel.htmlFor = search.id;
+  const searchField = make('div', '', 'command-search-field');
+  searchField.append(searchLabel, search);
+  const categoryField = make('div');
+  categoryField.append(label, filter);
+  controls.append(searchField, categoryField);
   const directory = make('div', '', 'command-directory');
   for (const [category, commands] of commandGroups) {
     filter.append(new Option(category, category));
@@ -190,12 +201,33 @@ function renderCommands(body) {
     panel.append(make('h2', category), list);
     directory.append(panel);
   }
-  filter.addEventListener('change', () => {
+  const status = make('p', '', 'command-search-status');
+  status.setAttribute('role', 'status');
+  status.hidden = true;
+  function updateResults() {
+    const query = searchKey(search.value.trim()).replace(/^\//, '');
+    const terms = query ? query.split(/\s+/) : [];
+    let matches = 0;
     for (const panel of directory.children) {
-      panel.hidden = Boolean(filter.value && panel.dataset.category !== filter.value);
+      const inCategory = !filter.value || panel.dataset.category === filter.value;
+      let hasMatches = false;
+      for (const item of panel.querySelectorAll('li')) {
+        const text = searchKey(Array.from(item.children, child => child.textContent).join(' '));
+        item.hidden = !inCategory || !terms.every(term => text.includes(term));
+        if (!item.hidden) {
+          hasMatches = true;
+          matches += 1;
+        }
+      }
+      panel.hidden = !hasMatches;
     }
-  });
-  body.append(controls, directory);
+    status.hidden = !query;
+    status.textContent = matches === 0 ? 'No hay comandos que coincidan con tu búsqueda.' :
+      matches === 1 ? '1 comando encontrado' : `${matches} comandos encontrados`;
+  }
+  search.addEventListener('input', updateResults);
+  filter.addEventListener('change', updateResults);
+  body.append(controls, status, directory);
 }
 
 function loginLink(className = 'primary') {

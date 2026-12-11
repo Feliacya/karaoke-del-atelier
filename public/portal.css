@@ -51,7 +51,11 @@
 .stat-list li{display:flex;justify-content:space-between;gap:10px;border-top:1px solid var(--stroke);padding:8px 0;overflow-wrap:anywhere}
 .sign-in-panel{display:grid;justify-items:start;gap:12px}
 .sign-in-panel .primary{display:inline-flex;align-items:center}
-.command-controls{display:flex;align-items:center;flex-wrap:wrap;gap:10px}
+.command-controls{display:flex;align-items:end;flex-wrap:wrap;gap:12px}
+.command-controls > div{display:grid;gap:5px;min-width:0}
+.command-search-field{flex:1 1 16rem}
+.command-search-field input{width:100%}
+.command-search-status{color:var(--muted);margin:0 0 12px}
 .command-controls label{margin:0;font-weight:700}
 .command-directory{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));gap:13px;align-items:start}
 .workspace .command-directory .card{margin:0}
@@ -64,6 +68,7 @@
 .role-row .role-list li{max-width:100%;min-width:0}
 @media(max-width:520px){.role-row{grid-template-columns:minmax(0,1fr)}}
 .command-list li{display:grid;gap:4px;border-top:1px solid var(--stroke);padding:8px 0;overflow-wrap:anywhere}
+.command-list li[hidden]{display:none}
 .command-list code{font-weight:700}
 .command-list span{color:var(--muted)}
 .edit-profile label,.booster-form label{margin-top:10px}
