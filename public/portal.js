@@ -397,8 +397,7 @@ function renderProfileCommunity(body, community) {
   const relationships = make('div', '', 'profile-relationships');
   for (const [title, people, empty] of [
     ['Personas de confianza', community.trusted, 'Todavía no hay personas de confianza.'],
-    ['Personas que confían en este perfil', community.trustsProfile, 'Todavía nadie ha añadido este perfil a su lista de confianza.'],
-    ['Personas que cuidó', community.caredFor, 'Todavía no hay cuidados para mostrar.']
+    ['Personas que confían en este perfil', community.trustsProfile, 'Todavía nadie ha añadido este perfil a su lista de confianza.']
   ]) {
     if (!people) continue;
     const panel = make('section', '', 'card profile-community');
@@ -417,18 +416,19 @@ function renderProfileCommunity(body, community) {
       list.append(item);
     }
     panel.append(people.length ? list : make('p', empty));
-    if (people === community.caredFor && community.restrictedCareVisible === false) {
-      panel.append(make('p', 'Los registros de pañal requieren acceso al canal de cuidados en Discord.'));
-    }
     relationships.append(panel);
   }
-  if (community.recentCare) {
+  for (const [title, events] of [
+    ['Personas que cuidó', community.recentCareGiven],
+    ['Personas que le cuidaron', community.recentCare]
+  ]) {
+    if (!events) continue;
     const panel = make('section', '', 'card profile-community');
-    panel.append(make('h2', 'Personas que le cuidaron'));
+    panel.append(make('h2', title));
     const list = make('ol', '', 'profile-care-history');
     const labels = { nappy: 'Revisión de pañal', change: 'Cambio de pañal', jugar: 'Juego con cuidador' };
     const dateFormat = new Intl.DateTimeFormat('es', { dateStyle: 'medium', timeStyle: 'short' });
-    for (const event of community.recentCare) {
+    for (const event of events) {
       const item = make('li');
       const person = event.person ? link('/perfil/' + event.person.id, event.person.name) :
         make('span', event.byCami ? 'Cami' : 'Miembro no disponible');
