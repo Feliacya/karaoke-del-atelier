@@ -14,7 +14,7 @@
   const publish = form.querySelector('button[type="submit"]');
   const texts = [...document.querySelectorAll('[data-home-text]')];
   const images = [...document.querySelectorAll('[data-home-image]')].map(image => ({
-    element: image, slot: image.dataset.homeImage, original: image.getAttribute('src')
+    element: image, slot: image.dataset.homeImage, original: image.dataset.original
   }));
   let current;
   let canEdit = false;
@@ -146,6 +146,10 @@
     for (const { element, slot, original } of images) {
       element.alt = data.content?.[slot + 'Alt'] ?? '';
       const revision = data.images[slot];
+      element.onerror = revision ? () => {
+        element.onerror = null;
+        element.src = original;
+      } : null;
       element.src = revision ? imageUrl(slot, revision) : original;
     }
     frame(hero.element, data.content ?? {});
@@ -165,10 +169,14 @@
   async function load() {
     try {
       const response = await fetch('/api/portada');
-      if (response.ok) showPage(await response.json());
+      if (response.ok) {
+        showPage(await response.json());
+        return;
+      }
     } catch {
       // Keep the initial public content available if it cannot be refreshed.
     }
+    for (const { element, original } of images) element.src = original;
   }
 
   document.getElementById('homepage-edit').onclick = () => {

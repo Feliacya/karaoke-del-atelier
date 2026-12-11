@@ -28,7 +28,16 @@
 <span><strong id="home-online-count">—</strong> en línea</span>
 </div>
 </div>
-<div class="portal-art"><img data-home-image="hero" src="/atelier/conejita-nube.png" width="128" height="128" alt=""></div>
+<div class="portal-art"><img data-home-image="hero" data-original="/atelier/conejita-nube.png" width="128" height="128" alt=""></div>
+</section>
+<section class="home-rewards home-offers" aria-labelledby="home-offers-title">
+<div class="home-rewards-head"><h2 id="home-offers-title" data-home-text="offersHeading">Qué ofrece el Atelier</h2></div>
+<div class="home-rewards-grid">
+<article class="card"><h3>Niveles y rangos</h3><p data-home-text="offersLevels">Participa en el servidor y desbloquea rangos a medida que subes de nivel.</p></article>
+<article class="card"><h3>Roles exclusivos</h3><p data-home-text="offersRoles">Personaliza tu perfil con títulos y roles propios del Atelier.</p></article>
+<article class="card"><h3>Ventajas para Boosters</h3><p data-home-text="offersBoost">Gana el doble de botones por escribir y trabajar, y crea tus roles personalizados.</p><a href="/boosters">Ver ventajas</a></article>
+<article class="card"><h3>Comunidad</h3><p data-home-text="offersCommunity">Un espacio para conversar, jugar y conocer gente en un ambiente amable y respetuoso.</p></article>
+</div>
 </section>
 <section class="home-rewards" aria-labelledby="home-rewards-title">
 <div class="home-rewards-head">
@@ -36,7 +45,7 @@
 <h2 id="home-rewards-title" data-home-text="rewardsHeading">Cómo ganar botones</h2>
 <p data-home-text="rewardsIntro">Los botones son la moneda del Atelier. Cami los acredita en tu cuenta de Discord. Puedes consultar tu saldo arriba al iniciar sesión o con /saldo en el servidor.</p>
 </div>
-<img data-home-image="rewards" src="/atelier/saldo/botones.png" width="64" height="64" alt="">
+<img data-home-image="rewards" data-original="/atelier/saldo/botones.png" width="64" height="64" alt="">
 </div>
 <div class="home-rewards-grid">
 <article class="card">
@@ -75,6 +84,14 @@
 <label>Posición vertical <input type="range" name="heroY" min="0" max="100" value="50"></label>
 <label>Zoom <input type="range" name="heroZoom" min="100" max="200" value="100"></label>
 </div>
+</fieldset>
+<fieldset>
+<legend>Qué ofrece el Atelier</legend>
+<label>Título <input name="offersHeading" maxlength="70" required></label>
+<label>Niveles y rangos <textarea name="offersLevels" rows="2" maxlength="350" required></textarea></label>
+<label>Roles exclusivos <textarea name="offersRoles" rows="2" maxlength="350" required></textarea></label>
+<label>Ventajas para Boosters <textarea name="offersBoost" rows="2" maxlength="350" required></textarea></label>
+<label>Comunidad <textarea name="offersCommunity" rows="2" maxlength="350" required></textarea></label>
 </fieldset>
 <fieldset>
 <legend>Guía de botones</legend>

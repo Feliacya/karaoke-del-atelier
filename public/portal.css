@@ -285,3 +285,9 @@
 .booster-role-option[aria-expanded=true]{background:#f4d9e9;border-color:#bb709b}
 .ranking-score:has(.ranking-coin){display:inline-flex;align-items:center;gap:5px}
 .ranking-coin{height:22px;width:22px;object-fit:contain}
+
+
+[data-home-image]:not([src]){visibility:hidden}
+.home-offers .home-rewards-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr))}
+.home-offers .card>a{color:#792452;font-weight:700}
+.profile-dm-badge{background:#e7e4f7;color:#4c3b72}

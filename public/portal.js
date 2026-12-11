@@ -370,11 +370,14 @@ function profileView(profile, publicPage = false) {
   if (publicPage) nameHeading.id = 'public-profile-name';
   name.append(nameHeading);
   const { level, booster, roles = [], roleDetails } = profile.community ?? {};
-  const staff = [...new Set((roleDetails ?? roles.map(name => ({ name })))
-    .filter(role => !role.kind).map(role => roleLabel(role.name)).filter(label => staffRole.test(label)))];
-  if (level || booster || staff.length) {
+  const roleNames = (roleDetails ?? roles.map(name => ({ name })))
+    .filter(role => !role.kind).map(role => roleLabel(role.name));
+  const staff = [...new Set(roleNames.filter(label => staffRole.test(label)))];
+  const dm = roleNames.find(label => /^dm\s+(?:abiert[oa]|preguntar|cerrad[oa])$/i.test(label));
+  if (level || dm || booster || staff.length) {
     const badges = make('div', '', 'profile-badges');
     if (level) badges.append(make('span', roleLabel(level), 'profile-badge'));
+    if (dm) badges.append(make('span', dm.replace(/^dm/i, 'MD'), 'profile-badge profile-dm-badge'));
     for (const label of staff) badges.append(make('span', label, 'profile-badge profile-staff-badge'));
     if (booster) badges.append(make('span', 'Booster', 'profile-badge profile-booster-badge'));
     name.append(badges);
