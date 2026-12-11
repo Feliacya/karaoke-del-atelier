@@ -335,7 +335,8 @@ function showMenu(actions, account) {
     if (event.key === 'Escape') { menu.open = false; summary.focus(); }
   });
   actions.append(balance, menu);
-  api('/api/cami/saldo').then(({ balance: value }) => {
+  api('/api/cami/saldo').then(({ balance: value, canManageLevels }) => {
+    if (canManageLevels === true) items.insertBefore(link('/niveles', 'Niveles'), logout);
     if (!Number.isSafeInteger(value)) throw new Error('Saldo inválido');
     const label = money.format(value) + ' botones';
     balanceText.textContent = label;
@@ -1211,7 +1212,6 @@ async function renderPage(account) {
       const roleEditor = make('section', '', 'card role-editor');
       roleEditor.id = 'editar-roles';
       body.append(profileEditor(profile), roleEditor);
-      if (profile.canManageLevels) body.prepend(link('/niveles', 'Administrar niveles', 'secondary levels-admin-link'));
       await renderRoleEditor(roleEditor);
       if (location.hash === '#editar-roles') roleEditor.scrollIntoView();
     }
