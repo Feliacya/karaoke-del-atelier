@@ -17,12 +17,78 @@ const iconPaths = {
   store: 'M5 10h14l-1 10H6L5 10Zm4 1V7a3 3 0 0 1 6 0v4',
   chevron: 'm7 10 5 5 5-5'
 };
-const commands = [
-  ['/perfil', 'Consulta la ficha pública de un miembro.'], ['/descripcion', 'Cambia la descripción de tu perfil.'],
-  ['/gifprofile', 'Añade o quita la imagen de tu perfil.'], ['/tipo-perfil', 'Elige tu tipo de perfil.'],
-  ['/consentimiento', 'Gestiona tus preferencias de consentimiento.'], ['/tops', 'Explora clasificaciones por categoría.'],
-  ['/top-monedas', 'Consulta la clasificación de botones.'], ['/saldo', 'Consulta tu saldo y movimientos.'],
-  ['/tienda', 'Abre la tienda de El Atelier.'], ['/booster', 'Gestiona tu título y tu rol de color.']
+const commandGroups = [
+  ["Perfil y cuenta", [
+    ["/perfil", "Ver el perfil público de un miembro"],
+    ["/tipo-perfil", "Elegir si tu perfil es CG, Little, ambos o según tus roles"],
+    ["/descripcion", "Cambiar tu descripción pública; sin texto la elimina"],
+    ["/gifprofile", "Añadir, ver o quitar la imagen personal de tus perfiles"],
+    ["/embedcolor", "Elegir el color de tus perfiles con un código hexadecimal"],
+    ["/baby", "Ver personas de confianza, roles e historial de cambios de un miembro"],
+    ["/cuidador", "Ver el perfil CG, personas que confían en ti y cambios realizados"],
+    ["/memoria", "Consultar, añadir o borrar los recuerdos de Cami sobre ti"],
+    ["/borrar-perfil", "Eliminar tus preferencias y registros personales"],
+  ]],
+  ["Consentimiento y privacidad", [
+    ["/consentimiento", "Abrir tu panel privado de consentimiento con botones"],
+    ["/confianza", "Elegir personas de confianza que no necesitan pedirte confirmación"],
+    ["/prohibir", "Impedir que una persona realice acciones contigo; solo tú gestionas tu lista"],
+  ]],
+  ["Cariños", [
+    ["/mimos", "Mimos con imagen; sin persona, Cami te cuida a ti"],
+    ["/abrazar", "Abrazos con imagen; sin persona, Cami te cuida a ti"],
+    ["/cargar", "Cargar con imagen; sin persona, Cami te cuida a ti"],
+    ["/arropar", "Arropar con imagen; sin persona, Cami te cuida a ti"],
+    ["/tickle", "Cosquillas con imagen; sin persona, Cami te cuida a ti"],
+    ["/biberon", "Biberón con imagen; sin persona, Cami te cuida a ti"],
+    ["/morder", "Dar un mordisquito a otra persona con su consentimiento"],
+    ["/besar", "Dar un beso en la frente, mejilla o boca con su consentimiento"],
+  ]],
+  ["Pañal y cuidados", [
+    ["/diaper", "Usar tu pañal: Seco → Mojado → Sucio, cada 10 minutos"],
+    ["/nappy", "Revisar pañal con imagen; sin persona, Cami te cuida a ti"],
+    ["/change", "Cambios de pañal con imagen; sin persona, Cami te cuida a ti"],
+    ["/cambiador", "Consultar quién necesita un cambio de pañal en este momento"],
+    ["/pottychart", "Consultar tu calendario semanal de usos y accidentes"],
+    ["/borrar-cambios", "Borrar tus historiales y contadores de cambios de pañal"],
+  ]],
+  ["Juego y bienestar", [
+    ["/jugar", "Jugar a solas, con otro Little o con un cuidador"],
+    ["/medidor", "Consultar tu medidor de juego y el canal de sus avisos"],
+    ["/llorar", "Llorar con una frase y un GIF; solo Little y Switch"],
+    ["/berrinche", "Hacer un pequeño berrinche con una frase y un GIF"],
+    ["/agua", "Registrar que tomaste agua; una vez cada 30 minutos"],
+    ["/recordatorio", "Recordarte tomar agua en este canal; 0 desactiva los avisos"],
+    ["/dulces", "Comer un dulce con una frase y un GIF"],
+    ["/pacifier", "Ponerte un chupete de color o quitártelo"],
+    ["/chupardedo", "Chuparte el dedo con una frase y un GIF"],
+  ]],
+  ["Botones, tienda e inventario", [
+    ["/saldo", "Consultar las monedas de un miembro"],
+    ["/work", "Trabajar en el Atelier; cada minuto"],
+    ["/dar", "Dar botones de tu saldo a otro miembro"],
+    ["/tienda", "Abrir la tienda del Atelier"],
+    ["/compras", "Consultar tus recibos y compras pendientes"],
+    ["/coleccion", "Mostrar los coleccionables de un miembro"],
+    ["/equipar", "Equipar un chupete, pañal o placa de tu colección"],
+    ["/desequipar", "Quitar un objeto equipado sin perderlo"],
+    ["/regalar", "Regalar un cosmético de tu inventario a otro miembro"],
+    ["/mi-canal", "Gestionar tu canal comprado"],
+  ]],
+  ["Minijuegos", [
+    ["/excursion", "Subir al autobús del Bosque de los Botones y buscar un tesoro"],
+    ["/blackjack", "Llegar a 21 frente al crupier"],
+    ["/ruleta", "Apostar a rojo, negro, verde o un número de 0 a 36"],
+    ["/moneda", "Apostar a cara o cruz"],
+    ["/dados", "Apostar a un resultado del dado"],
+    ["/tragaperras", "Probar tres rodillos"],
+  ]],
+  ["Rankings y comunidad", [
+    ["/tops", "Abrir las clasificaciones con un selector de categorías"],
+    ["/top-monedas", "Clasificación de monedas, diez miembros por página"],
+    ["/booster", "Crear o editar tus roles personales de Booster"],
+    ["/ayuda", "Conocer los comandos de Cami"],
+  ]],
 ];
 
 function make(tag, text = '', className = '') {
@@ -425,15 +491,19 @@ async function renderPage(account) {
   const user = account.user;
   try {
     if (path === '/comandos') {
-      const panel = make('section', '', 'card');
-      const list = make('ul', '', 'command-list');
-      for (const [command, info] of commands) {
-        const item = make('li');
-        item.append(make('code', command), make('span', info));
-        list.append(item);
+      const directory = make('div', '', 'command-directory');
+      for (const [category, commands] of commandGroups) {
+        const panel = make('section', '', 'card');
+        const list = make('ul', '', 'command-list');
+        for (const [command, info] of commands) {
+          const item = make('li');
+          item.append(make('code', command), make('span', info));
+          list.append(item);
+        }
+        panel.append(make('h2', category), list);
+        directory.append(panel);
       }
-      panel.append(list);
-      body.append(panel);
+      body.append(directory);
       return;
     }
     if (path.startsWith('/perfil/')) {
@@ -449,11 +519,11 @@ async function renderPage(account) {
     if (path === '/boosters') return await boosters(body, user);
     if (!user) {
       const result = new URLSearchParams(location.search).get('login');
-      const panel = make('section', '', 'card');
+      const panel = make('section', '', 'card sign-in-panel');
       const issue = ({ secreto: 'El administrador debe actualizar el Client Secret en Cloudflare.',
         miembro: 'Tu cuenta debe pertenecer al servidor de El Atelier.', discord: 'Discord no respondió. Inténtalo de nuevo.',
         cancelado: 'El inicio de sesión se canceló o venció.' })[result];
-      panel.append(make('p', issue || (account.mode === 'discord' ? 'Entra con Discord para continuar.' : 'El acceso con Discord está pendiente de configuración.')));
+      panel.append(make('p', issue || (account.mode === 'discord' ? (path === '/rankings' ? 'Entra con Discord para ver las clasificaciones del servidor.' : 'Entra con Discord para continuar.') : 'El acceso con Discord está pendiente de configuración.')));
       if (account.mode === 'discord') panel.append(loginLink());
       body.append(panel);
       return;
