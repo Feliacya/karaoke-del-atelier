@@ -1,7 +1,7 @@
 import { atelierOrigin, discordIdentity } from './discord.js';
 
 const publicPath = /^\/perfiles\/[0-9]{17,20}(?:\/imagen)?$/;
-const readPath = /^\/(cuenta|saldo(?:\/historial)?|rankings|tienda|boosters|niveles|roles(?:\/editar)?)$/;
+const readPath = /^\/(cuenta|saldo(?:\/historial)?|rankings|tienda|boosters|niveles(?:\/exportar)?|roles(?:\/editar)?)$/;
 const writePath = /^\/(cuenta|niveles|roles\/editar|boosters\/(?:color|titulo))$/;
 
 function failure(error, status) {
@@ -59,6 +59,10 @@ export async function camiRoute(request, env, url) {
       return failure('Imagen no disponible.', 404);
     }
     if (type) resultHeaders.set('Content-Type', type);
+    if (path === '/niveles/exportar' && response.ok) {
+      const disposition = response.headers.get('Content-Disposition');
+      if (disposition) resultHeaders.set('Content-Disposition', disposition);
+    }
     return new Response(response.body, { status: response.status, headers: resultHeaders });
   } catch {
     return failure('Cami no está disponible en este momento.', 502);

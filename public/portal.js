@@ -1135,7 +1135,7 @@ async function levelsAdmin(body) {
   const importButton = make('button', 'Importar progreso', 'primary');
   const imported = make('p');
   imported.setAttribute('role', 'status');
-  upload.append(field('Exportación de Lurkr', file), importButton, imported);
+  upload.append(field('Archivo JSON de niveles', file), importButton, imported);
   upload.onsubmit = async event => {
     event.preventDefault();
     importButton.disabled = true;
@@ -1147,9 +1147,13 @@ async function levelsAdmin(body) {
     } catch (error) { imported.textContent = error.message; }
     finally { importButton.disabled = false; }
   };
-  migration.append(make('h2', 'Importar progreso de Lurkr'),
+  migration.append(make('h2', 'Importar progreso de Lurkr o Cami'),
     make('p', 'El archivo se valida antes de guardar. Si lo vuelves a importar, conserva el XP ya ganado en Cami.'), upload);
-  body.append(migration, panel);
+  const backup = make('section', '', 'card levels-settings');
+  backup.append(make('h2', 'Exportar niveles'),
+    make('p', 'Descarga los niveles y el XP de los miembros en un archivo JSON.'),
+    link('/api/cami/niveles/exportar', 'Descargar datos de niveles', 'secondary'));
+  body.append(backup, migration, panel);
 }
 
 async function renderPage(account) {
