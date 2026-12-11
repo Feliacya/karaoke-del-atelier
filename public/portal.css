@@ -291,3 +291,5 @@
 .home-offers .home-rewards-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr))}
 .home-offers .card>a{color:#792452;font-weight:700}
 .profile-dm-badge{background:#e7e4f7;color:#4c3b72}
+
+.home-card-art{display:block;width:64px;height:64px;object-fit:contain;margin-bottom:8px}
