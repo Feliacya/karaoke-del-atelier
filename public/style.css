@@ -267,3 +267,18 @@ footer{border-color:#ffd4e640}
 .contest-ratings label { display: grid; gap: 6px; }
 .contest-ratings select { background: #fff8fc; color: #401830; }
 .story-like { margin-top: 8px; }
+
+.participant-name { min-width: 0; overflow-wrap: anywhere; }
+.participant-name small { display: block; color: var(--muted); font-weight: normal; }
+#telephone-panel.telephone-waiting { text-align: center; }
+.telephone-waiting .section-title { justify-content: center; }
+#telephone-welcome-art { display: block; margin: 4px auto 10px; object-fit: contain; }
+.telephone-waiting #telephone-stage { font: 600 clamp(1.5rem, 4vw, 2.5rem)/1.2 Fredoka, sans-serif; }
+.telephone-waiting #telephone-prompt { max-width: 38ch; margin-inline: auto; }
+.telephone-draw-turn #telephone-prompt { padding: 12px 14px; border-radius: 12px; color: #401830; background: #fff1f9; font: 600 clamp(1.55rem, 5vw, 2.4rem)/1.25 DynaPuff, Fredoka, sans-serif; }
+.story-download { margin: 8px 8px 0 0; }
+#drawing-board.connected[data-tool=fill] { cursor: cell; }
+.top-ideas { display: flex; gap: 6px; flex-wrap: wrap; margin: 8px 0; }
+.top-ideas button { padding: 4px 8px; }
+.rank-field label { margin-block: 4px; }
+#top-image { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; background: #17101a; }

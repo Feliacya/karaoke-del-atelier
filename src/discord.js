@@ -104,10 +104,13 @@ async function memberOf(id, env) {
 function identity(user, member) {
   const hash = member.avatar || user.avatar;
   const path = member.avatar ? 'guilds/' + member.guildId + '/users/' + user.id + '/avatars/' : 'avatars/' + user.id + '/';
+  const defaultAvatar = user.discriminator && user.discriminator !== '0' ?
+    Number(user.discriminator) % 5 : Number((BigInt(user.id) >> 22n) % 6n);
   return {
     id: user.id,
+    username: user.username,
     name: member.nick || user.global_name || user.username,
-    avatar: hash ? 'https://cdn.discordapp.com/' + path + hash + '.webp?size=128' : null
+    avatar: hash ? 'https://cdn.discordapp.com/' + path + hash + '.webp?size=128' : 'https://cdn.discordapp.com/embed/avatars/' + defaultAvatar + '.png'
   };
 }
 

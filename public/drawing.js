@@ -32,9 +32,57 @@ const drawingBoard = (() => {
   let turn;
   let shownRound;
 
+  function flood(ctx, x, y, color) {
+    const { width, height } = ctx.canvas;
+    const image = ctx.getImageData(0, 0, width, height);
+    const pixels = new Uint32Array(image.data.buffer);
+    const start = Math.min(height - 1, Math.floor(y)) * width + Math.min(width - 1, Math.floor(x));
+    const original = pixels[start];
+    const rgba = new Uint8ClampedArray([parseInt(color.slice(1, 3), 16), parseInt(color.slice(3, 5), 16),
+      parseInt(color.slice(5, 7), 16), 255]);
+    const replacement = new Uint32Array(rgba.buffer)[0];
+    if (original === replacement) return;
+    const queue = new Uint32Array(pixels.length);
+    let tail = 0;
+    const add = index => {
+      if (pixels[index] !== original) return;
+      pixels[index] = replacement;
+      queue[tail++] = index;
+    };
+    add(start);
+    for (let head = 0; head < tail; head++) {
+      const index = queue[head];
+      if (index % width) add(index - 1);
+      if (index % width !== width - 1) add(index + 1);
+      if (index >= width) add(index - width);
+      if (index < pixels.length - width) add(index + width);
+    }
+    ctx.putImageData(image, 0, 0);
+  }
+
+  function downloadDrawing(canvas) {
+    const copy = document.createElement('canvas');
+    copy.width = canvas.width;
+    copy.height = canvas.height;
+    const exportContext = copy.getContext('2d');
+    exportContext.fillStyle = '#ffffff';
+    exportContext.fillRect(0, 0, copy.width, copy.height);
+    exportContext.drawImage(canvas, 0, 0);
+    copy.toBlob(blob => {
+      if (!blob) return;
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = 'dibujo-del-atelier.png';
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }, 'image/png');
+  }
+
   function paint({ color, width, points, shape = 'line' }, ctx = context) {
     const x = index => points[index] / 1000 * ctx.canvas.width;
     const y = index => points[index] / 1000 * ctx.canvas.height;
+    if (shape === 'fill') return flood(ctx, x(0), y(1), color);
     ctx.strokeStyle = ctx.fillStyle = color;
     ctx.lineWidth = width;
     ctx.lineCap = ctx.lineJoin = 'round';
@@ -100,12 +148,9 @@ const drawingBoard = (() => {
   function renderRoom(room) {
     $('drawing-title').textContent = room.title || (normal ? 'Teléfono dibujado' : 'Pizarra compartida');
     $('drawing-count').textContent = room.members.filter(member => member.online).length + ' / 10';
-    $('drawing-members').replaceChildren(...room.members.map(member => {
-      const row = document.createElement('li');
-      row.textContent = member.name + (member.id === self ? ' (tú)' : '') +
-        (room.host === member.id ? ' · Anfitrión' : '') + (member.online ? '' : ' · Reconectando');
-      return row;
-    }));
+    $('drawing-members').replaceChildren(...room.members.map(member => participantRow(member, [
+      room.host === member.id && 'Anfitrión', !member.online && 'Reconectando'
+    ].filter(Boolean).join(' · '))));
     clear.hidden = normal ? !connected : room.host !== self;
   }
 
@@ -139,6 +184,12 @@ const drawingBoard = (() => {
         const ctx = canvas.getContext('2d');
         entry.strokes.forEach(stroke => paint(stroke, ctx));
         item.append(canvas);
+        const download = document.createElement('button');
+        download.type = 'button';
+        download.className = 'secondary story-download';
+        download.textContent = 'Descargar dibujo';
+        download.onclick = () => downloadDrawing(canvas);
+        item.append(download);
         const like = document.createElement('button');
         like.type = 'button';
         like.className = 'secondary story-like';
@@ -177,6 +228,9 @@ const drawingBoard = (() => {
     const drawingPhase = phase === 'draw';
     const reveal = phase === 'reveal';
     const waiting = phase === 'waiting';
+    panel.classList.toggle('telephone-waiting', waiting);
+    panel.classList.toggle('telephone-draw-turn', drawingPhase && !done);
+    $('telephone-welcome-art').hidden = !waiting;
     const title = $('telephone-stage');
     const prompt = $('telephone-prompt');
 
@@ -207,8 +261,8 @@ const drawingBoard = (() => {
     clock.hidden = !deadline;
 
     if (waiting) {
-      title.textContent = 'Teléfono dibujado';
-      prompt.textContent = 'Cada persona comienza con una frase. Luego alternan dibujos e interpretaciones. Tienen ' +
+      title.textContent = '¡Vamos a dibujar!';
+      prompt.textContent = 'Cada persona comienza con una frase y luego alternan dibujos e interpretaciones. Tienen ' +
         view.seconds + ' segundos por turno.';
     } else if (reveal) {
       title.textContent = 'Cadena de ' + view.owner + ' · ' + view.book + '/' + view.books + ' · Paso ' + view.step + '/' + view.steps;
@@ -275,6 +329,7 @@ const drawingBoard = (() => {
     previewFrame = requestAnimationFrame(() => {
       previewFrame = 0;
       preview.clearRect(0, 0, board.width, board.height);
+      if ([...pending.values()].some(({ stroke }) => stroke.shape === 'fill')) preview.drawImage(board, 0, 0);
       for (const { stroke } of pending.values()) paint(stroke, preview);
       if (batch && (batch.points.length > 2 || batch.shape === 'line')) paint(batch, preview);
     });
@@ -316,8 +371,13 @@ const drawingBoard = (() => {
     if (!connected || pointer != null || event.button !== 0) return;
     pointer = event.pointerId;
     board.setPointerCapture(pointer);
-    const shape = ['circle', 'square'].includes(tool) ? tool : 'line';
+    const shape = ['circle', 'square', 'fill'].includes(tool) ? tool : 'line';
     batch = { gesture: crypto.randomUUID(), shape, color: tool === 'eraser' ? '#ffffff' : color.value, width: Number(width.value), points: point(event) };
+    if (shape === 'fill') {
+      flush();
+      endGesture();
+      return;
+    }
     schedulePreview();
     let sent = false;
     if (shape === 'line') {
@@ -349,11 +409,11 @@ const drawingBoard = (() => {
   function selectTool(next) {
     tool = next;
     board.dataset.tool = next;
-    for (const key of ['pencil', 'eraser', 'circle', 'square']) {
+    for (const key of ['pencil', 'eraser', 'circle', 'square', 'fill']) {
       $('drawing-' + key).setAttribute('aria-pressed', String(key === next));
     }
   }
-  for (const key of ['pencil', 'eraser', 'circle', 'square']) $('drawing-' + key).onclick = () => selectTool(key);
+  for (const key of ['pencil', 'eraser', 'circle', 'square', 'fill']) $('drawing-' + key).onclick = () => selectTool(key);
   selectTool('pencil');
   color.oninput = () => { if (tool === 'eraser') selectTool('pencil'); };
   clear.onclick = () => {
@@ -361,6 +421,7 @@ const drawingBoard = (() => {
       send('draw-clear', { round: turn?.round });
     }
   };
+  $('drawing-download').onclick = () => downloadDrawing(board);
   undo.onclick = () => send('draw-undo', { version, round: turn?.round });
   redo.onclick = () => send('draw-redo', { version, round: turn?.round });
   $('telephone-start').onclick = () => send('telephone-start');

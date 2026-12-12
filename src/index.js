@@ -5,6 +5,7 @@ import { homepageRoute } from './homepage.js';
 import { directory, drawInput, drawingHistory, games, matchesPassword, passwordHash, roomCode, roomSummary, visibleStrokes } from './game-rooms.js';
 import { advanceTelephone, roundTimes, telephoneInput, telephoneView } from './telephone.js';
 import { countLikes, createKaraokeContest, expireKaraoke, finishScore, karaokeInput, karaokeView, publicResult, scoring, vote } from './scoring.js';
+import { isTopImage, topImage } from './top-images.js';
 export { AtelierHomepage } from './homepage.js';
 
 export default {
@@ -23,6 +24,18 @@ export default {
           { status: account.problem === 'discord' || account.mode === 'unavailable' ? 503 : 401 });
       }
       return directory(env).fetch('https://rooms.internal/directory');
+    }
+    if (url.pathname === '/api/juegos/imagen' && ['GET', 'POST'].includes(request.method)) {
+      const code = url.searchParams.get('sala');
+      if (!roomCode.test(code ?? '')) return new Response(null, { status: 404 });
+      const account = await discordIdentity(request, env, { reuseMember: true });
+      if (account.mode !== 'guest' && !account.user) return new Response(null, { status: 401 });
+      if (request.method === 'POST' && request.headers.get('Origin') !== url.origin) return new Response(null, { status: 403 });
+      url.pathname = '/top-image';
+      const forwarded = new Request(url, request);
+      forwarded.headers.delete('X-Game-Viewer');
+      if (account.user) forwarded.headers.set('X-Game-Viewer', account.user.id);
+      return env.ROOMS.getByName(code).fetch(forwarded);
     }
     if (url.pathname.startsWith('/auth/') || url.pathname.startsWith('/api/')) return discordRoute(request, env, url);
     if (url.pathname === '/' && url.searchParams.has('sala')) {
@@ -72,12 +85,12 @@ function publicState(room) {
   const { code, host, current, queue, playback, members } = room;
   const state = {
     type: 'state', code, host, title: room.title, drawing: Boolean(room.drawing), drawingMode: room.drawing?.mode ?? 'free', current, queue, playback, now: Date.now(),
-    members: [...members.values()].map(({ id, name, avatar, mic, disconnectedUntil, generation }) => ({ id, name, avatar, mic, online: !disconnectedUntil, generation }))
+    members: [...members.values()].map(({ id, name, username, avatar, mic, disconnectedUntil, generation }) => ({ id, name, username, avatar, mic, online: !disconnectedUntil, generation }))
   };
   if (room.top) {
     const { title, size, clip, turns, revealed, active } = room.top;
     state.top = { title, size, clip, revealed, started: Boolean(turns), active: active ?? null };
-    state.members = [...members.values()].map(({ id, name, avatar, picks, disconnectedUntil }) => ({ id, name, avatar, ready: Boolean(picks), online: !disconnectedUntil }));
+    state.members = [...members.values()].map(({ id, name, username, avatar, picks, disconnectedUntil }) => ({ id, name, username, avatar, ready: Boolean(picks), online: !disconnectedUntil }));
   }
   return state;
 }
@@ -99,22 +112,24 @@ function revealNext(room, now) {
   const entry = { rank: next.rank, name: member.name, video: member.picks[next.rank - 1], author: next.id, key: crypto.randomUUID() };
   top.revealed.push(entry);
   top.cursor++;
+  const image = isTopImage(entry.video);
   const startsAt = now + 1800;
   top.active = {
-    ...entry, startsAt, position: 0, playing: true,
-    offset: top.clip ? null : 0,
-    endsAt: top.clip ? now + 20000 : startsAt + 45000
+    ...entry, startsAt, position: 0, playing: true, image,
+    offset: top.clip && !image ? null : 0, duration: image ? 20 : undefined,
+    endsAt: image ? startsAt + 20000 : top.clip ? now + 20000 : startsAt + 45000
   };
 }
 
-function handleTop(room, member, msg, fail, broadcast) {
+function handleTop(room, member, msg, fail, broadcast, kv) {
   const top = room.top;
   switch (msg.type) {
     case 'top-list':
       if (top.turns) return;
       if (!Array.isArray(msg.picks) || msg.picks.length !== top.size ||
-          !msg.picks.every(id => typeof id === 'string' && videoId.test(id))) {
-        return fail('Completa todos los puestos con enlaces válidos de YouTube.');
+          !msg.picks.every((id, index) => typeof id === 'string' && (videoId.test(id) ||
+            (id === 'image:' + member.id + ':' + (index + 1) && kv.get(id))))) {
+        return fail('Completa cada puesto con un video de YouTube o una imagen.');
       }
       member.picks = msg.picks;
       break;
@@ -139,7 +154,7 @@ function handleTop(room, member, msg, fail, broadcast) {
       break;
     case 'top-duration': {
       const active = top.active;
-      if (room.host !== member.id || !active || active.key !== msg.key ||
+      if (room.host !== member.id || !active || active.image || active.key !== msg.key ||
           active.blocked || active.duration || !Number.isFinite(msg.seconds) ||
           msg.seconds < 1 || msg.seconds > 43200) return;
       if (active.offset === null) {
@@ -155,7 +170,7 @@ function handleTop(room, member, msg, fail, broadcast) {
     }
     case 'top-playback': {
       const active = top.active;
-      if (room.host !== member.id || !active || active.key !== msg.key ||
+      if (room.host !== member.id || !active || active.image || active.key !== msg.key ||
           active.offset === null || active.blocked) return;
       const now = Date.now();
       if (active.endsAt != null && now >= active.endsAt) return;
@@ -171,7 +186,7 @@ function handleTop(room, member, msg, fail, broadcast) {
     }
     case 'top-error': {
       const active = top.active;
-      if (room.host !== member.id || !active || active.key !== msg.key || active.blocked) return;
+      if (room.host !== member.id || !active || active.image || active.key !== msg.key || active.blocked) return;
       active.blocked = true;
       active.endsAt = Date.now() + 6500;
       break;
@@ -193,6 +208,7 @@ function advance(room) {
 export class KaraokeRoom extends DurableObject {
   async fetch(request) {
     const url = new URL(request.url);
+    if (url.pathname === '/top-image') return topImage(request, this.ctx.storage, this.ctx.storage.kv.get('room'), discordMode(this.env) === 'guest');
     if (url.pathname === '/directory') {
       if (request.method === 'PUT') {
         const { code, summary } = await request.json();
@@ -390,6 +406,7 @@ export class KaraokeRoom extends DurableObject {
         if (session.identity) {
           restored.name = session.identity.name;
           restored.avatar = session.identity.avatar;
+          restored.username = session.identity.username;
         }
         restored.mic = false;
         if (room.members.get(room.host)?.disconnectedUntil) room.host = restored.id;
@@ -451,15 +468,15 @@ export class KaraokeRoom extends DurableObject {
         }
         if (msg.mode === 'tops') {
           const title = typeof msg.title === 'string' ? msg.title.trim().slice(0, 70) : '';
-          if (!title || !Number.isInteger(msg.size) || msg.size < 10 || msg.size > 15) {
-            return fail('Ponle un nombre al top y elige entre 10 y 15 puestos.');
+          if (!title || !Number.isInteger(msg.size) || msg.size < 5 || msg.size > 20) {
+            return fail('Ponle un nombre al top y elige entre 5 y 20 puestos.');
           }
           room.top = { title, size: msg.size, clip: msg.clip === true, turns: null, cursor: 0, revealed: [] };
         }
       }
       member = {
         id: crypto.randomUUID(), token: crypto.randomUUID(), name, mic: false, generation: 0,
-        discordId: session.identity?.id, avatar: session.identity?.avatar
+        discordId: session.identity?.id, avatar: session.identity?.avatar, username: session.identity?.username
       };
       session.id = member.id;
       socket.serializeAttachment(session);
@@ -487,7 +504,7 @@ export class KaraokeRoom extends DurableObject {
       }
       return;
     }
-    if (room.top) return handleTop(room, member, msg, fail, broadcast);
+    if (room.top) return handleTop(room, member, msg, fail, broadcast, this.ctx.storage.kv);
     if (room.contest && msg.type !== 'mic' && msg.type !== 'signal') {
       if (karaokeInput(room, member, msg, now, fail)) return broadcast(room);
       return;
@@ -577,7 +594,9 @@ export class KaraokeRoom extends DurableObject {
       }
       this.ctx.storage.kv.delete('room');
       this.ctx.storage.kv.delete('reward');
-      for (const [key] of this.ctx.storage.kv.list({ prefix: 'telephone:' })) this.ctx.storage.kv.delete(key);
+      for (const prefix of ['telephone:', 'image:']) {
+        for (const [key] of this.ctx.storage.kv.list({ prefix })) this.ctx.storage.kv.delete(key);
+      }
       return;
     }
     if (!room.members.has(room.host)) {

@@ -83,9 +83,12 @@
 </div>
 <div id="top-settings" hidden>
 <label for="top-name">Nombre del top</label>
-<input id="top-name" maxlength="70" placeholder="Ej. Mis videos favoritos">
+<input id="top-name" maxlength="70" placeholder="Ej. Mis películas favoritas">
+<div id="top-ideas" class="top-ideas" aria-label="Ideas para el top">
+<button type="button" class="secondary">Películas</button><button type="button" class="secondary">Series</button><button type="button" class="secondary">Canciones</button><button type="button" class="secondary">Disney</button>
+</div>
 <label for="top-size">Puestos por persona</label>
-<select id="top-size"><option>10</option><option>11</option><option>12</option><option>13</option><option>14</option><option>15</option></select>
+<select id="top-size"><option>5</option><option>6</option><option>7</option><option>8</option><option>9</option><option selected>10</option><option>11</option><option>12</option><option>13</option><option>14</option><option>15</option><option>16</option><option>17</option><option>18</option><option>19</option><option>20</option></select>
 <label class="check"><input id="top-clip" type="checkbox"> Reproducir un fragmento aleatorio de 30 segundos</label>
 </div>
 </div>
@@ -154,7 +157,7 @@
 <div>
 <section id="top-prepare" class="card rail">
 <h2>Tu lista privada</h2>
-<p>Ordena los videos con tu favorito en el puesto 1. Cada enlace se hará visible al revelar su puesto.</p>
+<p>Pon tu favorito en el puesto 1. Puedes usar un video de YouTube o subir una imagen JPG, PNG o GIF de hasta 1,5 MB en cada puesto.</p>
 <form id="top-form"><div id="top-fields"></div><button class="primary">Confirmar mi lista</button></form>
 <div id="top-locked" hidden><p>Lista confirmada.</p><button id="top-edit" class="secondary">Editar mi lista</button></div>
 </section>
@@ -171,6 +174,7 @@
 <div id="top-player-wrap" hidden>
 <div class="stage" id="top-player">
 <div id="top-youtube"></div>
+<img id="top-image" alt="Imagen del puesto revelado" hidden>
 <div id="top-curtain" hidden><img id="top-poster" alt=""><p id="top-curtain-text"></p></div>
 <button id="top-sound" class="primary video-unlock" hidden>Activar sonido</button>
 </div>
@@ -197,6 +201,7 @@
 <div class="grid">
 <section class="card rail drawing-paper" aria-label="Pizarra compartida">
 <section id="telephone-panel" hidden aria-label="Turno de teléfono dibujado">
+<img id="telephone-welcome-art" src="/atelier/dona-algodon.png" alt="" width="96" height="96" hidden>
 <div class="section-title"><h2 id="telephone-stage"></h2><span id="telephone-clock" class="count" hidden></span></div>
 <p id="telephone-prompt" aria-live="polite"></p>
 <form id="telephone-text" hidden>
@@ -218,6 +223,8 @@
 <button id="drawing-redo" class="secondary" type="button" disabled>↷ Rehacer</button>
 <label for="drawing-color">Color <input id="drawing-color" type="color" value="#982859"></label>
 <label for="drawing-width">Grosor <input id="drawing-width" type="range" min="2" max="32" value="7"></label>
+<button id="drawing-fill" class="secondary" type="button" aria-pressed="false">Rellenar</button>
+<button id="drawing-download" class="secondary" type="button">Descargar dibujo</button>
 <button id="drawing-eraser" class="secondary" type="button" aria-pressed="false">Borrador</button>
 <button id="drawing-clear" class="secondary" type="button" hidden>Limpiar pizarra</button>
 </div>

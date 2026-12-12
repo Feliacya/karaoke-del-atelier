@@ -412,26 +412,39 @@ function render() {
     return row;
   }));
   $('members').replaceChildren(...members.map(member => {
-    const row = document.createElement('li');
-    row.className = 'person';
-    const avatar = document.createElement('span');
-    avatar.className = 'avatar';
-    if (member.avatar) {
-      const image = document.createElement('img');
-      image.src = member.avatar;
-      image.alt = '';
-      avatar.append(image);
-    } else avatar.textContent = Array.from(member.name)[0]?.toUpperCase() ?? '?';
-    avatar.setAttribute('aria-hidden', 'true');
-    const name = document.createElement('span');
-    name.textContent = member.name + (member.id === self ? ' (tú)' : '');
-    const role = document.createElement('span');
-    role.className = 'role';
-    role.textContent = [member.id === state.host && 'Anfitrión', member.mic && 'Mic activo', member.online === false && 'Reconectando'].filter(Boolean).join(' · ');
-    row.append(avatar, name, role);
-    return row;
+    return participantRow(member, [member.id === state.host && 'Anfitrión', member.mic && 'Mic activo',
+      member.online === false && 'Reconectando'].filter(Boolean).join(' · '));
   }));
   updateTimeline();
+}
+
+function participantRow(member, status) {
+  const row = document.createElement('li');
+  row.className = 'person';
+  const avatar = document.createElement('span');
+  avatar.className = 'avatar';
+  avatar.setAttribute('aria-hidden', 'true');
+  const initial = Array.from(member.name)[0]?.toUpperCase() ?? '?';
+  if (member.avatar) {
+    const image = document.createElement('img');
+    image.src = member.avatar;
+    image.alt = '';
+    image.onerror = () => { avatar.textContent = initial; };
+    avatar.append(image);
+  } else avatar.textContent = initial;
+  const name = document.createElement('span');
+  name.className = 'participant-name';
+  name.textContent = member.name + (member.id === self ? ' (tú)' : '');
+  if (member.username) {
+    const handle = document.createElement('small');
+    handle.textContent = '@' + member.username;
+    name.append(handle);
+  }
+  const role = document.createElement('span');
+  role.className = 'role';
+  role.textContent = status;
+  row.append(avatar, name, role);
+  return row;
 }
 
 function loadYouTube() {

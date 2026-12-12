@@ -61,11 +61,12 @@ export function drawInput(room, member, msg, fail) {
 }
 
 export function validatedStroke({ color, width, points, shape = 'line' }) {
-  if (!['line', 'circle', 'square'].includes(shape) ||
+  if (!['line', 'circle', 'square', 'fill'].includes(shape) ||
       typeof color !== 'string' || !/^#[a-f0-9]{6}$/i.test(color) ||
       !Number.isInteger(width) || width < 2 || width > 32 ||
       !Array.isArray(points) || points.length < 2 || points.length > 48 || points.length % 2 ||
-      (shape !== 'line' && points.length !== 4) ||
+      (shape === 'fill' && points.length !== 2) ||
+      (['circle', 'square'].includes(shape) && points.length !== 4) ||
       !points.every(value => Number.isInteger(value) && value >= 0 && value <= 1000)) return;
   return { color, width, points, shape };
 }

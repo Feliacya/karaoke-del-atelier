@@ -72,25 +72,58 @@ function topSettings() {
   };
 }
 
+for (const idea of $('top-ideas').querySelectorAll('button')) {
+  idea.onclick = () => {
+    $('top-name').value = 'Top de ' + idea.textContent;
+    $('top-name').focus();
+  };
+}
+
+function rankImageUrl(id, rank) {
+  const params = new URLSearchParams({ sala: roomCode });
+  if (id) params.set('image', id);
+  if (rank) params.set('rank', rank);
+  return '/api/juegos/imagen?' + params;
+}
+
 function ensureTopFields(size) {
   const fields = $('top-fields');
   if (fields.childElementCount) return;
   let draft;
   try { draft = JSON.parse(localStorage.getItem(draftKey())); } catch {}
+  const saveDraft = () => {
+    try {
+      localStorage.setItem(draftKey(), JSON.stringify([...fields.children].map(row => row.dataset.image || row.querySelector('input').value)));
+    } catch {}
+  };
   for (let rank = 1; rank <= size; rank++) {
-    const row = document.createElement('label');
+    const row = document.createElement('div');
     row.className = 'rank-field';
-    const number = document.createElement('span');
-    number.textContent = 'Puesto ' + rank;
+    const number = document.createElement('label');
+    number.textContent = 'Puesto ' + rank + ' · Enlace de YouTube';
+    number.htmlFor = 'rank-video-' + rank;
     const input = document.createElement('input');
-    input.required = true;
+    input.id = number.htmlFor;
     input.inputMode = 'url';
     input.maxLength = 512;
-    input.placeholder = 'Enlace de YouTube';
+    input.placeholder = 'https://youtu.be/…';
+    const upload = document.createElement('input');
+    upload.type = 'file';
+    upload.accept = 'image/jpeg,image/png,image/gif';
+    upload.id = 'rank-image-' + rank;
+    const label = document.createElement('label');
+    label.textContent = 'O sube una imagen';
+    label.htmlFor = upload.id;
+    const status = document.createElement('small');
+    status.setAttribute('role', 'status');
+    const previous = draft?.[rank - 1] ?? ownPicks?.[rank - 1] ?? '';
+    if (previous.startsWith('image:')) {
+      row.dataset.image = previous;
+      status.textContent = 'Imagen guardada.';
+    } else input.value = /^[\w-]{11}$/.test(previous) ? watchUrl(previous) : previous;
     const preview = document.createElement('img');
     preview.className = 'rank-preview';
     preview.alt = '';
-    preview.loading = 'lazy';
     preview.hidden = true;
     function updatePreview() {
       const video = parseVideo(input.value);
@@ -98,28 +131,54 @@ function ensureTopFields(size) {
       if (video) preview.src = thumbnail(video);
       else preview.removeAttribute('src');
     }
-    preview.onerror = () => { preview.hidden = true; };
-    input.value = draft?.[rank - 1] ?? (ownPicks?.[rank - 1] ? watchUrl(ownPicks[rank - 1]) : '');
     updatePreview();
-    input.addEventListener('input', () => {
+    input.oninput = () => {
+      delete row.dataset.image;
+      status.textContent = '';
+      upload.value = '';
       updatePreview();
+      saveDraft();
+    };
+    upload.onchange = async () => {
+      const file = upload.files[0];
+      if (!file) return;
+      row.dataset.loading = 'true';
+      upload.disabled = input.disabled = true;
+      status.textContent = 'Subiendo imagen…';
       try {
-        localStorage.setItem(draftKey(), JSON.stringify([...fields.querySelectorAll('input')].map(field => field.value)));
-      } catch {}
-    });
-    row.append(number, input, preview);
+        if (file.size > 1572864) throw new Error('La imagen debe pesar hasta 1,5 MB.');
+        const response = await fetch(rankImageUrl(null, rank), {
+          method: 'POST', headers: { 'X-Room-Token': readSession(roomCode)?.token ?? '' }, body: file
+        });
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(data.error || 'No se pudo subir la imagen.');
+        row.dataset.image = data.id;
+        input.value = '';
+        preview.hidden = true;
+        status.textContent = 'Imagen guardada.';
+        saveDraft();
+      } catch (error) {
+        status.textContent = error.message;
+        upload.value = '';
+      } finally {
+        delete row.dataset.loading;
+        upload.disabled = input.disabled = false;
+      }
+    };
+    row.append(number, input, label, upload, status, preview);
     fields.append(row);
   }
 }
 
 $('top-form').onsubmit = event => {
   event.preventDefault();
-  const fields = Array.from($('top-fields').querySelectorAll('input'));
-  const picks = fields.map(field => parseVideo(field.value));
+  const rows = Array.from($('top-fields').children);
+  if (rows.some(row => row.dataset.loading)) return notice('Espera a que terminen las subidas.');
+  const picks = rows.map(row => row.dataset.image || parseVideo(row.querySelector('input').value));
   const invalid = picks.indexOf(null);
   if (invalid !== -1) {
-    notice('Revisa el enlace de YouTube del puesto ' + (invalid + 1) + '.');
-    fields[invalid].focus();
+    notice('Añade un video o una imagen al puesto ' + (invalid + 1) + '.');
+    rows[invalid].querySelector('input').focus();
     return;
   }
   send('top-list', { picks });
@@ -166,18 +225,9 @@ function renderTop() {
   const readyCount = online.filter(person => person.ready).length;
   $('top-title').textContent = top.title;
   $('top-count').textContent = members.length + ' / 10';
-  $('top-members').replaceChildren(...members.map(person => {
-    const row = document.createElement('li');
-    row.className = 'person';
-    const name = document.createElement('span');
-    name.textContent = person.name + (person.id === self ? ' (tú)' : '');
-    const status = document.createElement('span');
-    status.className = 'role';
-    status.textContent = [person.id === state.host && 'Anfitrión', person.online === false ? 'Reconectando' : person.ready ? 'Lista confirmada' : 'Preparando lista']
-      .filter(Boolean).join(' · ');
-    row.append(name, status);
-    return row;
-  }));
+  $('top-members').replaceChildren(...members.map(person => participantRow(person, [
+    person.id === state.host && 'Anfitrión', person.online === false ? 'Reconectando' : person.ready ? 'Lista confirmada' : 'Preparando lista'
+  ].filter(Boolean).join(' · '))));
   $('top-prepare').hidden = top.started;
   $('top-reveals').hidden = !top.started;
   $('top-start').hidden = top.started || !host();
@@ -200,7 +250,8 @@ function renderTop() {
   $('top-turn').textContent = active ? 'Selección de ' + active.name : 'Todos los puestos se revelaron';
   $('top-player-wrap').hidden = !active;
   $('top-skip').hidden = !host() || !active;
-  $('top-playback').hidden = !host() || !active;
+  $('top-playback').hidden = !host() || !active || active.image;
+  $('top-external').hidden = Boolean(active?.image);
   if (active) $('top-external').href = watchUrl(active.video);
   syncCinema();
   if (top.revealed.length === shownReveals) return;
@@ -212,11 +263,11 @@ function renderTop() {
     row.className = 'track';
     const link = document.createElement('a');
     link.className = 'history-reveal';
-    link.href = watchUrl(entry.video);
+    link.href = entry.video.startsWith('image:') ? rankImageUrl(entry.video) : watchUrl(entry.video);
     link.target = '_blank';
     link.rel = 'noopener noreferrer';
     const preview = document.createElement('img');
-    preview.src = thumbnail(entry.video);
+    preview.src = entry.video.startsWith('image:') ? rankImageUrl(entry.video) : thumbnail(entry.video);
     preview.alt = '';
     preview.loading = 'lazy';
     link.append(preview, document.createTextNode('Puesto ' + entry.rank + ' · ' + entry.name));
@@ -297,7 +348,9 @@ function syncCinema() {
     suspendTopPlayer();
     cinemaKey = active.key;
     cinemaError = null;
-    $('top-poster').src = thumbnail(active.video);
+    $('top-image').hidden = !active.image;
+    if (active.image) $('top-image').src = rankImageUrl(active.video);
+    else $('top-poster').src = thumbnail(active.video);
     $('top-sound').hidden = !cinemaMuted;
   }
   const now = Date.now() + clockOffset;
@@ -309,7 +362,7 @@ function syncCinema() {
   const progress = preparing ? 0 : Math.min(1, elapsed / Math.max(1, duration));
   const seek = $('top-seek');
   seek.max = duration;
-  seek.disabled = !host() || preparing || ended || Boolean(active.blocked);
+  seek.disabled = !host() || active.image || preparing || ended || Boolean(active.blocked);
   const toggle = $('top-playback');
   toggle.disabled = seek.disabled;
   toggle.textContent = paused ? 'Reproducir' : 'Pausar';
@@ -318,6 +371,10 @@ function syncCinema() {
     $('top-time').textContent = rankTime(Math.min(elapsed, duration));
   }
   $('top-progress').firstElementChild.style.width = progress * 100 + '%';
+  if (active.image) {
+    $('top-curtain').hidden = $('top-sound').hidden = true;
+    return;
+  }
   const failed = cinemaError === active.key || active.blocked;
   const waiting = preparing || now < active.startsAt || !cinemaReady || ended;
   $('top-curtain').hidden = !failed && !waiting;
