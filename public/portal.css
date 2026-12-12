@@ -420,3 +420,14 @@
   dialog :is(input:not([type=checkbox]):not([type=range]):not([type=color]), textarea, select),
   .portal-site .workspace :is(input:not([type=checkbox]):not([type=range]):not([type=color]), textarea, select) { font-size: max(1rem, 16px); }
 }
+
+.home-cami{display:grid;grid-template-columns:minmax(140px,260px) minmax(0,1fr);align-items:center;gap:clamp(16px,4vw,36px)}
+.home-cami-portrait{display:block;width:100%;height:auto;aspect-ratio:1;border-radius:50%;object-fit:cover;background:#efd5e4;border:4px solid #fff;box-shadow:0 0 0 1px var(--stroke)}
+.home-cami-details{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:12px 0}
+.home-cami-details h3{margin:0;color:#66204c;font-size:1rem}
+.home-cami-details p{margin:6px 0 0;font-size:.9rem;line-height:1.55}
+.home-cami-actions{display:flex;flex-wrap:wrap;gap:8px}
+@media(max-width:700px){
+  .home-cami,.home-cami-details{grid-template-columns:minmax(0,1fr)}
+  .home-cami-portrait{width:min(66%,208px);justify-self:center}
+}

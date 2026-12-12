@@ -14,7 +14,7 @@
   const publish = form.querySelector('button[type="submit"]');
   const texts = [...document.querySelectorAll('[data-home-text]')];
   const images = [...document.querySelectorAll('[data-home-image]')].map(image => ({
-    element: image, slot: image.dataset.homeImage, original: image.dataset.original
+    element: image, slot: image.dataset.homeImage, original: image.dataset.original, defaultAlt: image.alt
   }));
   let current;
   let canEdit = false;
@@ -144,8 +144,8 @@
       const value = data.content?.[text.dataset.homeText];
       if (typeof value === 'string') text.textContent = value;
     }
-    for (const { element, slot, original } of images) {
-      element.alt = data.content?.[slot + 'Alt'] ?? '';
+    for (const { element, slot, original, defaultAlt } of images) {
+      element.alt = data.content?.[slot + 'Alt'] ?? defaultAlt;
       const revision = data.images[slot];
       element.onerror = revision ? () => {
         element.onerror = null;
