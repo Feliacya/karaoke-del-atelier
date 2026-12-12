@@ -10,7 +10,7 @@ export function roomSummary(room) {
   const online = [...room.members.values()].filter(member => !member.disconnectedUntil);
   if (!online.length) return null;
   const drawingMode = room.drawing ? room.drawing.mode ?? 'free' : undefined;
-  const defaultTitle = drawingMode === 'normal' ? 'Teléfono dibujado' :
+  const defaultTitle = drawingMode === 'normal' ? 'Dibujos del Atelier' :
     drawingMode === 'free' ? 'Pizarra compartida' : 'Sala de Karaoke';
   return {
     code: room.code, visibility: room.visibility ?? 'public',

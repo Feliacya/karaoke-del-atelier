@@ -178,7 +178,7 @@ const drawingBoard = (() => {
   }
 
   function renderRoom(room) {
-    $('drawing-title').textContent = room.title || (normal ? 'Teléfono dibujado' : 'Pizarra compartida');
+    $('drawing-title').textContent = room.title || (normal ? 'Dibujos del Atelier' : 'Pizarra compartida');
     $('drawing-count').textContent = room.members.filter(member => member.online).length + ' / 10';
     $('drawing-members').replaceChildren(...room.members.map(member => participantRow(member, [
       room.host === member.id && 'Anfitrión', !member.online && 'Reconectando'

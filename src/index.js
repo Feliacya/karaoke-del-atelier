@@ -81,6 +81,8 @@ export default {
 };
 
 const reconnectMs = 120000;
+const rewardTimeoutMs = 10000;
+const maxRewardAttempts = 8;
 const chatLimit = 50;
 const chatLength = 500;
 const videoId = /^[\w-]{11}$/;
@@ -275,13 +277,13 @@ export class KaraokeRoom extends DurableObject {
   async broadcast(room) {
     this.ctx.storage.kv.put('room', room);
     this.syncDirectory(room.code, roomSummary(room));
-    this.prepareRewards(room);
+    const newReward = this.prepareRewards(room);
     const deadlines = [...room.members.values()].map(member => member.disconnectedUntil).filter(Boolean);
     if (Number.isFinite(room.top?.active?.endsAt)) deadlines.push(room.top.active.endsAt);
     if (room.drawing?.telephone?.deadline) deadlines.push(room.drawing.telephone.deadline);
     if (room.contest?.deadline) deadlines.push(room.contest.deadline);
     const reward = this.ctx.storage.kv.get('reward');
-    if (reward?.next) deadlines.push(reward.next);
+    if (reward?.next) deadlines.push(newReward ? reward.next + rewardTimeoutMs + 2000 : reward.next);
     if (deadlines.length) await this.ctx.storage.setAlarm(Math.max(Date.now(), Math.min(...deadlines)));
     else await this.ctx.storage.deleteAlarm();
     // A newer input may have arrived while the alarm write was pending.
@@ -307,6 +309,11 @@ export class KaraokeRoom extends DurableObject {
         if (room.members.has(id)) send(peer, { type: 'telephone', ...(shared ?? telephoneView(room, id, this.ctx.storage.kv)) });
       }
     }
+    if (newReward) {
+      await this.settleRewards();
+      const latest = this.ctx.storage.kv.get('room');
+      if (latest) await this.broadcast(latest);
+    }
   }
 
   prepareRewards(room) {
@@ -317,6 +324,7 @@ export class KaraokeRoom extends DurableObject {
     const players = result.filter(player => player.discordId).map(player => ({ id: player.discordId, score: player.score }));
     this.ctx.storage.kv.put('reward', players.length >= 2 ?
       { game, code: room.code, players, next: Date.now(), attempts: 0 } : { skipped: true });
+    return players.length >= 2;
   }
 
   rewardState(room) {
@@ -326,23 +334,32 @@ export class KaraokeRoom extends DurableObject {
       const players = (room.contest?.scores ?? room.top?.scoring ?? room.drawing?.telephone?.scoring).players;
       return { payouts: Object.fromEntries(Object.entries(players).map(([id, player]) => [id, reward.payouts[player.discordId] ?? 0])) };
     }
-    return { status: reward.skipped ? 'skipped' : reward.failed ? 'failed' : 'pending' };
+    return { status: reward.skipped ? 'skipped' : reward.failed ? 'failed' : reward.attempts ? 'retrying' : 'pending' };
   }
 
   async settleRewards() {
     const job = this.ctx.storage.kv.get('reward');
     if (!job?.next || job.next > Date.now()) return;
+    // Keep a durable fallback if the request is interrupted before saving the receipt.
+    job.next = Date.now() + rewardTimeoutMs + 2000;
+    this.ctx.storage.kv.put('reward', job);
+    await this.ctx.storage.setAlarm(job.next);
     try {
-      const url = new URL('/juegos/recompensas', this.env.CAMI_API_ORIGIN);
-      if (url.protocol !== 'https:' || !this.env.ATELIER_WEB_TOKEN) throw new Error('Recompensas sin configurar');
+      const origin = URL.parse(this.env.CAMI_API_ORIGIN || '');
+      if (origin?.protocol !== 'https:' || !this.env.ATELIER_WEB_TOKEN) {
+        this.ctx.storage.kv.put('reward', { failed: true });
+        console.error('Recompensas sin configurar', job.code);
+        return;
+      }
+      const url = new URL('/juegos/recompensas', origin);
       const response = await fetch(url, {
         method: 'POST', headers: { Authorization: 'Bearer ' + this.env.ATELIER_WEB_TOKEN, 'Content-Type': 'application/json' },
         body: JSON.stringify({ game: job.game, code: job.code, players: job.players }),
-        redirect: 'error', signal: AbortSignal.timeout(10000)
+        redirect: 'error', signal: AbortSignal.timeout(rewardTimeoutMs)
       });
-      if (response.status === 400) {
+      if (response.status >= 400 && response.status < 500 && ![408, 429].includes(response.status)) {
         this.ctx.storage.kv.put('reward', { failed: true });
-        console.error('Resultado de juego rechazado', job.code);
+        console.error('Resultado de juego rechazado', job.code, response.status);
         return;
       }
       if (!response.ok) throw new Error('Cami respondió ' + response.status);
@@ -351,6 +368,11 @@ export class KaraokeRoom extends DurableObject {
       this.ctx.storage.kv.put('reward', { payouts });
     } catch (error) {
       job.attempts++;
+      if (job.attempts >= maxRewardAttempts) {
+        this.ctx.storage.kv.put('reward', { failed: true });
+        console.error('Se agotaron los intentos de abono', job.code, error.message);
+        return;
+      }
       job.next = Date.now() + Math.min(3600000, 5000 * 2 ** Math.min(job.attempts, 10));
       this.ctx.storage.kv.put('reward', job);
       console.error('Premios pendientes', job.code, error.message);

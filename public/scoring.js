@@ -58,9 +58,16 @@ function showGameResult(target, result, unit) {
   }
   const status = document.createElement('p');
   if (reward?.status === 'pending') status.textContent = 'Abonando los botones…';
+  if (reward?.status === 'retrying') status.textContent = 'Abono pendiente. Se reintentará automáticamente.';
   if (reward?.status === 'failed') status.textContent = 'No se pudo registrar el premio.';
   if (reward?.status === 'skipped') status.textContent = 'Se necesitan al menos dos participantes elegibles con Discord para abonar botones.';
-  mount.replaceChildren(heading, rows);
+  mount.replaceChildren(heading);
+  if (target === 'drawing-results' && result.length && !winners.length) {
+    const noVotes = document.createElement('p');
+    noVotes.textContent = 'La partida terminó sin likes y sin ganador.';
+    mount.append(noVotes);
+  }
+  mount.append(rows);
   if (other.childElementCount) mount.append(other);
   if (!result.length) {
     const empty = document.createElement('p');
