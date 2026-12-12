@@ -548,14 +548,14 @@ function positionDecoration(sticker, { x, y }) {
   sticker.style.transform = 'translate(' + -x + '%, ' + -y + '%)';
 }
 
-function profileCanvas(profile, publicPage = false, controls) {
+function profileCanvas(profile, publicPage = false, placements) {
   const canvas = make('div', '', 'profile-canvas');
   const { plushes = [] } = profile.decor ?? {};
   canvas.append(profileView(profile, publicPage));
   renderProfileCommunity(canvas, profile.community);
   if (profile.stats.length) {
     const stats = make('section', '', 'card');
-    stats.append(make('h2', publicPage || controls ? 'Estadísticas' : 'Mis estadísticas privadas'), statList(profile.stats));
+    stats.append(make('h2', publicPage || placements ? 'Estadísticas' : 'Mis estadísticas privadas'), statList(profile.stats));
     canvas.append(stats);
   }
   const layer = make('div', '', 'profile-decoration-layer');
@@ -564,29 +564,26 @@ function profileCanvas(profile, publicPage = false, controls) {
     sticker.append(decorationArt(item));
     positionDecoration(sticker, item);
     layer.append(sticker);
-    const control = controls?.[index];
-    if (!control) continue;
+    const placement = placements?.[index];
+    if (!placement) continue;
     sticker.classList.add('profile-plush-editable');
     sticker.onpointerdown = event => {
       if (event.button !== 0) return;
       const bounds = layer.getBoundingClientRect();
-      const offset = { x: event.clientX - bounds.left - bounds.width * item.x / 100,
-        y: event.clientY - bounds.top - bounds.height * item.y / 100 };
+      const offset = { x: event.clientX - bounds.left - bounds.width * placement.x / 100,
+        y: event.clientY - bounds.top - bounds.height * placement.y / 100 };
       sticker.setPointerCapture(event.pointerId);
       sticker.onpointermove = move => {
         for (const [axis, coordinate, start, size] of [
           ['x', move.clientX, bounds.left, bounds.width], ['y', move.clientY, bounds.top, bounds.height]
         ]) {
-          control[axis].value = Math.round(Math.max(0, Math.min(100, (coordinate - start - offset[axis]) / size * 100)));
+          placement[axis] = Math.round(Math.max(0, Math.min(100, (coordinate - start - offset[axis]) / size * 100)));
         }
-        control.update();
+        positionDecoration(sticker, placement);
       };
     };
     sticker.onlostpointercapture = () => { sticker.onpointermove = null; };
-    control.position = placement => {
-      Object.assign(item, placement);
-      positionDecoration(sticker, item);
-    };
+
   }
   if (plushes.length) canvas.append(layer);
   return canvas;
@@ -638,60 +635,40 @@ async function renderDecorationEditor(panel, profile) {
     }
     const available = items.filter(item => item.category === 'peluche');
     if (available.length) {
-      const select = make('select');
-      select.setAttribute('aria-label', 'Peluche del inventario');
-      const add = make('button', 'Equipar peluche', 'secondary');
-      add.type = 'button';
+      const cards = make('div', '', 'decoration-options');
+      fields.append(make('h3', 'Peluches'), cards);
       for (const item of available) {
-        const remaining = item.quantity - plushes.filter(entry => entry.id === item.id).length;
-        if (remaining > 0) select.add(new Option(item.name + ' (' + remaining + ')', item.id));
+        const equipped = plushes.filter(entry => entry.id === item.id).length;
+        const card = make('div', '', 'decoration-item');
+        const add = make('button', 'Equipar', 'secondary');
+        add.type = 'button';
+        add.disabled = equipped >= item.quantity;
+        add.setAttribute('aria-label', 'Equipar ' + item.name);
+        add.onclick = () => {
+          plushes.push({ id: item.id, x: 15 + (plushes.length % 6) * 14, y: 10 });
+          refresh();
+        };
+        const remove = make('button', 'Quitar', 'secondary');
+        remove.type = 'button';
+        remove.disabled = !equipped;
+        remove.setAttribute('aria-label', 'Quitar ' + item.name);
+        remove.onclick = () => {
+          plushes.splice(plushes.findLastIndex(entry => entry.id === item.id), 1);
+          refresh();
+        };
+        const actions = make('div', '', 'decoration-item-actions');
+        actions.append(add, remove);
+        card.append(decorationArt(item), make('strong', item.name),
+          make('small', equipped + ' de ' + item.quantity + ' equipados'), actions);
+        cards.append(card);
       }
-      add.disabled = !select.options.length;
-      select.disabled = add.disabled;
-      add.onclick = () => {
-        plushes.push({ id: select.value, x: 50, y: 10 });
-        refresh();
-      };
-      const picker = make('div', '', 'decoration-picker');
-      picker.append(select, add);
-      fields.append(make('h3', 'Peluches'), picker);
     }
-    const controls = plushes.map((placement, index) => {
-      const row = make('div', '', 'decoration-placement');
-      const item = byId.get(placement.id);
-      row.append(make('strong', item.name));
-      const control = { update() {
-        placement.x = Number(control.x.value);
-        placement.y = Number(control.y.value);
-        control.position(placement);
-      } };
-      for (const [axis, title] of [['x', 'Horizontal'], ['y', 'Vertical']]) {
-        const input = make('input');
-        input.type = 'range';
-        input.min = 0;
-        input.max = 100;
-        input.value = placement[axis];
-        input.oninput = () => control.update();
-        const label = make('label', title);
-        label.append(input);
-        row.append(label);
-        control[axis] = input;
-      }
-      const remove = make('button', 'Quitar', 'secondary');
-      remove.type = 'button';
-      remove.setAttribute('aria-label', 'Quitar ' + item.name);
-      remove.onclick = () => {
-        plushes.splice(index, 1);
-        refresh();
-      };
-      row.append(remove);
-      fields.append(row);
-      return control;
-    });
     const decor = { badges: badges.map(id => byId.get(id)),
       plushes: plushes.map(entry => ({ ...byId.get(entry.id), ...entry })) };
-    preview.replaceChildren(make('h3', 'Vista previa del perfil'),
-      profileCanvas({ ...profile, decor, stats: profile.stats.filter(stat => profile.publicStats?.includes(stat.id)) }, false, controls));
+    preview.replaceChildren(make('h3', 'Vista previa del perfil'));
+    if (plushes.length) preview.append(make('p', 'Arrastra cada peluche hasta donde quieras colocarlo.'));
+    preview.append(
+      profileCanvas({ ...profile, decor, stats: profile.stats.filter(stat => profile.publicStats?.includes(stat.id)) }, false, plushes));
     save.disabled = !items.length;
   };
   let inputFocusTarget;

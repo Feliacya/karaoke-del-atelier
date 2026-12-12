@@ -333,13 +333,16 @@
 .profile-plush-editable:active { cursor: grabbing; }
 .decoration-art { width: 100%; height: 100%; object-fit: contain; text-align: center; user-select: none; }
 .profile-equipped-icons { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; }
-.profile-equipped-icons .decoration-art, .decoration-options .decoration-art { width: 28px; height: 28px; }
-.profile-edit-actions, .decoration-picker { display: flex; gap: 10px; flex-wrap: wrap; }
+.profile-equipped-icons .decoration-art { width: 28px; height: 28px; }
+.profile-edit-actions { display: flex; gap: 10px; flex-wrap: wrap; }
 .decoration-form, .decoration-fields { display: grid; gap: 12px; min-inline-size: 0; }
 .decoration-fields { border: 1px solid #e7c9db; border-radius: 12px; padding: 12px; }
 .decoration-fields h3, .decoration-fields p, .decoration-status { margin: 0; }
-.decoration-options { display: flex; flex-wrap: wrap; gap: 8px; }
-.decoration-options label, .decoration-placement { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-.decoration-options label { padding: 4px 8px; border: 1px solid #e7c9db; border-radius: 8px; }
-.decoration-placement label { display: grid; gap: 4px; }
+.decoration-options { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 140px), 1fr)); gap: 8px; }
+.decoration-options label, .decoration-item { position: relative; display: grid; justify-items: center; align-content: start; gap: 8px; padding: 12px 6px; border: 1px solid #e7c9db; border-radius: 8px; text-align: center; overflow-wrap: anywhere; }
+.decoration-options label:has(input:checked) { background: #f8e5f0; border-color: #ac6c8c; }
+.decoration-options label input { position: absolute; inset: 8px auto auto 8px; margin: 0; }
+.decoration-options .decoration-art { width: 56px; height: 56px; display: grid; place-items: center; font-size: 2rem; }
+.decoration-item-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px; }
+.decoration-item-actions button { padding: 4px 6px; }
 .decoration-form > button { justify-self: start; }
