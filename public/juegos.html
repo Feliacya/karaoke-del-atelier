@@ -264,11 +264,11 @@
 <div class="grid">
 <section class="card rail stitch-table" aria-label="Mesa de Puntada Final">
 <div class="section-title"><h2 id="stitch-status" aria-live="polite">Esperando jugadores</h2><span id="stitch-clock" class="count" role="timer" hidden></span></div>
-<p id="stitch-event" aria-live="polite" hidden></p>
+<p id="stitch-event" class="stitch-event" role="status" hidden></p>
 <ul id="stitch-waiting-players" class="waiting-players" aria-label="Participantes en espera" hidden></ul>
 <details class="stitch-rules">
 <summary>Cómo jugar</summary>
-<p>Empiezas con seis cartas. Juega una carta del mismo color, con el mismo símbolo o con un número consecutivo al de la mesa. Si robas una carta, termina tu turno. Gana quien se quede primero sin cartas.</p>
+<p>Empiezas con seis cartas. Juega una carta del mismo color, con el mismo número o con el mismo símbolo que la carta de la mesa. Si robas una carta, termina tu turno. Gana quien se quede primero sin cartas.</p>
 <p>Reversa invierte el sentido, Salto omite un turno y Cambio de color te deja elegir el siguiente color. +2 y +4 hacen que la persona siguiente robe esa cantidad y luego pueda jugar su turno.</p>
 </details>
 <button id="stitch-start" class="primary" type="button" hidden>Iniciar partida</button>
@@ -277,7 +277,7 @@
 <ul id="stitch-seats" class="stitch-seats" aria-label="Jugadores en la mesa"></ul>
 <div class="stitch-center">
 <div class="stitch-pile">
-<button id="stitch-draw" class="stitch-card stitch-back" type="button"><span aria-hidden="true">🧸</span> Robar carta</button>
+<button id="stitch-draw" class="stitch-card stitch-back" type="button"><span class="stitch-patch stitch-patch-teddy" aria-hidden="true"></span> Robar carta</button>
 <div id="stitch-discard" aria-label="Carta en juego"></div>
 </div>
 <div class="stitch-indicators"><span id="stitch-color"></span><span id="stitch-direction"></span></div>

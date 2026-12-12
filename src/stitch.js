@@ -41,8 +41,7 @@ function drawCards(game, id, count) {
 
 function fits(game, card) {
   const previous = game.pile.at(-1);
-  return card.face === 'wild' || card.color === game.color || card.face === previous.face ||
-    (typeof card.face === 'number' && typeof previous.face === 'number' && Math.abs(card.face - previous.face) === 1);
+  return card.face === 'wild' || card.color === game.color || card.face === previous.face;
 }
 
 function changeTurn(game, id, now) {

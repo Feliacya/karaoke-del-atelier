@@ -19,13 +19,18 @@ function stitchCard(card, playable) {
   element.className = 'stitch-card';
   element.dataset.color = card.color ?? 'wild';
   element.dataset.card = card.id;
+  element.dataset.face = card.face;
   element.setAttribute('aria-label', color ? title + ' · ' + color[0] : title);
   const center = document.createElement('strong');
   center.textContent = symbol;
+  const patch = document.createElement('span');
+  patch.className = 'stitch-patch';
+  patch.setAttribute('aria-hidden', 'true');
   const corner = document.createElement('span');
-  corner.textContent = color?.[1] ?? '🧵';
+  corner.className = 'stitch-corner';
+  corner.textContent = color?.[1] ?? '✽';
   corner.setAttribute('aria-hidden', 'true');
-  element.append(center, corner);
+  element.append(corner, center, patch);
   if (playable !== undefined) {
     element.type = 'button';
     element.disabled = !playable;
@@ -96,23 +101,27 @@ function stitchCenter(element) {
   return { x: box.left + box.width / 2, y: box.top + box.height / 2, width: box.width };
 }
 
-function stitchFlight(card, from, to, delay = 0) {
+function stitchFlight(card, from, to, { delay = 0, back = false } = {}) {
   if (!from || !to) return;
+  const x = from.x - to.x;
+  const y = from.y - to.y;
   card.classList.add('stitch-flight');
   card.setAttribute('aria-hidden', 'true');
-  card.style.width = Math.min(86, to.width) + 'px';
+  card.style.width = Math.min(92, to.width) + 'px';
   card.style.left = to.x + 'px';
   card.style.top = to.y + 'px';
   document.body.append(card);
   const motion = card.animate([
-    { transform: `translate(-50%, -50%) translate(${from.x - to.x}px, ${from.y - to.y}px) scale(.68) rotate(-12deg)`, opacity: .5 },
-    { transform: 'translate(-50%, -50%) scale(1) rotate(0)', opacity: 1 }
-  ], { duration: 330, delay, easing: 'cubic-bezier(.2,.75,.2,1)', fill: 'backwards' });
+    { transform: `translate(-50%, -50%) translate(${x}px, ${y}px) scale(.78) rotate(-14deg)` },
+    { transform: `translate(-50%, -50%) translate(${x * .48}px, ${y * .48 - 26}px) scale(1.13) rotate(${back ? 18 : 7}deg)`, offset: .48 },
+    { transform: 'translate(-50%, -50%) scale(1) rotate(0)', offset: .9 },
+    { transform: 'translate(-50%, -50%) scale(.98)', opacity: 0 }
+  ], { duration: 560, delay, easing: 'cubic-bezier(.22,.6,.3,1)', fill: 'backwards' });
   motion.onfinish = () => card.remove();
   motion.oncancel = () => card.remove();
 }
 
-function animateStitchAction(view, playedFrom) {
+function animateStitchAction(view, playedFrom, previous) {
   const action = view.last;
   const discard = $('stitch-discard').firstElementChild;
   const deck = $('stitch-draw');
@@ -123,22 +132,31 @@ function animateStitchAction(view, playedFrom) {
   if (played && view.top) {
     const from = playedFrom ?? stitchCenter(target(action.player)) ?? deckCenter;
     stitchFlight(stitchCard(view.top), from, center);
-    discard.animate([{ opacity: 0 }, { opacity: 0, offset: .8 }, { opacity: 1 }], 340);
+    if (from && center) discard.animate([{ opacity: 0 }, { opacity: 0, offset: .9 }, { opacity: 1 }], 560);
   }
   const destination = played ? action.target : action.player;
   if (action.count && destination) {
-    const to = stitchCenter(target(destination)) ?? center;
+    const oldHand = new Set(previous.hand.map(card => card.id));
+    const newCards = destination === self ? view.hand.filter(card => !oldHand.has(card.id)) : [];
     for (let index = 0; index < action.count; index++) {
-      const back = deck.cloneNode(true);
-      back.removeAttribute('id');
-      back.disabled = true;
-      back.tabIndex = -1;
-      back.textContent = '🧸';
-      stitchFlight(back, deckCenter, to, (played ? 220 : 0) + index * 70);
+      const dealt = newCards[index] && $('stitch-hand').querySelector('[data-card="' + newCards[index].id + '"]');
+      const arrived = stitchCenter(dealt);
+      const to = arrived ?? stitchCenter(target(destination)) ?? center;
+      const back = document.createElement('div');
+      back.className = 'stitch-card stitch-back';
+      const emblem = document.createElement('span');
+      emblem.className = 'stitch-patch stitch-patch-teddy';
+      back.append(emblem);
+      const delay = (played ? 380 : 0) + index * 85;
+      stitchFlight(back, deckCenter, to, { delay, back: true });
+      if (dealt && arrived && deckCenter) dealt.animate([
+        { opacity: 0 }, { opacity: 0, offset: .85 }, { opacity: 1 }
+      ], { duration: 560, delay, fill: 'backwards' });
     }
+    deck.animate([{ scale: '1' }, { scale: '.93' }, { scale: '1' }], 280);
   }
   const effect = action.face === 'reverse' ? $('stitch-direction') : action.face === 'wild' ? $('stitch-color') :
-    action.face === 'skip' ? target(action.target) : null;
+    action.face === 'skip' || action.target ? target(action.target) : null;
   effect?.animate([{ opacity: .55, transform: 'scale(.85)' }, { opacity: 1, transform: 'scale(1.13)' },
     { opacity: 1, transform: 'scale(1)' }], { duration: 430, easing: 'ease-out' });
 }
@@ -180,8 +198,12 @@ function renderStitch(view) {
   event.hidden = !view.last;
   if (view.last) {
     const { player, face } = view.last;
-    event.textContent = playerName(player) + (face === 'timeout' ? ' agotó su turno y robó una carta.' :
-      face === 'draw' ? ' robó una carta.' : ' jugó ' + (stitchFaces[face]?.[0] ?? face) + '.');
+    const message = playerName(player) + (face === 'timeout'
+      ? (view.last.count === 0 ? ' agotó su turno.' : ' agotó su turno y robó una carta.')
+      : face === 'draw' ? (view.last.count === 0 ? ' pasó el turno. El mazo está vacío.' : ' robó una carta.')
+      : ' jugó ' + (stitchFaces[face]?.[0] ?? face) + '.');
+    if (event.textContent !== message) event.textContent = message;
+    if (freshAction) fadeGame(event, 320);
   }
   $('stitch-colors').hidden = stitchWildCard === undefined;
   $('stitch-hand').replaceChildren(...view.hand.map(card => stitchCard(card, card.playable)));
@@ -192,7 +214,7 @@ function renderStitch(view) {
     $('stitch-color').dataset.color = view.color;
     $('stitch-direction').textContent = view.direction > 0 ? '↻ Horario' : '↺ Antihorario';
   }
-  if (freshAction) animateStitchAction(view, playedFrom);
+  if (freshAction) animateStitchAction(view, playedFrom, previous);
   if (canAnimate && previous?.phase === 'waiting' && view.phase === 'playing') {
     $('stitch-hand').querySelectorAll('.stitch-card').forEach((card, index) => card.animate([
       { opacity: 0, transform: 'translateY(-22px) rotate(-8deg)' },

@@ -54,7 +54,7 @@ function setMode(mode) {
   $('intro-copy').textContent = roomCode ? 'Confirma para entrar a la partida.' : ({
     karaoke: $('karaoke-mode').value === 'points' ? 'Propongan canciones, canten por turnos y voten al final.' : 'Crea una sala para cantar con tus amigos.',
     tops: 'Elige cómo se presentará el top de tu sala.',
-    stitch: 'Combina cartas por color, símbolo o número consecutivo.',
+    stitch: 'Combina cartas por color, número o símbolo.',
     draw: $('drawing-mode').value === 'normal' ? 'Alternen frases y dibujos. Al final, descubran cómo cambió cada idea.' : 'Dibujen juntos en la misma pizarra.'
   })[mode];
   updatePasswordField();
