@@ -91,9 +91,62 @@ $('top-like').onclick = () => send('top-vote', { key: topVoteKey, value: true })
 $('top-dislike').onclick = () => send('top-vote', { key: topVoteKey, value: false });
 
 let contestTurn;
+let contestTicker;
+function updateContestClock() {
+  if (!contestTurn) return;
+  const { phase, candidates, deadline, remaining } = contestTurn;
+  const now = Date.now() + clockOffset;
+  if (phase === 'selecting' && candidates?.length) {
+    const card = $('contest-draw');
+    const index = Math.floor(Math.max(0, 3200 - (deadline - now)) / 160) % candidates.length;
+    const label = matchMedia('(prefers-reduced-motion: reduce)').matches ? 'Sorteando…' : candidates[index];
+    if (card.textContent !== label) {
+      card.textContent = label;
+      fadeGame(card, 140);
+    }
+  }
+  if (phase === 'preparing') {
+    const seconds = Math.ceil(Math.max(0, deadline ? deadline - now : remaining ?? 0) / 1000);
+    $('contest-clock').textContent = '0:' + String(seconds).padStart(2, '0');
+    const video = player?.getVideoData?.();
+    if (video?.video_id === state.current?.video && video?.title) $('contest-video').textContent = video.title;
+  }
+}
+
 function renderKaraokeContest(view) {
   const { phase, singer, singerId, ready, readyCount, targets, deadline } = view;
+  const previousTurn = contestTurn;
   contestTurn = view;
+  renderKaraokeControls();
+  clearInterval(contestTicker);
+  if (phase === 'selecting' || phase === 'preparing') contestTicker = setInterval(updateContestClock, 140);
+  const showingSinger = phase === 'preparing' || phase === 'singing';
+  const newSinger = singerId !== previousTurn?.singerId || !['preparing', 'singing'].includes(previousTurn?.phase);
+  $('contest-draw').hidden = phase !== 'selecting';
+  $('contest-assignment').hidden = $('current-singer').hidden = !showingSinger;
+  $('contest-preparation').hidden = phase !== 'preparing';
+  $('contest-clock-label').textContent = deadline ? 'Preparación' : 'Preparación en pausa';
+  $('contest-begin').hidden = $('contest-pause').hidden = phase !== 'preparing' || !host();
+  $('contest-pause').textContent = deadline ? 'Pausar cuenta' : 'Reanudar cuenta';
+  if (showingSinger && newSinger) {
+    const performer = state.members.find(member => member.id === singerId);
+    const avatar = $('current-singer-avatar');
+    avatar.textContent = Array.from(singer ?? '?')[0].toUpperCase();
+    if (performer?.avatar) {
+      const image = document.createElement('img');
+      image.src = performer.avatar;
+      image.alt = '';
+      avatar.replaceChildren(image);
+      image.onerror = () => { avatar.textContent = Array.from(singer ?? '?')[0].toUpperCase(); };
+    }
+    $('contest-singer-name').textContent = $('current-singer-name').textContent = singer;
+    const song = $('contest-video');
+    song.href = watchUrl(state.current.video);
+    song.textContent = 'esta canción de YouTube';
+    fadeGame($('current-singer'));
+    fadeGame($('contest-assignment'));
+  }
+  updateContestClock();
   const canSing = phase === 'singing' && singerId === self;
   $('mic').disabled = !canSing;
   if (!canSing && microphone) stopMicrophone();
@@ -102,16 +155,19 @@ function renderKaraokeContest(view) {
   $('studio').classList.toggle('contest-finished', phase === 'finished');
   $('karaoke-queue').hidden = true;
   $('contest-heading').textContent = {
-    songs: 'Propón una canción', singing: 'Turno de ' + singer, rating: 'Puntúa las actuaciones', finished: 'Partida terminada'
+    songs: 'Propuestas de canciones', selecting: '¿Quién canta primero?', preparing: 'Prepárate para cantar', singing: 'Turno de ' + singer, rating: 'Puntúa las actuaciones', finished: 'Partida terminada'
   }[phase];
   $('contest-status').textContent = ({
     songs: (ready ? 'Tu canción está confirmada. ' : '') + readyCount + ' propuestas listas.',
+    selecting: '',
+    preparing: singerId === self ? 'Te toca cantar. Cuando comience el turno, podrás activar tu micrófono.' : '',
     singing: singerId === self ? 'Es tu turno. Activa el micrófono y canta tu canción.' : 'Escucha la actuación de ' + singer + '.',
     rating: 'Elige una nota del 1 al 10 para cada actuación. La votación se cierra en dos minutos.',
     finished: ''
   })[phase];
-  $('contest-song').hidden = phase !== 'songs';
+  $('contest-song').hidden = phase !== 'songs' || ready;
   $('contest-start').hidden = phase !== 'songs' || !host();
+  $('contest-start').disabled = !view.canStart;
   $('contest-finish-song').hidden = phase !== 'singing' || (!host() && singerId !== self);
   $('contest-close').hidden = phase !== 'rating' || !host();
   $('contest-close').disabled = !view.canClose || Boolean(deadline && deadline < Date.now() + clockOffset);
@@ -143,6 +199,8 @@ $('contest-song').onsubmit = event => {
   if (video) send('contest-song', { video });
   else notice('Usa un enlace válido de YouTube.');
 };
+$('contest-pause').onclick = () => send(contestTurn?.deadline ? 'contest-pause' : 'contest-resume');
+$('contest-begin').onclick = () => send('contest-begin');
 $('contest-start').onclick = () => send('contest-start');
 $('contest-finish-song').onclick = () => command('contest-finish-song');
 $('contest-close').onclick = () => send('contest-close');

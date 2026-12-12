@@ -345,3 +345,19 @@ footer{border-color:#ffd4e640}
 .podium-reward { color: #ffdc9e; }
 .podium-others { list-style: none; padding: 0; }
 .podium-others li { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px; }
+
+.video-card .controls { flex-wrap: wrap; }
+.contest-draw, .contest-preparation, .contest-assignment {
+  text-align: center;
+  font-family: DynaPuff, Fredoka, sans-serif;
+  font-size: clamp(1.05rem, 2.7vw, 1.5rem);
+  overflow-wrap: anywhere;
+}
+.contest-draw { background: #522044; border-radius: 12px; padding: 12px; }
+.contest-assignment a { color: inherit; text-decoration: underline; }
+.contest-preparation { display: flex; justify-content: center; align-items: center; gap: 10px; }
+#contest-clock { font-variant-numeric: tabular-nums; padding: 4px 10px; border-radius: 999px; background: #fce4f3; color: #34172b; }
+#karaoke-contest .game-score-actions { justify-content: center; }
+.current-singer { display: flex; align-items: center; gap: 10px; padding: 8px 0; overflow-wrap: anywhere; }
+.current-singer :is(small, strong) { display: block; }
+.current-singer .avatar { width: 48px; height: 48px; border: 2px solid #ff9fd1; border-radius: 50%; flex: none; }

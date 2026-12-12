@@ -93,7 +93,7 @@ function send(socket, payload) {
 function publicState(room) {
   const { code, host, current, queue, playback, members } = room;
   const state = {
-    type: 'state', code, host, visibility: room.visibility ?? 'public', title: room.title, drawing: Boolean(room.drawing), drawingMode: room.drawing?.mode ?? 'free', current, queue, playback, now: Date.now(),
+    type: 'state', code, host, visibility: room.visibility ?? 'public', title: room.title, drawing: Boolean(room.drawing), drawingMode: room.drawing?.mode ?? 'free', current, queue, playback, volume: room.volume ?? 100, now: Date.now(),
     members: [...members.values()].map(({ id, name, username, avatar, mic, disconnectedUntil, generation }) => ({ id, name, username, avatar, mic, online: !disconnectedUntil, generation }))
   };
   if (room.top) {
@@ -418,7 +418,7 @@ export class KaraokeRoom extends DurableObject {
     let msg;
     try { msg = JSON.parse(raw); } catch { return; }
     if (!msg || typeof msg !== 'object') return;
-    const fail = message => send(socket, { type: 'error', message });
+    const fail = (message, code) => send(socket, { type: 'error', message, code });
     const broadcast = room => this.broadcast(room);
     let room = this.ctx.storage.kv.get('room');
     let member = room?.members.get(session.id);
@@ -535,6 +535,9 @@ export class KaraokeRoom extends DurableObject {
           room.top = { title, size: msg.size, clip: msg.clip === true, turns: null, cursor: 0, revealed: [] };
         }
       }
+      if (room.contest && (typeof msg.proposal !== 'string' || !videoId.test(msg.proposal))) {
+        return fail('Agrega tu enlace de YouTube antes de entrar.', 'karaoke-proposal-required');
+      }
       member = {
         id: crypto.randomUUID(), token: crypto.randomUUID(), name, mic: false, generation: 0,
         discordId: session.identity?.id, avatar: session.identity?.avatar, username: session.identity?.username
@@ -542,6 +545,7 @@ export class KaraokeRoom extends DurableObject {
       session.id = member.id;
       socket.serializeAttachment(session);
       room.members.set(member.id, member);
+      if (room.contest) room.contest.songs[member.id] = msg.proposal;
       if (!room.host || room.members.get(room.host)?.disconnectedUntil) room.host = member.id;
       this.welcome(socket, room, member);
       return broadcast(room);
@@ -566,6 +570,11 @@ export class KaraokeRoom extends DurableObject {
       return;
     }
     if (room.top) return handleTop(room, member, msg, fail, broadcast, this.ctx.storage.kv);
+    if (msg.type === 'karaoke-volume') {
+      if (room.host !== member.id || !Number.isInteger(msg.value) || msg.value < 0 || msg.value > 100) return;
+      room.volume = msg.value;
+      return broadcast(room);
+    }
     if (room.contest && msg.type !== 'mic' && msg.type !== 'signal') {
       if (karaokeInput(room, member, msg, now, fail)) return broadcast(room);
       return;
@@ -615,7 +624,7 @@ export class KaraokeRoom extends DurableObject {
 
   welcome(socket, room, member) {
     send(socket, {
-      type: 'welcome', id: member.id, code: room.code, token: member.token,
+      type: 'welcome', karaokeMode: room.contest ? 'points' : undefined, id: member.id, code: room.code, token: member.token,
       picks: member.picks, chat: room.chat ?? [], iceServers: room.top || room.drawing ? [] : this.iceServers(),
       drawing: room.drawing?.mode === 'normal' ? { mode: 'normal' } : room.drawing && {
         ...room.drawing, strokes: visibleStrokes(room.drawing.strokes),

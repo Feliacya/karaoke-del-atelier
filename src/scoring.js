@@ -30,19 +30,33 @@ export function createKaraokeContest() {
   return { phase: 'songs', songs: {}, performances: [], scores: null };
 }
 
+const preparationMs = 15000;
+const selectionMs = 3200;
+
+function startSinging(room, now) {
+  room.contest.phase = 'singing';
+  room.contest.deadline = null;
+  room.contest.remaining = null;
+  room.playback = { position: 0, at: now, playing: true };
+}
+
 function nextSong(room, now) {
   const game = room.contest;
   for (const member of room.members.values()) member.mic = false;
+  game.remaining = null;
   const performance = game.performances.find(entry => entry.done === undefined && room.members.has(entry.id));
   if (!performance) {
     room.current = room.playback = null;
     game.phase = 'rating';
+    game.singer = null;
     game.deadline = now + 120000;
     return;
   }
   room.current = { key: crypto.randomUUID(), video: performance.video, addedBy: game.scores.players[performance.id].name };
-  room.playback = { position: 0, at: now, playing: true };
+  room.playback = { position: 0, at: now, playing: false };
   game.singer = performance.id;
+  game.phase = 'preparing';
+  game.deadline = now + preparationMs;
 }
 
 function finishKaraoke(room) {
@@ -55,9 +69,16 @@ function finishKaraoke(room) {
 
 export function expireKaraoke(room, now) {
   const game = room.contest;
-  if (game?.phase === 'singing' && !room.members.has(game.singer)) {
+  if (!game) return;
+  if (['preparing', 'singing'].includes(game.phase) && !room.members.has(game.singer)) {
     nextSong(room, now);
-  } else if (game?.deadline && now >= game.deadline) finishKaraoke(room);
+  } else if (game.deadline && now >= game.deadline) {
+    if (game.phase === 'selecting') nextSong(room, now);
+    else if (game.phase === 'preparing') startSinging(room, now);
+    else if (game.phase === 'rating') finishKaraoke(room);
+    else return;
+  } else return;
+  return true;
 }
 
 function allRatingsReceived(room) {
@@ -71,7 +92,7 @@ export function karaokeInput(room, member, msg, now, fail) {
   const game = room.contest;
   const host = member.id === room.host;
   if (game.phase === 'songs') {
-    if (msg.type === 'contest-song') {
+    if (msg.type === 'contest-song' && !game.songs[member.id]) {
       if (typeof msg.video !== 'string' || !/^[\w-]{11}$/.test(msg.video)) return fail('Enlace de YouTube inválido.');
       game.songs[member.id] = msg.video;
       return true;
@@ -90,8 +111,20 @@ export function karaokeInput(room, member, msg, now, fail) {
     game.performances = players.map((player, index) => ({
       id: player.id, video: game.songs[players[(index + 1) % players.length].id]
     }));
-    game.phase = 'singing';
-    nextSong(room, now);
+    game.phase = 'selecting';
+    game.deadline = now + selectionMs;
+    return true;
+  }
+  if (expireKaraoke(room, now)) return true;
+  if (game.phase === 'preparing' && host) {
+    if (msg.type === 'contest-begin') startSinging(room, now);
+    else if (msg.type === 'contest-pause' && game.deadline) {
+      game.remaining = game.deadline - now;
+      game.deadline = null;
+    } else if (msg.type === 'contest-resume' && game.remaining !== null) {
+      game.deadline = now + game.remaining;
+      game.remaining = null;
+    } else return;
     return true;
   }
   if (game.phase === 'singing') {
@@ -108,7 +141,6 @@ export function karaokeInput(room, member, msg, now, fail) {
     return true;
   }
   if (game.phase !== 'rating') return;
-  if (expireKaraoke(room, now) || game.phase === 'finished') return true;
   const eligible = game.performances.filter(entry => entry.done).map(entry => entry.id);
   if (msg.type === 'contest-rate' && eligible.includes(msg.target) && eligible.includes(member.id) &&
       Number.isInteger(msg.value) && msg.value >= 1 && msg.value <= 10) {
@@ -123,9 +155,12 @@ export function karaokeInput(room, member, msg, now, fail) {
 
 export function karaokeView(room, id) {
   const game = room.contest;
+  const online = [...room.members.values()].filter(player => !player.disconnectedUntil);
   return {
     phase: game.phase, singer: game.scores?.players[game.singer]?.name, singerId: game.singer,
-    deadline: game.deadline,
+    deadline: game.deadline, remaining: game.remaining,
+    candidates: game.phase === 'selecting' ? Object.values(game.scores.players).map(player => player.name).sort() : undefined,
+    canStart: game.phase === 'songs' && online.length >= 2 && online.every(player => game.songs[player.id]),
     canClose: game.phase === 'rating' && allRatingsReceived(room),
     ready: Boolean(game.songs[id]), readyCount: Object.keys(game.songs).filter(key => room.members.has(key)).length,
     targets: game.phase === 'rating' ? game.performances.filter(entry => entry.done && entry.id !== id && game.performances.some(player => player.id === id && player.done))

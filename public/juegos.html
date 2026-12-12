@@ -96,6 +96,10 @@
 </div>
 </details>
 <div id="join-settings"></div>
+<div id="karaoke-proposal-field" hidden>
+<label for="karaoke-proposal">Enlace de YouTube para el Karaoke</label>
+<input id="karaoke-proposal" inputmode="url" placeholder="https://youtu.be/…">
+</div>
 <label for="name" id="name-label">Tu apodo</label>
 <p id="game-account" hidden></p>
 <div class="form-row entry-row"><input id="name" name="name" maxlength="30" placeholder="Ej. Valeria" required autocomplete="nickname"><button id="enter" class="primary">Crear sala <span aria-hidden="true">→</span></button></div>
@@ -121,9 +125,14 @@
 <input id="contest-link" type="url" required aria-label="Enlace de YouTube de tu propuesta" placeholder="https://youtu.be/…">
 <button class="primary">Enviar canción</button>
 </form>
+<p id="contest-draw" class="contest-draw" aria-hidden="true" hidden></p>
+<p id="contest-assignment" class="contest-assignment" hidden><strong id="contest-singer-name"></strong> debe cantar <a id="contest-video" target="_blank" rel="noopener noreferrer">esta canción de YouTube</a>.</p>
+<div id="contest-preparation" class="contest-preparation" hidden><span id="contest-clock-label">Preparación</span><span id="contest-clock" role="timer">0:15</span></div>
 <div id="contest-ratings" class="contest-ratings"></div>
 <div class="game-score-actions">
-<button id="contest-start" class="primary" type="button" hidden>Iniciar turnos</button>
+<button id="contest-pause" class="secondary" type="button" hidden>Pausar cuenta</button>
+<button id="contest-begin" class="primary" type="button" hidden>Empezar ahora</button>
+<button id="contest-start" class="primary" type="button" hidden>Sortear primer turno</button>
 <button id="contest-finish-song" class="secondary" type="button" hidden>Entregar actuación</button>
 <button id="contest-close" class="primary" type="button" hidden>Cerrar votación</button>
 </div>
@@ -140,6 +149,7 @@
 <div class="controls">
 <div class="transport"><button id="play" class="secondary" disabled>Reproducir</button><button id="skip" class="secondary" disabled>Saltar ↠</button></div>
 <div class="timeline"><input type="range" id="seek" min="0" max="0" value="0" aria-label="Posición del video" disabled><span id="time">0:00</span></div>
+<label class="audio-level" for="karaoke-volume"><span>Volumen del video en la sala</span><input id="karaoke-volume" type="range" min="0" max="100" value="100" disabled><output id="karaoke-volume-value" for="karaoke-volume">100 %</output></label>
 </div>
 </section>
 <section class="card audio-card"><div><h2>Micrófono</h2><p id="audio-status">Usa auriculares para reducir el eco.</p></div><div class="audio-buttons"><button id="listen" class="secondary" hidden>Activar sonido</button><button id="mic" class="primary" aria-pressed="false">Activar micrófono</button></div><label class="audio-level" for="mic-volume"><span>Volumen del micrófono</span><input id="mic-volume" type="range" min="0" max="200" step="5" value="100"><output id="mic-volume-value" for="mic-volume">100 %</output></label></section>
@@ -150,7 +160,7 @@
 <ol id="queue"></ol><p id="queue-empty">Aquí aparecerán las próximas canciones.</p>
 </section>
 <div id="studio-chat"></div>
-<section class="card rail people"><div class="section-title"><h2>En la sala</h2><span id="member-count" class="count">0 / 10</span></div><ul id="members"></ul></section>
+<section class="card rail people"><div class="section-title"><h2>En la sala</h2><span id="member-count" class="count">0 / 10</span></div><div id="current-singer" class="current-singer" hidden><span id="current-singer-avatar" class="avatar" aria-hidden="true"></span><div><small>Turno de cantar</small><strong id="current-singer-name"></strong></div></div><ul id="members"></ul></section>
 </aside>
 </div>
 </section>

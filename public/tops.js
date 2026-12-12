@@ -57,6 +57,11 @@ function setMode(mode) {
     draw: $('drawing-mode').value === 'normal' ? 'Alternen frases y dibujos. Al final, descubran cómo cambió cada idea.' : 'Dibujen juntos en la misma pizarra.'
   })[mode];
   updatePasswordField();
+  const proposal = mode === 'karaoke' && (roomCode
+    ? (joiningRoom?.karaokeMode ?? new URLSearchParams(location.search).get('karaoke')) === 'points'
+    : $('karaoke-mode').value === 'points');
+  $('karaoke-proposal-field').hidden = !proposal;
+  $('karaoke-proposal').required = proposal;
 }
 
 for (const key of Object.keys(gameNames)) $('mode-' + key).onclick = () => setMode(key);

@@ -69,10 +69,11 @@ function rememberSession(message) {
   const url = new URL('/juegos', location.origin);
   url.searchParams.set('sala', roomCode);
   if (message.mode !== 'karaoke') url.searchParams.set('modo', message.mode);
+  if (message.karaokeMode) url.searchParams.set('karaoke', message.karaokeMode);
   history.replaceState(null, '', url);
   try {
     localStorage.setItem(sessionKey('room:' + roomCode), JSON.stringify({
-      id: message.id, token: message.token, mode: message.mode
+      id: message.id, token: message.token, mode: message.mode, karaokeMode: message.karaokeMode
     }));
     localStorage.setItem(sessionKey('lastRoom'), roomCode);
   } catch {}
@@ -94,7 +95,8 @@ function connect(resume) {
     if (resume) send('resume', { id: resume.id, token: resume.token });
     else send(roomCode ? 'join' : 'create', {
       name: preferredName, code: roomCode, ...topSettings(), visibility: $('room-visibility').value, roomTitle: $('room-name').value,
-      password: $('password-field').hidden ? '' : $('room-password').value
+      password: $('password-field').hidden ? '' : $('room-password').value,
+      proposal: $('karaoke-proposal-field').hidden ? undefined : parseVideo($('karaoke-proposal').value)
     });
   };
   socket.onmessage = event => {
@@ -113,6 +115,11 @@ function connect(resume) {
     if (msg.type === 'error') {
       notice(msg.message);
       if (!self) {
+        if (msg.code === 'karaoke-proposal-required') {
+          if (roomCode) joiningRoom = { ...joiningRoom, karaokeMode: 'points' };
+          setMode('karaoke');
+          $('karaoke-proposal').focus();
+        }
         if (roomCode && /contraseña/.test(msg.message)) {
           joiningRoom = { ...joiningRoom, locked: true };
           updatePasswordField();
@@ -176,6 +183,7 @@ function connect(resume) {
   socket.onclose = event => {
     if (socket !== connection) return;
     clearInterval(clockTimer);
+    clearInterval(contestTicker);
     roomChat.disconnect();
     drawingBoard.disconnect();
     $('enter').disabled = false;
@@ -215,6 +223,11 @@ $('entry').addEventListener('submit', event => {
   event.preventDefault();
   preferredName = $('name').value.trim();
   if (!preferredName && !gameAccount) return notice('Escribe tu nombre.');
+  if (!$('karaoke-proposal-field').hidden && !parseVideo($('karaoke-proposal').value)) {
+    notice('Pega un enlace válido de YouTube para tu propuesta.');
+    $('karaoke-proposal').focus();
+    return;
+  }
   connect(null);
 });
 
@@ -265,6 +278,7 @@ function resumeOnEntry() {
     const url = new URL('/juegos', location.origin);
     url.searchParams.set('sala', last);
     if (session.mode && session.mode !== 'karaoke') url.searchParams.set('modo', session.mode);
+    if (session.karaokeMode) url.searchParams.set('karaoke', session.karaokeMode);
     $('return-room').href = url.href;
     $('return-room').hidden = false;
   } catch {}
@@ -386,6 +400,23 @@ $('queue-form').onsubmit = event => {
   $('link').value = '';
 };
 
+const karaokeVolume = $('karaoke-volume');
+let appliedKaraokeVolume;
+function applyKaraokeVolume(value) {
+  $('karaoke-volume-value').value = value + ' %';
+  if (ready && appliedKaraokeVolume !== value) {
+    player.setVolume?.(value);
+    appliedKaraokeVolume = value;
+  }
+}
+karaokeVolume.oninput = () => applyKaraokeVolume(Number(karaokeVolume.value));
+karaokeVolume.onchange = () => send('karaoke-volume', { value: Number(karaokeVolume.value) });
+
+function renderKaraokeControls() {
+  const canControl = Boolean(host() && state.current && (!contestTurn || contestTurn.phase === 'singing'));
+  $('play').disabled = $('skip').disabled = $('seek').disabled = !canControl;
+}
+
 let visibleSong;
 function render() {
   const { current, queue, members } = state;
@@ -398,10 +429,11 @@ function render() {
     visibleSong = current?.key;
     fadeGame($('player').closest('.stage'));
   }
-  $('play').disabled = !host() || !current;
+  if (document.activeElement !== karaokeVolume || !host()) karaokeVolume.value = state.volume ?? 100;
+  karaokeVolume.disabled = !host();
+  applyKaraokeVolume(Number(karaokeVolume.value));
+  renderKaraokeControls();
   $('play').textContent = state.playback?.playing ? 'Pausar' : 'Reproducir';
-  $('skip').disabled = !host() || !current;
-  $('seek').disabled = !host() || !current;
   $('queue').replaceChildren(...queue.map((item, index) => {
     const row = document.createElement('li');
     row.className = 'track';
@@ -464,6 +496,7 @@ function loadYouTube() {
       events: {
         onReady: () => {
           ready = true;
+          if (!state) return;
           render();
           syncVideo();
         },
@@ -566,7 +599,7 @@ function updateTimeline() {
   $('time').textContent = Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0');
 }
 setInterval(() => {
-  if (!state || state.top) return;
+  if (!state || state.top || state.drawing) return;
   syncVideo();
   updateTimeline();
 }, 500);
