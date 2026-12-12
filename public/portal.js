@@ -993,14 +993,147 @@ function bankArt(name, className) {
   return image;
 }
 
+function updateHeaderBalance(value) {
+  const header = document.querySelector('.balance-value');
+  if (header && Number.isSafeInteger(value)) {
+    header.textContent = buttonPrice(value);
+    header.closest('.site-balance').title = header.textContent;
+  }
+}
+
+function giftDialog(item, balance, onSent) {
+  const dialog = make('dialog', '', 'shop-checkout gift-dialog');
+  const title = make('h2', item ? 'Regalar ' + item.name : 'Regalar botones');
+  title.id = 'gift-dialog-title';
+  dialog.setAttribute('aria-labelledby', title.id);
+  const form = make('form');
+  const fields = make('fieldset');
+  const query = make('input');
+  query.type = 'search';
+  query.maxLength = 100;
+  query.minLength = 2;
+  query.placeholder = 'Nombre o ID de Discord';
+  const search = make('button', 'Buscar', 'secondary');
+  search.type = 'button';
+  const recipient = make('select');
+  const searchStatus = make('p');
+  searchStatus.setAttribute('role', 'status');
+  const amount = make('input');
+  amount.type = 'number';
+  amount.min = 1;
+  amount.max = Math.min(balance ?? 0, 1_000_000_000);
+  amount.step = 1;
+  amount.required = !item;
+  const status = make('p');
+  status.setAttribute('role', 'status');
+  const send = make('button', 'Confirmar regalo', 'primary');
+  const close = make('button', 'Cancelar', 'secondary');
+  close.type = 'button';
+  close.onclick = () => dialog.close();
+  const actions = make('div', '', 'panel-controls');
+  actions.append(send, close);
+  fields.append(field('Buscar miembro del servidor', query), search, searchStatus, field('Destinatario', recipient));
+  if (!item) fields.append(field('Cantidad de botones', amount));
+  form.append(fields, actions, status);
+  dialog.append(title, form);
+  document.body.append(dialog);
+  dialog.onclose = () => dialog.remove();
+  dialog.oncancel = event => { if (close.disabled) event.preventDefault(); };
+
+  function resetRecipients() {
+    recipient.replaceChildren(new Option('Selecciona un miembro', ''));
+    recipient.disabled = send.disabled = true;
+  }
+  resetRecipients();
+  recipient.onchange = () => { send.disabled = !recipient.value; };
+  query.oninput = () => {
+    resetRecipients();
+    searchStatus.textContent = '';
+  };
+  query.addEventListener('keydown', event => {
+    if (event.key === 'Enter') {
+      event.preventDefault();
+      search.click();
+    }
+  });
+  search.onclick = async () => {
+    const term = query.value.trim();
+    resetRecipients();
+    if (term.length < 2) {
+      searchStatus.textContent = 'Escribe al menos dos caracteres.';
+      return;
+    }
+    search.disabled = true;
+    searchStatus.textContent = 'Buscando…';
+    try {
+      const { members } = await api('/api/cami/miembros?q=' + encodeURIComponent(term));
+      if (term !== query.value.trim()) return;
+      for (const member of members) recipient.add(new Option(member.name + ' (@' + member.username + ')', member.id));
+      recipient.disabled = !members.length;
+      searchStatus.textContent = members.length ? 'Elige un destinatario.' : 'No encontramos miembros con ese nombre o ID.';
+    } catch (error) {
+      searchStatus.textContent = error.message;
+    } finally {
+      search.disabled = false;
+    }
+  };
+
+  const key = crypto.randomUUID().replaceAll('-', '');
+  const endpoint = item ? '/api/cami/tienda/regalos' : '/api/cami/saldo/regalos';
+  let pending;
+  form.onsubmit = async event => {
+    event.preventDefault();
+    if (send.disabled || !recipient.value) return;
+    pending ??= { key, recipient: recipient.value, ...(item ? { item: item.id } : { amount: Number(amount.value) }) };
+    const destination = recipient.selectedOptions[0].textContent;
+    const contents = item ? item.name : buttonPrice(pending.amount);
+    fields.disabled = send.disabled = close.disabled = true;
+    status.textContent = 'Enviando…';
+    try {
+      const result = await api(endpoint, { method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(pending) });
+      onSent(result);
+      send.hidden = true;
+      close.textContent = 'Cerrar';
+      status.textContent = 'Enviaste ' + contents + ' a ' + destination + '.';
+    } catch (error) {
+      status.textContent = error.message;
+      send.disabled = false;
+      if (error.temporary) {
+        send.textContent = 'Reintentar el mismo regalo';
+      } else {
+        pending = undefined;
+        fields.disabled = false;
+        send.textContent = 'Confirmar regalo';
+      }
+    } finally {
+      close.disabled = false;
+      if (send.hidden) close.focus();
+    }
+  };
+  dialog.showModal();
+}
+
 async function bankPage(body, user) {
-  const { balance, daily, movements } = await api('/api/cami/saldo/historial');
+  let { balance, daily, movements } = await api('/api/cami/saldo/historial');
   const hero = make('section', '', 'card bank-hero');
   const card = make('div', '', 'bank-card');
   card.append(bankArt('botones', 'bank-card-art'), make('strong', 'Atelier de Peluches'), make('span', user.name));
   const balancePanel = make('div', '', 'bank-balance');
-  balancePanel.append(make('h2', 'Botones disponibles'), make('strong', money.format(balance), 'bank-amount'),
-    link('/tienda', 'Ir a la tienda', 'secondary'));
+  const amount = make('strong', money.format(balance), 'bank-amount');
+  const give = make('button', 'Regalar botones', 'primary');
+  give.disabled = balance < 1;
+  give.onclick = () => giftDialog(null, balance, result => {
+    ({ balance, daily, movements } = result);
+    amount.textContent = money.format(balance);
+    give.disabled = balance < 1;
+    updateHeaderBalance(balance);
+    drawHistory();
+    drawMovements();
+  });
+  const balanceActions = make('div', '', 'panel-controls');
+  balanceActions.append(give, link('/tienda', 'Ir a la tienda', 'secondary'));
+  balancePanel.append(make('h2', 'Botones disponibles'), amount, balanceActions);
   const totals = make('dl', '', 'bank-totals');
   const income = make('dd', '', 'bank-income');
   const expenses = make('dd', '', 'bank-expense');
@@ -1052,22 +1185,28 @@ async function bankPage(body, user) {
   const signed = new Intl.NumberFormat('es', { signDisplay: 'exceptZero' });
   const dateTime = new Intl.DateTimeFormat('es', { dateStyle: 'medium', timeStyle: 'short' });
   const movementIcons = { work: 'work', 'care reward': 'cuidados' };
-  for (const movement of movements) {
-    const game = bankGames[movement.game];
-    const row = make('li');
-    const art = bankArt(game?.[1] ?? movementIcons[movement.reason] ?? 'botones', 'bank-movement-art');
-    const title = make('div');
-    title.append(make('strong', game ? game[0] : movement.label));
-    if (game) title.append(make('span', movement.label));
-    const values = make('div', '', 'bank-movement-values');
-    const when = new Date(movement.at * 1000);
-    const time = make('time', dateTime.format(when));
-    time.dateTime = when.toISOString();
-    values.append(make('strong', signed.format(movement.amount), movement.amount < 0 ? 'bank-expense' : 'bank-income'), time);
-    row.append(art, title, values);
-    list.append(row);
+  const empty = make('p', 'Todavía no hay movimientos.');
+  function drawMovements() {
+    list.replaceChildren();
+    for (const movement of movements) {
+      const game = bankGames[movement.game];
+      const row = make('li');
+      const art = bankArt(game?.[1] ?? movementIcons[movement.reason] ?? 'botones', 'bank-movement-art');
+      const title = make('div');
+      title.append(make('strong', game ? game[0] : movement.label));
+      if (game) title.append(make('span', movement.label));
+      const values = make('div', '', 'bank-movement-values');
+      const when = new Date(movement.at * 1000);
+      const time = make('time', dateTime.format(when));
+      time.dateTime = when.toISOString();
+      values.append(make('strong', signed.format(movement.amount), movement.amount < 0 ? 'bank-expense' : 'bank-income'), time);
+      row.append(art, title, values);
+      list.append(row);
+    }
+    empty.hidden = Boolean(movements.length);
   }
-  activity.append(movements.length ? list : make('p', 'Todavía no hay movimientos.'));
+  activity.append(list, empty);
+  drawMovements();
   body.append(hero, history, activity);
 }
 
@@ -1193,11 +1332,7 @@ async function shop(body) {
     if (!Number.isSafeInteger(value)) return;
     availableBalance = value;
     wallet.textContent = 'Tu saldo · ' + buttonPrice(value);
-    const header = document.querySelector('.balance-value');
-    if (header) {
-      header.textContent = buttonPrice(value);
-      header.closest('.site-balance').title = header.textContent;
-    }
+    updateHeaderBalance(value);
   }
   updateBalance(balance);
   const list = make('div', '', 'shop-list');
@@ -1238,6 +1373,15 @@ async function shop(body) {
       const details = make('div', '', 'shop-details');
       details.append(make('h3', item.name), make('p', 'Cantidad: ' + money.format(item.quantity)));
       if (canDecorate(item)) details.append(link('/ajustes#decorar-perfil', 'Decorar perfil', 'secondary'));
+      if (['peluche', 'accesorio'].includes(item.kind)) {
+        const gift = make('button', 'Regalar', 'secondary');
+        gift.setAttribute('aria-label', 'Regalar ' + item.name);
+        gift.onclick = () => giftDialog(item, null, result => {
+          owned = result.inventory;
+          showInventory();
+        });
+        details.append(gift);
+      }
       entry.append(shopItemArt(item), details);
       list.append(entry);
     }

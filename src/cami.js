@@ -1,7 +1,7 @@
 import { atelierOrigin, discordIdentity } from './discord.js';
 
 const publicPath = /^\/perfiles\/[0-9]{17,20}(?:\/imagen)?$/;
-const readPath = /^\/(cuenta(?:\/decoracion)?|saldo(?:\/historial)?|rankings|tienda|boosters|niveles(?:\/exportar)?|roles(?:\/editar)?)$/;
+const readPath = /^\/(cuenta(?:\/decoracion)?|saldo(?:\/historial)?|rankings|miembros|tienda|boosters|niveles(?:\/exportar)?|roles(?:\/editar)?)$/;
 const writePath = /^\/(cuenta(?:\/decoracion)?|niveles|roles\/editar|boosters\/(?:color|titulo))$/;
 
 function failure(error, status, { retryAfter, retryable } = {}) {
@@ -14,7 +14,7 @@ export async function camiRoute(request, env, url) {
   const path = url.pathname.slice('/api/cami'.length);
   const publicRead = request.method === 'GET' && publicPath.test(path);
   const edit = (request.method === 'PUT' && writePath.test(path)) ||
-    (request.method === 'POST' && ['/tienda/compras', '/niveles/importar'].includes(path));
+    (request.method === 'POST' && ['/tienda/compras', '/tienda/regalos', '/saldo/regalos', '/niveles/importar'].includes(path));
   if (!publicRead && !edit && !(request.method === 'GET' && readPath.test(path))) {
     return failure('Ruta no disponible.', 404);
   }

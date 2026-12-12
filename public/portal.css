@@ -359,3 +359,8 @@
 .shop-view-controls { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
 .shop-view-controls [aria-pressed="true"] { background: #f8e5f0; border-color: #ac6c8c; }
 .shop-checkout button[hidden] { display: none; }
+
+.gift-dialog fieldset { display: grid; gap: 8px; border: 0; padding: 0; min-inline-size: 0; }
+.gift-dialog fieldset button { justify-self: start; }
+.gift-dialog fieldset p { margin: 0; }
+.bank-balance .panel-controls { flex-wrap: wrap; }
