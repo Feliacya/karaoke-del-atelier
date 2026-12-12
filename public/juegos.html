@@ -217,6 +217,7 @@
 <button id="telephone-submit" class="primary" type="button" hidden>Entregar dibujo</button>
 <div id="drawing-results" class="game-scoring"></div>
 <div id="telephone-story" class="telephone-story" aria-label="Revelación de la cadena" hidden></div>
+<button id="telephone-previous" class="secondary" type="button" aria-expanded="false" aria-controls="telephone-story" hidden>Ver dibujos anteriores</button>
 <button id="telephone-next" class="primary" type="button" hidden>Siguiente revelación</button>
 </section>
 <div class="drawing-tools" id="drawing-tools">
@@ -238,7 +239,8 @@
 </div>
 </section>
 <aside><section class="card rail"><div class="section-title"><h2>Participantes</h2><span id="drawing-count" class="count"></span></div><ul id="drawing-members"></ul></section>
-<div id="draw-chat"></div></aside>
+<div id="draw-chat"></div>
+<section class="card rail drawing-likes" id="drawing-likes" hidden><h2>Me gusta del dibujo</h2><ul id="drawing-likes-log" role="log" aria-label="Actividad de likes"></ul></section></aside>
 </div>
 </section>
 <template id="chat-template">

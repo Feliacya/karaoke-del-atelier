@@ -1,5 +1,5 @@
 export function scoring(members) {
-  return { players: Object.fromEntries(members.map(({ id, discordId, name }) => [id, { discordId, name }])), votes: {} };
+  return { players: Object.fromEntries(members.map(({ id, discordId, name, avatar }) => [id, { discordId, name, avatar }])), votes: {} };
 }
 
 export function vote(score, voter, entry, author, value) {
@@ -17,7 +17,7 @@ export function finishScore(score, entrants, votesFor) {
 
 export function publicResult(score) {
   if (!score?.result) return;
-  return score.result.map(({ id, name, score: points }) => ({ id, name, score: points }));
+  return score.result.map(({ id, name, avatar, score: points }) => ({ id, name, avatar, score: points }));
 }
 
 export function countLikes(score, entries, author) {

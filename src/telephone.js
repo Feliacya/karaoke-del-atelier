@@ -32,21 +32,22 @@ export function telephoneView(room, id, kv) {
   if (!game.deadline) {
     const count = game.players.length * game.rounds;
     const finished = game.reveal >= count;
-    const displayed = Math.min(game.reveal, count - 1);
+    if (finished) return { phase: 'finished', activity: game.activity ?? [], result: publicResult(game.scoring) };
+    const displayed = game.reveal;
     const book = Math.floor(displayed / game.rounds);
     const index = displayed % game.rounds;
     const entries = Array.from({ length: index + 1 }, (_, step) => {
       const entry = game.books[book][step];
       return {
         author: game.players[(book + step) % game.players.length].name,
-        canVote: !finished && phase(step) === 'draw' && Boolean(entry?.key) &&
+        canVote: phase(step) === 'draw' && Boolean(entry?.key) &&
           Boolean(game.scoring?.players[id]) && game.players[(book + step) % game.players.length].id !== id,
         liked: game.scoring?.votes[book + ':' + step]?.[id] === true,
         kind: phase(step), text: entry?.text, strokes: entry?.key ? visibleStrokes(kv.get(entry.key)) : undefined
       };
     });
     return {
-      phase: finished ? 'finished' : 'reveal', index: game.reveal, book: book + 1, books: game.players.length,
+      activity: game.activity ?? [], phase: 'reveal', index: game.reveal, book: book + 1, books: game.players.length,
       step: index + 1, steps: game.rounds, owner: game.players[book].name, entries, result: publicResult(game.scoring)
     };
   }
@@ -89,7 +90,14 @@ export function telephoneInput(room, member, msg, kv, now, fail, reply) {
         msg.step >= 0 && msg.step <= game.reveal % game.rounds && phase(msg.step) === 'draw' &&
         game.books[book]?.[msg.step]?.key && typeof msg.value === 'boolean') {
       const author = game.players[(book + msg.step) % game.players.length].id;
-      return vote(game.scoring, member.id, book + ':' + msg.step, author, msg.value);
+      const key = book + ':' + msg.step;
+      const previous = game.scoring?.votes[key]?.[member.id];
+      if (Boolean(previous) === msg.value || !vote(game.scoring, member.id, key, author, msg.value)) return;
+      const activity = game.activity ?? [];
+      game.activity = msg.value ? [...activity, { id: crypto.randomUUID(), key, sender: member.id,
+        name: member.name, avatar: member.avatar }].slice(-24) :
+        activity.filter(entry => entry.key !== key || entry.sender !== member.id);
+      return true;
     }
     if (msg.type !== 'telephone-next' || room.host !== member.id || msg.index !== game.reveal ||
         game.reveal >= game.players.length * game.rounds) return;

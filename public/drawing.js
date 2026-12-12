@@ -16,6 +16,7 @@ const drawingBoard = (() => {
   const clock = $('telephone-clock');
   const answer = $('telephone-answer');
   const story = $('telephone-story');
+  const previous = $('telephone-previous');
   const pending = new Map();
   let previewFrame;
   let shownPhase;
@@ -43,19 +44,50 @@ const drawingBoard = (() => {
     const replacement = new Uint32Array(rgba.buffer)[0];
     if (original === replacement) return;
     const queue = new Uint32Array(pixels.length);
+    const visited = new Uint8Array(pixels.length);
+    const components = offset => {
+      const alpha = image.data[offset + 3] / 255;
+      return [0, 1, 2].map(channel => 255 - (255 - image.data[offset + channel]) * alpha);
+    };
+    const reference = components(start * 4);
     let tail = 0;
     const add = index => {
-      if (pixels[index] !== original) return;
+      if (visited[index]) return;
+      visited[index] = 1;
+      const offset = index * 4;
+      const alpha = image.data[offset + 3] / 255;
+      for (let channel = 0; channel < 3; channel++) {
+        const value = 255 - (255 - image.data[offset + channel]) * alpha;
+        if (Math.abs(value - reference[channel]) > 24) return;
+      }
       pixels[index] = replacement;
       queue[tail++] = index;
     };
     add(start);
+    const feather = index => {
+      // Preserve the original outline while replacing the white showing through antialiased edges.
+      const offset = index * 4;
+      const alpha = image.data[offset + 3] / 255;
+      if (visited[index] !== 1 || alpha <= 0 || alpha >= 1 || reference.some(channel => channel < 244)) return;
+      visited[index] = 2;
+      for (let channel = 0; channel < 3; channel++) {
+        image.data[offset + channel] = image.data[offset + channel] * alpha + rgba[channel] * (1 - alpha);
+      }
+      image.data[offset + 3] = 255;
+    };
     for (let head = 0; head < tail; head++) {
       const index = queue[head];
       if (index % width) add(index - 1);
       if (index % width !== width - 1) add(index + 1);
       if (index >= width) add(index - width);
       if (index < pixels.length - width) add(index + width);
+    }
+    for (let head = 0; head < tail; head++) {
+      const index = queue[head];
+      if (index % width) feather(index - 1);
+      if (index % width !== width - 1) feather(index + 1);
+      if (index >= width) feather(index - width);
+      if (index < pixels.length - width) feather(index + width);
     }
     ctx.putImageData(image, 0, 0);
   }
@@ -189,12 +221,15 @@ const drawingBoard = (() => {
         download.className = 'secondary story-download';
         download.textContent = 'Descargar dibujo';
         download.onclick = () => downloadDrawing(canvas);
-        item.append(download);
+        const actions = document.createElement('div');
+        actions.className = 'telephone-story-actions';
+        actions.append(download);
         const like = document.createElement('button');
         like.type = 'button';
         like.className = 'secondary story-like';
         like.textContent = '♡ Me gusta';
-        item.append(like);
+        actions.append(like);
+        item.append(actions);
       } else {
         const text = document.createElement('p');
         text.textContent = entry.text || (entry.kind === 'draw' ? 'Sin dibujo' : 'Sin frase');
@@ -212,12 +247,39 @@ const drawingBoard = (() => {
       button.setAttribute('aria-pressed', String(entry.liked));
       button.onclick = () => send('draw-like', { book: view.book, step, value: !entry.liked });
     });
-    if (fresh) {
-      fadeGame(fresh, 380);
-      const rect = fresh.getBoundingClientRect();
-      if (rect.top > innerHeight - 80) {
-        fresh.scrollIntoView({ block: 'nearest', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
-      }
+    if (fresh) previous.setAttribute('aria-expanded', 'false');
+    previous.hidden = story.childElementCount < 3;
+    showPrevious();
+    if (fresh) fadeGame(fresh, 340);
+  }
+
+  function showPrevious() {
+    const expanded = previous.getAttribute('aria-expanded') === 'true';
+    previous.textContent = expanded ? 'Ocultar dibujos anteriores' : 'Ver dibujos anteriores';
+    [...story.children].forEach((card, index) => {
+      card.hidden = !expanded && index !== 0 && card !== story.lastElementChild;
+    });
+  }
+
+  previous.onclick = () => {
+    previous.setAttribute('aria-expanded', String(previous.getAttribute('aria-expanded') !== 'true'));
+    showPrevious();
+  };
+
+  function renderLikes(activity = []) {
+    const panel = $('drawing-likes');
+    const log = $('drawing-likes-log');
+    panel.hidden = activity.length === 0;
+    const ids = new Set(activity.map(entry => entry.id));
+    for (const row of [...log.children]) if (!ids.has(row.dataset.id)) row.remove();
+    const existing = new Set([...log.children].map(row => row.dataset.id));
+    for (const entry of activity) {
+      if (existing.has(entry.id)) continue;
+      const row = participantRow({ id: entry.sender, name: entry.name, avatar: entry.avatar }, '');
+      row.dataset.id = entry.id;
+      row.querySelector('.participant-name').textContent = entry.name + ' le dio like al dibujo.';
+      log.prepend(row);
+      fadeGame(row, 360);
     }
   }
 
@@ -249,9 +311,19 @@ const drawingBoard = (() => {
     tools.hidden = !editable;
     clear.hidden = !editable;
     surface.hidden = !(drawingPhase || phase === 'guess');
-    story.hidden = !view.entries;
-    if (view.entries) renderStory(view);
-    showGameResult('drawing-results', view.result, 'likes', true);
+    const paper = panel.closest('.drawing-paper');
+    paper.classList.toggle('is-revealing', reveal);
+    paper.classList.toggle('is-finished', phase === 'finished');
+    story.hidden = !reveal;
+    if (!reveal) previous.hidden = true;
+    if (reveal) renderStory(view);
+    else if (phase === 'finished') {
+      story.replaceChildren();
+      shownBook = undefined;
+      shownEntries = 0;
+    }
+    renderLikes(view.activity);
+    showGameResult('drawing-results', view.result, 'likes');
     $('telephone-text').hidden = !textPhase || done;
     $('telephone-label').textContent = phase === 'guess' ? 'Tu interpretación del dibujo' : 'Tu palabra o frase';
     $('telephone-start').hidden = !waiting || !host();
