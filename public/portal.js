@@ -345,6 +345,7 @@ function notificationMenu() {
   let entries = [];
   let refreshing = false;
   let marking = false;
+  let refreshAgain = false;
   let readRevision = 0;
   const setEntries = notifications => {
     entries = notifications;
@@ -367,7 +368,17 @@ function notificationMenu() {
       }[entry.kind];
       const line = make('p');
       line.append(person, document.createTextNode(text));
-      item.append(line);
+      const content = make('div', '', 'notification-content');
+      content.append(line);
+      item.append(content);
+      if (entry.kind === 'friend-request' && entry.avatar) {
+        const avatar = make('img', '', 'notification-avatar');
+        avatar.src = entry.avatar;
+        avatar.alt = '';
+        avatar.width = avatar.height = 36;
+        avatar.addEventListener('error', () => avatar.remove(), { once: true });
+        item.prepend(avatar);
+      }
       if (entry.canAccept) {
         const accept = make('button', 'Aceptar amistad');
         accept.type = 'button';
@@ -382,13 +393,16 @@ function notificationMenu() {
             accept.disabled = false;
           }
         };
-        item.append(accept);
+        content.append(accept);
       }
       list.append(item);
     }
   };
   async function refresh() {
-    if (refreshing || marking) return;
+    if (refreshing || marking) {
+      refreshAgain = true;
+      return;
+    }
     refreshing = true;
     const revision = readRevision;
     try {
@@ -396,33 +410,49 @@ function notificationMenu() {
       if (revision !== readRevision) return;
       status.textContent = '';
       setEntries(result.notifications);
+      if (menu.open && !document.hidden) {
+        await markRead(entries.filter(entry => !entry.read && entry.kind === 'friend-request'));
+      }
     } catch (error) {
       status.textContent = error.message;
     } finally {
       refreshing = false;
+      resumeRefresh();
     }
   }
-  read.onclick = async () => {
+  function resumeRefresh() {
+    if (!refreshAgain || refreshing || marking) return;
+    refreshAgain = false;
+    refresh();
+  }
+  async function markRead(unread) {
+    if (marking || !unread.length) return;
     marking = read.disabled = true;
     readRevision++;
     try {
-      const ids = entries.filter(entry => !entry.read).map(entry => entry.id);
       const result = await api('/api/cami/notificaciones', { method: 'PUT',
-        headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ids }) });
+        headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ids: unread.map(entry => entry.id) }) });
+      status.textContent = '';
       setEntries(result.notifications);
     } catch (error) {
       status.textContent = error.message;
     } finally {
       marking = false;
       read.disabled = !entries.some(entry => !entry.read);
+      resumeRefresh();
     }
+  }
+  read.onclick = () => {
+    if (refreshing) refreshAgain = true;
+    markRead(entries.filter(entry => !entry.read));
   };
+  document.addEventListener('atelier:notifications', refresh);
   menu.addEventListener('toggle', () => {
     if (!menu.open) return;
     setEntries(entries);
     refresh();
   });
-  document.addEventListener('click', event => { if (!menu.contains(event.target)) menu.open = false; });
+  document.addEventListener('click', event => { if (!event.composedPath().includes(menu)) menu.open = false; });
   menu.addEventListener('keydown', event => {
     if (event.key === 'Escape') { menu.open = false; summary.focus(); }
   });
@@ -473,6 +503,7 @@ function profileFriends(body, canvas, profile) {
         for (const control of actions.querySelectorAll('button')) control.disabled = true;
         try {
           render(await changeFriendship(profile.id, action));
+          if (action === 'accept') document.dispatchEvent(new Event('atelier:notifications'));
           status.textContent = ({ send: 'Solicitud enviada.', accept: 'Amistad aceptada.', remove: 'Cambio guardado.' })[action];
         } catch (error) {
           status.textContent = error.message;

@@ -376,7 +376,9 @@
 .notification-menu .notification-panel { width: min(320px, calc(100vw - 28px)); padding: 12px; }
 .notification-panel h2 { margin: 0 0 8px; font: 600 1.2rem Fredoka, sans-serif; }
 .notification-list { max-height: 55vh; overflow: auto; }
-.notification { padding: 8px; border-top: 1px solid var(--stroke); overflow-wrap: anywhere; }
+.notification { display: flex; align-items: flex-start; gap: 8px; padding: 8px; border-top: 1px solid var(--stroke); overflow-wrap: anywhere; }
+.notification-avatar { flex: none; border-radius: 50%; object-fit: cover; }
+.notification-content { min-width: 0; }
 .notification.unread { background: #fae9f3; }
 .notification p, .friend-status { margin: 4px 0; }
 .notification p a { display: inline; padding: 0; font-weight: 700; text-decoration: underline; }
