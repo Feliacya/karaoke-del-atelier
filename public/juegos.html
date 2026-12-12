@@ -65,6 +65,14 @@
 <div id="room-title-field" hidden><label for="room-name">Nombre de la sala (opcional)</label><input id="room-name" maxlength="70"></div>
 <label class="check" id="lock-field"><input id="room-lock" type="checkbox"> Proteger la sala con contraseña</label>
 <div id="password-field" hidden><label for="room-password">Contraseña de la sala</label><input id="room-password" type="password" maxlength="64" autocomplete="off"></div>
+<div id="drawing-settings" hidden>
+<label for="drawing-mode">Modo de dibujo</label>
+<select id="drawing-mode"><option value="normal">Normal · Teléfono dibujado</option><option value="free">Libre · Pizarra compartida</option></select>
+<div id="drawing-timing">
+<label for="drawing-seconds">Tiempo por turno</label>
+<select id="drawing-seconds"><option value="30">30 segundos</option><option value="60">1 minuto</option><option value="90" selected>1 minuto y medio</option><option value="120">2 minutos</option><option value="180">3 minutos</option></select>
+</div>
+</div>
 <div id="top-settings" hidden>
 <label for="top-name">Nombre del top</label>
 <input id="top-name" maxlength="70" placeholder="Ej. Mis videos favoritos">
@@ -156,13 +164,31 @@
 <div class="room-head"><div><p class="eyebrow"><span></span> DIBUJAR</p><h1 id="drawing-title">Pizarra compartida</h1></div><a href="/juegos" class="secondary">Salir</a></div>
 <div class="grid">
 <section class="card rail drawing-paper" aria-label="Pizarra compartida">
-<div class="drawing-tools">
+<section id="telephone-panel" hidden aria-label="Turno de teléfono dibujado">
+<div class="section-title"><h2 id="telephone-stage"></h2><span id="telephone-clock" class="count" hidden></span></div>
+<p id="telephone-prompt" aria-live="polite"></p>
+<form id="telephone-text" hidden>
+<label for="telephone-answer" id="telephone-label">Tu frase</label>
+<textarea id="telephone-answer" maxlength="160" rows="2" required></textarea>
+<button class="primary">Entregar frase</button>
+</form>
+<button id="telephone-start" class="primary" type="button" hidden>Iniciar partida</button>
+<button id="telephone-submit" class="primary" type="button" hidden>Entregar dibujo</button>
+<button id="telephone-next" class="primary" type="button" hidden>Siguiente revelación</button>
+</section>
+<div class="drawing-tools" id="drawing-tools">
+<button id="drawing-pencil" class="secondary" type="button" aria-pressed="true">Lápiz</button>
+<button id="drawing-circle" class="secondary" type="button" aria-pressed="false">Círculo</button>
+<button id="drawing-square" class="secondary" type="button" aria-pressed="false">Cuadrado</button>
 <label for="drawing-color">Color <input id="drawing-color" type="color" value="#982859"></label>
 <label for="drawing-width">Grosor <input id="drawing-width" type="range" min="2" max="32" value="7"></label>
 <button id="drawing-eraser" class="secondary" type="button" aria-pressed="false">Borrador</button>
 <button id="drawing-clear" class="secondary" type="button" hidden>Limpiar pizarra</button>
 </div>
+<div class="drawing-surface" id="drawing-surface">
 <canvas id="drawing-board" width="900" height="600" aria-label="Lienzo para dibujar con el mouse o con el dedo"></canvas>
+<canvas id="drawing-preview" width="900" height="600" aria-hidden="true"></canvas>
+</div>
 </section>
 <aside><section class="card rail"><div class="section-title"><h2>Participantes</h2><span id="drawing-count" class="count"></span></div><ul id="drawing-members"></ul></section>
 <div id="draw-chat"></div></aside>

@@ -136,6 +136,7 @@ function connect(resume) {
       render();
       syncVideo();
     }
+    if (msg.type === 'telephone') drawingBoard.telephone(msg);
     if (msg.type === 'draw-stroke' || msg.type === 'draw-reset') drawingBoard.receive(msg);
     if (msg.type === 'signal') handleSignal(msg.from, msg.data);
     if (msg.type === 'chat-message' || msg.type === 'chat-result') roomChat.receive(msg);
@@ -282,6 +283,7 @@ async function refreshRooms() {
       name.textContent = room.title;
       const caption = document.createElement('small');
       caption.textContent = gameNames[room.mode] + ' · ' + room.host + ' · ' + room.count + '/10' +
+        (room.drawingMode ? ' · ' + (room.drawingMode === 'normal' ? 'Normal' : 'Libre') : '') +
         (room.locked ? ' · Con contraseña' : '');
       details.append(name, caption);
       const join = document.createElement('button');

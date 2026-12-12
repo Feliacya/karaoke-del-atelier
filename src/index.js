@@ -3,6 +3,7 @@ import { atelierOrigin, discordIdentity, discordMode, discordRoute } from './dis
 import { camiRoute } from './cami.js';
 import { homepageRoute } from './homepage.js';
 import { directory, drawInput, games, matchesPassword, passwordHash, roomCode, roomSummary } from './game-rooms.js';
+import { advanceTelephone, roundTimes, telephoneInput, telephoneView } from './telephone.js';
 export { AtelierHomepage } from './homepage.js';
 
 export default {
@@ -69,7 +70,7 @@ function send(socket, payload) {
 function publicState(room) {
   const { code, host, current, queue, playback, members } = room;
   const state = {
-    type: 'state', code, host, title: room.title, drawing: Boolean(room.drawing), current, queue, playback, now: Date.now(),
+    type: 'state', code, host, title: room.title, drawing: Boolean(room.drawing), drawingMode: room.drawing?.mode ?? 'free', current, queue, playback, now: Date.now(),
     members: [...members.values()].map(({ id, name, avatar, mic, disconnectedUntil, generation }) => ({ id, name, avatar, mic, online: !disconnectedUntil, generation }))
   };
   if (room.top) {
@@ -225,12 +226,19 @@ export class KaraokeRoom extends DurableObject {
     this.syncDirectory(room.code, roomSummary(room));
     const deadlines = [...room.members.values()].map(member => member.disconnectedUntil).filter(Boolean);
     if (room.top?.active) deadlines.push(room.top.active.endsAt);
+    if (room.drawing?.telephone?.deadline) deadlines.push(room.drawing.telephone.deadline);
     if (deadlines.length) await this.ctx.storage.setAlarm(Math.max(Date.now(), Math.min(...deadlines)));
     else await this.ctx.storage.deleteAlarm();
     // A newer input may have arrived while the alarm write was pending.
     room = this.ctx.storage.kv.get('room');
     if (!room) return;
     this.sendToRoom(room, publicState(room));
+    if (room.drawing?.mode === 'normal') {
+      for (const peer of this.ctx.getWebSockets()) {
+        const id = peer.deserializeAttachment()?.id;
+        if (room.members.has(id)) send(peer, { type: 'telephone', ...telephoneView(room, id, this.ctx.storage.kv) });
+      }
+    }
   }
 
   sendToRoom(room, payload) {
@@ -328,7 +336,7 @@ export class KaraokeRoom extends DurableObject {
           return fail('Ya tienes una sesión en esta sala. Vuelve desde el navegador donde entraste.');
         }
         if (room.members.size >= 10) return fail('La sala está llena (10 personas).');
-        if (room.top?.turns) return fail('El top ya empezó. Podrás entrar en una nueva sala.');
+        if (room.top?.turns || room.drawing?.telephone) return fail('La partida ya empezó. Puedes entrar en una nueva sala.');
       } else {
         if (session.joining || room) return fail('No se pudo crear la sala.');
         const code = session.code;
@@ -345,7 +353,12 @@ export class KaraokeRoom extends DurableObject {
           if (this.ctx.storage.kv.get('room')) return fail('No se pudo crear la sala.');
           room.password = { salt: [...salt], hash: [...new Uint8Array(hash)] };
         }
-        if (msg.mode === 'draw') room.drawing = { version: 0, strokes: [] };
+        if (msg.mode === 'draw') {
+          if (msg.drawingMode === 'normal') {
+            if (!roundTimes.includes(msg.seconds)) return fail('Elige un tiempo válido por turno.');
+            room.drawing = { mode: 'normal', seconds: msg.seconds };
+          } else room.drawing = { mode: 'free', version: 0, strokes: [] };
+        }
         if (msg.mode === 'tops') {
           const title = typeof msg.title === 'string' ? msg.title.trim().slice(0, 70) : '';
           if (!title || !Number.isInteger(msg.size) || msg.size < 10 || msg.size > 15) {
@@ -366,6 +379,11 @@ export class KaraokeRoom extends DurableObject {
       return broadcast(room);
     }
     if (msg.type === 'chat-send') return this.addChatMessage(socket, room, member, msg, now);
+    if (room.drawing?.mode === 'normal') {
+      const reply = update => send(socket, update);
+      if (telephoneInput(room, member, msg, this.ctx.storage.kv, now, fail, reply)) return broadcast(room);
+      return;
+    }
     if (room.drawing) {
       const update = drawInput(room, member, msg, fail);
       if (update) {
@@ -414,7 +432,7 @@ export class KaraokeRoom extends DurableObject {
     send(socket, {
       type: 'welcome', id: member.id, code: room.code, token: member.token,
       picks: member.picks, chat: room.chat ?? [], iceServers: room.top || room.drawing ? [] : this.iceServers(),
-      drawing: room.drawing, mode: room.top ? 'tops' : room.drawing ? 'draw' : 'karaoke'
+      drawing: room.drawing?.mode === 'normal' ? { mode: 'normal' } : room.drawing, mode: room.top ? 'tops' : room.drawing ? 'draw' : 'karaoke'
     });
   }
 
@@ -442,6 +460,7 @@ export class KaraokeRoom extends DurableObject {
     if (!room.members.size) {
       this.syncDirectory(room.code, null);
       this.ctx.storage.kv.delete('room');
+      for (const [key] of this.ctx.storage.kv.list({ prefix: 'telephone:' })) this.ctx.storage.kv.delete(key);
       return;
     }
     if (!room.members.has(room.host)) {
@@ -449,6 +468,7 @@ export class KaraokeRoom extends DurableObject {
         room.members.values().next().value).id;
     }
     if (room.top?.active?.endsAt <= now) revealNext(room, now);
+    advanceTelephone(room, now, this.ctx.storage.kv);
     return this.broadcast(room);
   }
 

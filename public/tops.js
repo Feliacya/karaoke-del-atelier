@@ -35,6 +35,8 @@ function setMode(mode) {
     $('mode-' + key).setAttribute('aria-pressed', String(mode === key));
   }
   const tops = mode === 'tops';
+  $('drawing-settings').hidden = mode !== 'draw' || Boolean(roomCode);
+  $('drawing-timing').hidden = $('drawing-mode').value !== 'normal';
   $('top-settings').hidden = !tops || Boolean(roomCode);
   $('top-name').required = tops && !roomCode;
   $('mode-picker').hidden = Boolean(roomCode);
@@ -47,18 +49,20 @@ function setMode(mode) {
   $('intro-copy').textContent = roomCode ? 'Confirma para entrar a la partida.' : ({
     karaoke: 'Crea una sala para cantar con tus amigos.',
     tops: 'Elige cómo se presentará el top de tu sala.',
-    draw: 'Crea una pizarra y dibuja en directo con los demás.'
+    draw: $('drawing-mode').value === 'normal' ? 'Alternen frases y dibujos. Al final, descubran cómo cambió cada idea.' : 'Dibujen juntos en la misma pizarra.'
   })[mode];
   updatePasswordField();
 }
 
 for (const key of Object.keys(gameNames)) $('mode-' + key).onclick = () => setMode(key);
 setMode(selectedMode);
+$('drawing-mode').onchange = () => setMode('draw');
 
 function topSettings() {
   return {
     mode: selectedMode, title: $('top-name').value,
-    size: Number($('top-size').value), clip: $('top-clip').checked
+    size: Number($('top-size').value), clip: $('top-clip').checked,
+    drawingMode: $('drawing-mode').value, seconds: Number($('drawing-seconds').value)
   };
 }
 

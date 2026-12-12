@@ -8,12 +8,15 @@ export function directory(env) {
 export function roomSummary(room) {
   const online = [...room.members.values()].filter(member => !member.disconnectedUntil);
   if (!online.length) return null;
+  const drawingMode = room.drawing ? room.drawing.mode ?? 'free' : undefined;
+  const defaultTitle = drawingMode === 'normal' ? 'Teléfono dibujado' :
+    drawingMode === 'free' ? 'Pizarra compartida' : 'Sala de Karaoke';
   return {
     code: room.code, mode: room.top ? 'tops' : room.drawing ? 'draw' : 'karaoke',
-    title: room.top?.title || room.title || (room.drawing ? 'Pizarra compartida' : 'Sala de Karaoke'),
+    title: room.top?.title || room.title || defaultTitle,
     host: room.members.get(room.host)?.name || online[0].name,
-    count: online.length, locked: Boolean(room.password),
-    available: room.members.size < 10 && !room.top?.turns
+    count: online.length, locked: Boolean(room.password), drawingMode,
+    available: room.members.size < 10 && !room.top?.turns && !room.drawing?.telephone
   };
 }
 
@@ -41,12 +44,18 @@ export function drawInput(room, member, msg, fail) {
   }
   if (msg.type !== 'draw-stroke' || msg.version !== drawing.version) return;
   if (drawing.strokes.length >= 1800) return fail('La pizarra está llena. El anfitrión puede limpiarla.');
-  const { color, width, points } = msg;
-  if (typeof color !== 'string' || !/^#[a-f0-9]{6}$/i.test(color) ||
-      !Number.isInteger(width) || width < 2 || width > 32 ||
-      !Array.isArray(points) || points.length < 2 || points.length > 48 || points.length % 2 ||
-      !points.every(value => Number.isInteger(value) && value >= 0 && value <= 1000)) return;
-  const stroke = { color, width, points };
+  const stroke = validatedStroke(msg);
+  if (!stroke) return;
   drawing.strokes.push(stroke);
   return { type: 'draw-stroke', version: drawing.version, stroke };
+}
+
+export function validatedStroke({ color, width, points, shape = 'line' }) {
+  if (!['line', 'circle', 'square'].includes(shape) ||
+      typeof color !== 'string' || !/^#[a-f0-9]{6}$/i.test(color) ||
+      !Number.isInteger(width) || width < 2 || width > 32 ||
+      !Array.isArray(points) || points.length < 2 || points.length > 48 || points.length % 2 ||
+      (shape !== 'line' && points.length !== 4) ||
+      !points.every(value => Number.isInteger(value) && value >= 0 && value <= 1000)) return;
+  return { color, width, points, shape };
 }
