@@ -1122,7 +1122,12 @@ function rankingEntry(row, rank, currency) {
   return item;
 }
 
-async function rankings(body) {
+function fetchRanking(category, page) {
+  const query = new URLSearchParams({ pagina: page, categoria: category });
+  return api('/api/cami/rankings?' + query);
+}
+
+async function rankings(body, initialRanking) {
   const card = make('section', '', 'card rankings-panel');
   const select = make('select');
   select.setAttribute('aria-label', 'Categoría de ranking');
@@ -1144,17 +1149,30 @@ async function rankings(body) {
   card.append(category, status, retry, podium, list, pager);
   body.append(card);
   let page = 1;
+  const recentPages = new Map();
   async function load() {
-    const query = new URLSearchParams({ pagina: page });
     const chosen = select.value || 'botones';
-    query.set('categoria', chosen);
+    const key = chosen + ':' + page;
     select.disabled = previous.disabled = next.disabled = true;
     podium.replaceChildren();
     list.replaceChildren();
     retry.hidden = true;
     status.textContent = 'Cargando…';
     try {
-      const data = await api('/api/cami/rankings?' + query);
+      let data;
+      const cached = recentPages.get(key);
+      if (initialRanking) {
+        const result = await initialRanking;
+        initialRanking = null;
+        if (result.error) throw result.error;
+        data = result.data;
+      } else {
+        data = cached?.expires > Date.now() ? cached.data : await fetchRanking(chosen, page);
+      }
+      if ((chosen === 'botones' || chosen === 'niveles') && data !== cached?.data) {
+        if (recentPages.size >= 20) recentPages.delete(recentPages.keys().next().value);
+        recentPages.set(key, { data, expires: Date.now() + 20_000 });
+      }
       if (!select.options.length) populateRankingCategories(select, data.categories);
       const baseRank = (page - 1) * 10;
       const podiumSize = page === 1 ? Math.min(3, data.rows.length) : 0;
@@ -1836,7 +1854,7 @@ async function levelsAdmin(body) {
   body.append(backup, migration, panel);
 }
 
-async function renderPage(account) {
+async function renderPage(account, initialRanking) {
   const body = find('workspace-body');
   if (!body) return;
   const status = find('profile-status');
@@ -1876,7 +1894,7 @@ async function renderPage(account) {
       body.append(panel);
       return;
     }
-    if (path === '/rankings') return await rankings(body);
+    if (path === '/rankings') return await rankings(body, initialRanking);
     if (path === '/tienda') return await shop(body);
     if (path === '/saldo') return await bankPage(body, user);
     if (path === '/niveles') return await levelsAdmin(body);
@@ -1925,11 +1943,14 @@ function loadPortalAccount() {
 
 async function boot() {
   const actions = mountShell();
+  const initialRanking = path === '/rankings'
+    ? fetchRanking('botones', 1).then(data => ({ data }), error => ({ error }))
+    : null;
   let account;
   try { account = await loadPortalAccount(); }
   catch (error) { account = { mode: 'unavailable', user: null, problem: error.temporary ? 'discord' : undefined }; }
   showMenu(actions, account);
   document.dispatchEvent(new CustomEvent('atelier:account', { detail: account }));
-  await renderPage(account);
+  await renderPage(account, initialRanking);
 }
 boot();
