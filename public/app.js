@@ -93,7 +93,7 @@ function connect(resume) {
   socket.onopen = () => {
     if (resume) send('resume', { id: resume.id, token: resume.token });
     else send(roomCode ? 'join' : 'create', {
-      name: preferredName, code: roomCode, ...topSettings(), roomTitle: $('room-name').value,
+      name: preferredName, code: roomCode, ...topSettings(), visibility: $('room-visibility').value, roomTitle: $('room-name').value,
       password: $('password-field').hidden ? '' : $('room-password').value
     });
   };
@@ -159,6 +159,7 @@ function connect(resume) {
     if (msg.type === 'state') {
       if (!clockSamples.length) clockOffset = msg.now - Date.now();
       state = msg;
+      $('private-room-tools').hidden = msg.visibility !== 'private';
       if (state.top) return renderTop();
       if (state.drawing) return drawingBoard.renderRoom(state);
       syncPeers();
@@ -233,6 +234,7 @@ async function prepareGameAccount() {
       return;
     }
     gameAccount = user;
+    $('room-visibility').querySelector('[value=friends]').disabled = !user;
     if (user) {
       $('name').required = false;
       $('name').hidden = true;
@@ -322,7 +324,7 @@ async function refreshRooms() {
       caption.textContent = gameNames[room.mode] + ' · ' + room.host + ' · ' + room.count + '/10' +
         (room.karaokeMode ? ' · Por puntos' : '') +
         (room.drawingMode ? ' · ' + (room.drawingMode === 'normal' ? 'Normal' : 'Libre') : '') +
-        (room.locked ? ' · Con contraseña' : '');
+        (room.visibility === 'friends' ? ' · Solo amigos' : '') + (room.locked ? ' · Con contraseña' : '');
       details.append(name, caption);
       const join = document.createElement('button');
       join.type = 'button';
@@ -340,6 +342,15 @@ async function refreshRooms() {
     $('refresh-rooms').disabled = false;
   }
 }
+
+$('private-room-link').onclick = async () => {
+  try {
+    await navigator.clipboard.writeText(location.href);
+    notice('Enlace privado copiado.');
+  } catch {
+    window.prompt('Copia este enlace privado', location.href);
+  }
+};
 
 $('room-lock').onchange = updatePasswordField;
 $('refresh-rooms').onclick = refreshRooms;

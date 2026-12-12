@@ -66,6 +66,8 @@
 <details id="room-settings" class="room-settings">
 <summary class="secondary">Ajustes de la sala</summary>
 <div id="room-settings-fields" class="room-settings-fields">
+<label for="room-visibility">Quién puede unirse</label>
+<select id="room-visibility"><option value="public">Pública · Aparece en la lista</option><option value="friends">Solo amigos</option><option value="private">Privada · Solo con enlace</option></select>
 <div id="room-title-field" hidden><label for="room-name">Nombre de la sala (opcional)</label><input id="room-name" maxlength="70"></div>
 <label class="check" id="lock-field"><input id="room-lock" type="checkbox"> Proteger la sala con contraseña</label>
 <div id="password-field" hidden><label for="room-password">Contraseña de la sala</label><input id="room-password" type="password" maxlength="64" autocomplete="off"></div>
@@ -110,6 +112,7 @@
 <ul id="available-rooms"></ul>
 </section>
 </section>
+<div id="private-room-tools" class="private-room-tools" hidden><button id="private-room-link" class="secondary" type="button">Copiar enlace privado</button></div>
 <section id="studio" hidden>
 <div class="room-head"><div><p class="eyebrow"><span></span> EN VIVO</p><h1>Sala de karaoke</h1></div><a href="/juegos" class="secondary">Salir</a></div>
 <section id="karaoke-contest" class="card rail game-scoring" hidden>

@@ -6,13 +6,15 @@ export function directory(env) {
 }
 
 export function roomSummary(room) {
+  if (room.visibility === 'private') return null;
   const online = [...room.members.values()].filter(member => !member.disconnectedUntil);
   if (!online.length) return null;
   const drawingMode = room.drawing ? room.drawing.mode ?? 'free' : undefined;
   const defaultTitle = drawingMode === 'normal' ? 'Teléfono dibujado' :
     drawingMode === 'free' ? 'Pizarra compartida' : 'Sala de Karaoke';
   return {
-    code: room.code, mode: room.top ? 'tops' : room.drawing ? 'draw' : 'karaoke',
+    code: room.code, visibility: room.visibility ?? 'public',
+    owner: room.visibility === 'friends' ? room.owner : undefined, mode: room.top ? 'tops' : room.drawing ? 'draw' : 'karaoke',
     title: room.top?.title || room.title || defaultTitle,
     host: room.members.get(room.host)?.name || online[0].name,
     count: online.length, locked: Boolean(room.password), drawingMode,
@@ -105,4 +107,21 @@ export function changeDrawingHistory(strokes, author, action) {
     if (stroke.gesture === target.gesture) stroke.undone = action === 'draw-undo' ? newestUndo + 1 : 0;
   }
   return true;
+}
+
+export async function lookupFriends(env, viewer) {
+  const url = new URL('/amistades', env.CAMI_API_ORIGIN);
+  if (url.protocol !== 'https:' || !env.ATELIER_WEB_TOKEN) throw new Error('Servicio de amistades no configurado.');
+  const response = await fetch(url, {
+    headers: { Authorization: 'Bearer ' + env.ATELIER_WEB_TOKEN, 'X-Atelier-User': viewer },
+    redirect: 'error', signal: AbortSignal.timeout(5000)
+  });
+  if (!response.ok) throw new Error('No se pudieron comprobar las amistades.');
+  return new Set((await response.json()).ids);
+}
+
+export function visibleRooms(rooms, viewer, friends) {
+  return rooms.filter(room => room.visibility !== 'private' &&
+    (room.visibility !== 'friends' || (viewer && (room.owner === viewer || friends.has(room.owner)))))
+    .map(({ owner, ...room }) => room);
 }

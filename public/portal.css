@@ -362,3 +362,25 @@
 .gift-dialog fieldset button { justify-self: start; }
 .gift-dialog fieldset p { margin: 0; }
 .bank-balance .panel-controls { flex-wrap: wrap; }
+
+.notification-menu summary { position: relative; min-width: 36px; justify-content: center; }
+.notification-count { position: absolute; top: -7px; right: -5px; border-radius: 20px; padding: 1px 5px; background: #982859; color: #fff; font-size: .7rem; }
+.notification-menu .notification-panel { width: min(320px, calc(100vw - 28px)); padding: 12px; }
+.notification-panel h2 { margin: 0 0 8px; font: 600 1.2rem Fredoka, sans-serif; }
+.notification-list { max-height: 55vh; overflow: auto; }
+.notification { padding: 8px; border-top: 1px solid var(--stroke); overflow-wrap: anywhere; }
+.notification.unread { background: #fae9f3; }
+.notification p, .friend-status { margin: 4px 0; }
+.notification p a { display: inline; padding: 0; font-weight: 700; text-decoration: underline; }
+.friend-actions, .private-room-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.friend-actions:not(:empty) { margin-top: 8px; }
+.friend-status:empty { display: none; }
+.friend-grid { list-style: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 112px), 1fr)); gap: 8px; padding: 0; }
+.friend-grid a { display: grid; justify-items: center; gap: 4px; text-align: center; overflow-wrap: anywhere; }
+.friend-grid a img { border-radius: 50%; object-fit: cover; }
+.private-room-tools { justify-content: flex-end; margin-top: 12px; }
+
+@media (max-width: 680px) {
+  .site-actions { position: relative; }
+  .notification-menu { position: static; }
+}
