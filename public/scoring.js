@@ -168,6 +168,8 @@ function renderKaraokeContest(view) {
     finished: ''
   })[phase];
   $('contest-song').hidden = phase !== 'songs' || ready;
+  renderWaitingPlayers('contest-waiting-players', phase === 'songs');
+  $('karaoke-waiting-players').hidden = true;
   $('contest-start').hidden = phase !== 'songs' || !host();
   $('contest-start').disabled = !view.canStart;
   $('contest-finish-song').hidden = phase !== 'singing' || (!host() && singerId !== self);

@@ -123,6 +123,7 @@
 <div class="room-head"><div><p class="eyebrow"><span></span> EN VIVO</p><h1>Sala de karaoke</h1></div><a href="/juegos" class="secondary">Salir</a></div>
 <section id="karaoke-contest" class="card rail game-scoring" hidden>
 <h2 id="contest-heading"></h2><p id="contest-status" role="status"></p>
+<ul id="contest-waiting-players" class="waiting-players" aria-label="Participantes en espera" hidden></ul>
 <form id="contest-song" hidden>
 <label for="contest-link">Tu enlace de YouTube</label>
 <input id="contest-link" inputmode="url" required placeholder="https://youtu.be/…">
@@ -146,7 +147,7 @@
 <section class="card video-card" aria-label="Reproductor de YouTube">
 <div class="stage">
 <div id="player"></div>
-<div id="empty"><span aria-hidden="true">♫</span><strong>El escenario está listo</strong><p>Agrega un video de YouTube para empezar.</p></div>
+<div id="empty"><span aria-hidden="true">♫</span><strong>El escenario está listo</strong><p>Agrega un video de YouTube para empezar.</p><ul id="karaoke-waiting-players" class="waiting-players" aria-label="Participantes en espera" hidden></ul></div>
 <button id="enable-video" class="primary video-unlock" hidden>Activar reproducción</button>
 </div>
 <div class="controls">
@@ -174,6 +175,7 @@
 <section id="top-prepare" class="card rail">
 <h2>Tu lista privada</h2>
 <p>Pon tu favorito en el puesto 1. Puedes usar un video de YouTube o subir una imagen JPG, PNG o GIF de hasta 1,5 MB en cada puesto.</p>
+<ul id="top-waiting-players" class="waiting-players" aria-label="Participantes en espera" hidden></ul>
 <form id="top-form"><div id="top-fields"></div><button class="primary">Confirmar mi lista</button></form>
 <div id="top-locked" hidden><p>Lista confirmada.</p><button id="top-edit" class="secondary">Editar mi lista</button></div>
 </section>
@@ -221,6 +223,7 @@
 <img id="telephone-welcome-art" src="/atelier/dona-algodon.png" alt="" width="96" height="96" hidden>
 <div class="section-title"><h2 id="telephone-stage"></h2><span id="telephone-clock" class="count" hidden></span></div>
 <p id="telephone-prompt" aria-live="polite"></p>
+<ul id="drawing-waiting-players" class="waiting-players" aria-label="Participantes en espera" hidden></ul>
 <form id="telephone-text" hidden>
 <label for="telephone-answer" id="telephone-label">Tu frase</label>
 <textarea id="telephone-answer" maxlength="160" rows="2" required></textarea>
@@ -262,6 +265,7 @@
 <section class="card rail stitch-table" aria-label="Mesa de Puntada Final">
 <div class="section-title"><h2 id="stitch-status" aria-live="polite">Esperando jugadores</h2><span id="stitch-clock" class="count" role="timer" hidden></span></div>
 <p id="stitch-event" aria-live="polite" hidden></p>
+<ul id="stitch-waiting-players" class="waiting-players" aria-label="Participantes en espera" hidden></ul>
 <details class="stitch-rules">
 <summary>Cómo jugar</summary>
 <p>Empiezas con seis cartas. Juega una carta del mismo color, con el mismo símbolo o con un número consecutivo al de la mesa. Si robas una carta, termina tu turno. Gana quien se quede primero sin cartas.</p>

@@ -156,6 +156,7 @@ function renderStitch(view) {
   const { members } = state;
   const playerName = id => members.find(member => member.id === id)?.name ?? 'Un participante';
   const waiting = view.phase === 'waiting';
+  renderWaitingPlayers('stitch-waiting-players', waiting);
   const finished = view.phase === 'finished';
   const present = members.filter(member => member.online !== false).length;
   $('stitch-status').textContent = waiting ? 'Esperando jugadores' : finished ?

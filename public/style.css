@@ -450,3 +450,49 @@ footer{border-color:#ffd4e640}
   .stitch-hand { grid-template-columns: repeat(auto-fill, minmax(53px, 1fr)); gap: 6px; }
   .stitch-pile .stitch-card { width: 76px; }
 }
+
+ul.waiting-players, .rail ul.waiting-players {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 116px), 130px));
+  justify-content: center;
+  gap: 12px;
+  margin: 12px 0;
+  padding: 3px;
+  list-style: none;
+  max-height: 290px;
+  overflow: auto;
+}
+.waiting-players .person {
+  display: grid;
+  align-content: start;
+  justify-items: center;
+  gap: 6px;
+  padding: 10px 6px;
+  border: 1px solid #81536c;
+  border-radius: 14px;
+  background: #4e223e;
+  text-align: center;
+}
+.waiting-players .avatar, #empty .waiting-players .avatar {
+  width: clamp(56px, 12vw, 76px);
+  height: clamp(56px, 12vw, 76px);
+  margin: 0;
+  border: 2px solid #ffb8d5;
+  color: #fff3f8;
+  font: 700 1.7rem Fredoka, sans-serif;
+}
+.waiting-players .participant-name, #empty .waiting-players .participant-name {
+  margin: 0;
+  color: #fff4fa;
+  font: 600 1.125rem/1.2 Fredoka, sans-serif;
+}
+.waiting-players .role, #empty .waiting-players .role {
+  margin: 0;
+  color: #f6cfe3;
+  font: 600 .72rem/1.3 Manrope, sans-serif;
+}
+.waiting-players .role:empty { display: none; }
+.stage:has(#karaoke-waiting-players:not([hidden])) { min-height: 235px; }
+#empty .waiting-players { width: 100%; min-height: 0; margin-bottom: 0; }
+#empty:has(.waiting-players:not([hidden])) { align-content: start; }
+#empty:has(.waiting-players:not([hidden])) > span { display: none; }

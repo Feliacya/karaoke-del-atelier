@@ -281,6 +281,7 @@ function renderTop() {
     person.id === state.host && 'Anfitrión', person.online === false ? 'Reconectando' : person.ready ? 'Lista confirmada' : 'Preparando lista'
   ].filter(Boolean).join(' · '))));
   $('top-prepare').hidden = top.started;
+  renderWaitingPlayers('top-waiting-players', !top.started, member => member.ready ? 'Lista confirmada' : 'Preparando lista');
   $('top-reveals').hidden = !top.started;
   $('top-start').hidden = top.started || !host();
   $('top-start').disabled = online.length < 2 || readyCount !== online.length;

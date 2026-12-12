@@ -290,6 +290,7 @@ const drawingBoard = (() => {
     const drawingPhase = phase === 'draw';
     const reveal = phase === 'reveal';
     const waiting = phase === 'waiting';
+    renderWaitingPlayers('drawing-waiting-players', waiting);
     panel.classList.toggle('telephone-waiting', waiting);
     panel.classList.toggle('telephone-draw-turn', drawingPhase && !done);
     $('telephone-welcome-art').hidden = !waiting;

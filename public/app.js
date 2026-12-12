@@ -425,6 +425,7 @@ function render() {
   $('queue-count').textContent = queue.length;
   $('queue-empty').hidden = Boolean(queue.length);
   $('empty').hidden = Boolean(current);
+  renderWaitingPlayers('karaoke-waiting-players', !current && !contestTurn);
   $('player').style.visibility = current ? 'visible' : 'hidden';
   if (visibleSong !== current?.key) {
     visibleSong = current?.key;
@@ -459,6 +460,19 @@ function render() {
       member.online === false && 'Reconectando'].filter(Boolean).join(' · '));
   }));
   updateTimeline();
+}
+
+function renderWaitingPlayers(id, waiting, statusFor = () => '') {
+  const list = $(id);
+  list.hidden = !waiting;
+  if (!waiting) {
+    list.replaceChildren();
+    return;
+  }
+  list.replaceChildren(...state.members.map(member => participantRow(member, [
+    member.id === state.host && 'Anfitrión',
+    member.online === false ? 'Reconectando' : statusFor(member)
+  ].filter(Boolean).join(' · '))));
 }
 
 function participantRow(member, status) {
