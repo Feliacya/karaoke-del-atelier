@@ -1635,22 +1635,48 @@ async function boosters(body, user) {
     name.maxLength = 30;
     name.required = true;
     name.value = roles[kind]?.name ?? '';
-    const color = make('input');
-    color.type = 'color';
-    color.value = roles[kind]?.color || '#d684bb';
-    const secondColor = make('input');
-    secondColor.type = 'color';
-    secondColor.value = roles[kind]?.secondColor || '#c7a3f0';
+    function colorField(label, key, initial) {
+      const group = make('fieldset', '', 'booster-color-field');
+      const picker = make('input');
+      picker.type = 'color';
+      picker.value = initial;
+      picker.setAttribute('aria-label', 'Elegir ' + label.toLowerCase());
+      const hex = make('input');
+      hex.type = 'text';
+      hex.id = form.id + '-' + key;
+      hex.value = picker.value.toUpperCase();
+      hex.placeholder = '#RRGGBB';
+      hex.autocomplete = 'off';
+      hex.spellcheck = false;
+      hex.setAttribute('aria-label', label + ' hexadecimal');
+      const controls = make('div', '', 'booster-color-controls');
+      controls.append(picker, hex);
+      group.append(make('legend', label + ' · Hexadecimal'), controls);
+      picker.oninput = () => {
+        hex.value = picker.value.toUpperCase();
+        hex.setCustomValidity('');
+      };
+      hex.oninput = () => {
+        const value = hex.value.trim().replace(/^#/, '');
+        const valid = /^[0-9a-f]{6}$/i.test(value);
+        hex.setCustomValidity(valid ? '' : 'Escribe seis dígitos hexadecimales, por ejemplo #D684BB.');
+        if (valid) picker.value = '#' + value;
+      };
+      hex.onblur = () => {
+        if (hex.validity.valid) hex.value = picker.value.toUpperCase();
+      };
+      return { group, picker };
+    }
+    const color = colorField('Color', 'color', roles[kind]?.color || '#d684bb');
+    const secondColor = colorField('Segundo color', 'second-color', roles[kind]?.secondColor || '#c7a3f0');
     const style = make('select');
     style.add(new Option('Sólido', 'solido'));
     if (enhanced || roles[kind]?.style === 'degradado') style.add(new Option('Degradado', 'degradado'));
     if (enhanced || roles[kind]?.style === 'holografico') style.add(new Option('Holográfico', 'holografico'));
     style.value = roles[kind]?.style || 'solido';
-    const firstField = field('Color', color);
-    const secondField = field('Segundo color', secondColor);
     function updateColorFields() {
-      firstField.hidden = style.value === 'holografico';
-      secondField.hidden = style.value !== 'degradado';
+      color.group.hidden = color.group.disabled = style.value === 'holografico';
+      secondColor.group.hidden = secondColor.group.disabled = style.value !== 'degradado';
     }
     style.onchange = updateColorFields;
     updateColorFields();
@@ -1658,7 +1684,7 @@ async function boosters(body, user) {
     const status = make('p');
     status.setAttribute('role','status');
     form.append(make('h3', title), field('Nombre del rol', name));
-    if (kind === 'color') form.append(field('Estilo', style), firstField, secondField);
+    if (kind === 'color') form.append(field('Estilo', style), color.group, secondColor.group);
     form.append(submit, status);
     form.onsubmit = async event => {
       event.preventDefault();
@@ -1666,7 +1692,7 @@ async function boosters(body, user) {
       status.textContent = 'Guardando…';
       try {
         await api('/api/cami/boosters/' + kind, { method: 'PUT', headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ name: name.value, color: color.value, style: style.value, secondColor: secondColor.value }) });
+          body: JSON.stringify({ name: name.value, color: color.picker.value, style: style.value, secondColor: secondColor.picker.value }) });
         status.textContent = 'Rol guardado en Discord.';
       } catch (error) { status.textContent = error.message; }
       finally { submit.disabled = false; }
