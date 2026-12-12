@@ -10,6 +10,7 @@ const stitchFaces = {
 let stitchTurn;
 let stitchClock;
 let stitchWildCard;
+let stitchConnected = false;
 
 function stitchCard(card, playable) {
   const [symbol, title] = stitchFaces[card.face] ?? [card.face, String(card.face)];
@@ -17,6 +18,7 @@ function stitchCard(card, playable) {
   const element = document.createElement(playable === undefined ? 'div' : 'button');
   element.className = 'stitch-card';
   element.dataset.color = card.color ?? 'wild';
+  element.dataset.card = card.id;
   element.setAttribute('aria-label', color ? title + ' · ' + color[0] : title);
   const center = document.createElement('strong');
   center.textContent = symbol;
@@ -49,6 +51,7 @@ function updateStitchClock() {
 }
 
 function disconnectStitch() {
+  stitchConnected = false;
   clearInterval(stitchClock);
   if (!stitchTurn) return;
   $('stitch-draw').disabled = true;
@@ -58,7 +61,96 @@ function disconnectStitch() {
   $('stitch-clock').hidden = true;
 }
 
+function stitchSeat(id) {
+  return [...$('stitch-seats').children].find(seat => seat.dataset.player === id);
+}
+
+function renderStitchSeats(members, view) {
+  const opponents = members.filter(member => member.id !== self);
+  $('stitch-seats').replaceChildren(...opponents.map((member, index) => {
+    const seat = document.createElement('li');
+    const row = participantRow(member, '');
+    const name = document.createElement('span');
+    const count = document.createElement('span');
+    const x = opponents.length === 1 ? 0 : index * 2 / (opponents.length - 1) - 1;
+    seat.className = 'stitch-seat';
+    seat.dataset.player = member.id;
+    seat.classList.toggle('is-active', member.id === view.active && Boolean(view.deadline));
+    seat.classList.toggle('is-away', member.online === false);
+    seat.style.setProperty('--seat-x', 50 + x * 42 + '%');
+    seat.style.setProperty('--seat-y', 9 + x * x * 18 + '%');
+    name.className = 'stitch-seat-name';
+    name.textContent = member.name;
+    name.title = member.name;
+    const total = view.counts[member.id] ?? 0;
+    count.className = 'stitch-seat-count';
+    count.textContent = total + (total === 1 ? ' carta' : ' cartas');
+    seat.append(row.firstElementChild, name, count);
+    return seat;
+  }));
+}
+
+function stitchCenter(element) {
+  const box = element?.getBoundingClientRect();
+  if (!box?.width || box.bottom < 0 || box.top > innerHeight) return;
+  return { x: box.left + box.width / 2, y: box.top + box.height / 2, width: box.width };
+}
+
+function stitchFlight(card, from, to, delay = 0) {
+  if (!from || !to) return;
+  card.classList.add('stitch-flight');
+  card.setAttribute('aria-hidden', 'true');
+  card.style.width = Math.min(86, to.width) + 'px';
+  card.style.left = to.x + 'px';
+  card.style.top = to.y + 'px';
+  document.body.append(card);
+  const motion = card.animate([
+    { transform: `translate(-50%, -50%) translate(${from.x - to.x}px, ${from.y - to.y}px) scale(.68) rotate(-12deg)`, opacity: .5 },
+    { transform: 'translate(-50%, -50%) scale(1) rotate(0)', opacity: 1 }
+  ], { duration: 330, delay, easing: 'cubic-bezier(.2,.75,.2,1)', fill: 'backwards' });
+  motion.onfinish = () => card.remove();
+  motion.oncancel = () => card.remove();
+}
+
+function animateStitchAction(view, playedFrom) {
+  const action = view.last;
+  const discard = $('stitch-discard').firstElementChild;
+  const deck = $('stitch-draw');
+  const target = id => id === self ? $('stitch-hand-title') : stitchSeat(id);
+  const played = !['draw', 'timeout'].includes(action.face);
+  const center = stitchCenter(discard);
+  const deckCenter = stitchCenter(deck) ?? center;
+  if (played && view.top) {
+    const from = playedFrom ?? stitchCenter(target(action.player)) ?? deckCenter;
+    stitchFlight(stitchCard(view.top), from, center);
+    discard.animate([{ opacity: 0 }, { opacity: 0, offset: .8 }, { opacity: 1 }], 340);
+  }
+  const destination = played ? action.target : action.player;
+  if (action.count && destination) {
+    const to = stitchCenter(target(destination)) ?? center;
+    for (let index = 0; index < action.count; index++) {
+      const back = deck.cloneNode(true);
+      back.removeAttribute('id');
+      back.disabled = true;
+      back.tabIndex = -1;
+      back.textContent = '🧸';
+      stitchFlight(back, deckCenter, to, (played ? 220 : 0) + index * 70);
+    }
+  }
+  const effect = action.face === 'reverse' ? $('stitch-direction') : action.face === 'wild' ? $('stitch-color') :
+    action.face === 'skip' ? target(action.target) : null;
+  effect?.animate([{ opacity: .55, transform: 'scale(.85)' }, { opacity: 1, transform: 'scale(1.13)' },
+    { opacity: 1, transform: 'scale(1)' }], { duration: 430, easing: 'ease-out' });
+}
+
 function renderStitch(view) {
+  const previous = stitchTurn;
+  const action = view.last;
+  const canAnimate = stitchConnected && !matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const freshAction = canAnimate && action?.at && action.turn !== previous?.last?.turn;
+  const playedFrom = freshAction && action.player === self && view.top
+    ? stitchCenter($('stitch-hand').querySelector('[data-card="' + view.top.id + '"]')) : undefined;
+  stitchConnected = true;
   if (stitchTurn?.turn !== view.turn || !view.canPlay) stitchWildCard = undefined;
   stitchTurn = view;
   const { members } = state;
@@ -73,6 +165,7 @@ function renderStitch(view) {
   $('stitch-start').hidden = !waiting || !host();
   $('stitch-start').disabled = present < 2;
   $('stitch-board').hidden = waiting;
+  if (!waiting) renderStitchSeats(members, view);
   $('stitch-draw').disabled = !view.canPlay;
   $('stitch-draw').hidden = finished;
   $('stitch-count').textContent = present + ' / 10';
@@ -93,8 +186,17 @@ function renderStitch(view) {
   $('stitch-hand').replaceChildren(...view.hand.map(card => stitchCard(card, card.playable)));
   if (view.top) {
     $('stitch-discard').replaceChildren(stitchCard(view.top));
-    $('stitch-color').textContent = 'Color: ' + stitchColors[view.color][0] +
-      ' · ' + (view.direction > 0 ? 'Sentido horario' : 'Sentido antihorario');
+    const [name, icon] = stitchColors[view.color];
+    $('stitch-color').textContent = icon + ' ' + name;
+    $('stitch-color').dataset.color = view.color;
+    $('stitch-direction').textContent = view.direction > 0 ? '↻ Horario' : '↺ Antihorario';
+  }
+  if (freshAction) animateStitchAction(view, playedFrom);
+  if (canAnimate && previous?.phase === 'waiting' && view.phase === 'playing') {
+    $('stitch-hand').querySelectorAll('.stitch-card').forEach((card, index) => card.animate([
+      { opacity: 0, transform: 'translateY(-22px) rotate(-8deg)' },
+      { opacity: 1, transform: 'none' }
+    ], { duration: 260, delay: index * 45, fill: 'backwards', easing: 'ease-out' }));
   }
   clearInterval(stitchClock);
   updateStitchClock();

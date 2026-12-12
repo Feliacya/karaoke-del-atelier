@@ -28,6 +28,7 @@ function neighbor(game, ids, from) {
 }
 
 function drawCards(game, id, count) {
+  const before = game.hands[id].length;
   for (let index = 0; index < count; index++) {
     if (!game.deck.length && game.pile.length > 1) {
       game.deck = shuffle(game.pile.splice(0, game.pile.length - 1));
@@ -35,6 +36,7 @@ function drawCards(game, id, count) {
     if (!game.deck.length) break;
     game.hands[id].push(game.deck.pop());
   }
+  return game.hands[id].length - before;
 }
 
 function fits(game, card) {
@@ -87,8 +89,8 @@ export function advanceStitch(room, now) {
     return true;
   }
   if (now < game.deadline) return false;
-  drawCards(game, game.active, 1);
-  game.last = { player: game.active, face: 'timeout' };
+  const count = drawCards(game, game.active, 1);
+  game.last = { player: game.active, face: 'timeout', count, at: now, turn: game.turn };
   changeTurn(game, neighbor(game, present, game.active), now);
   return true;
 }
@@ -114,8 +116,8 @@ export function stitchInput(room, member, message, now) {
   if (game.phase !== 'playing' || !game.deadline || game.active !== member.id || message.turn !== game.turn) return false;
   const present = game.order.filter(id => online(room, id));
   if (message.type === 'stitch-draw') {
-    drawCards(game, member.id, 1);
-    game.last = { player: member.id, face: 'draw' };
+    const count = drawCards(game, member.id, 1);
+    game.last = { player: member.id, face: 'draw', count, at: now, turn: game.turn };
     changeTurn(game, neighbor(game, present, member.id), now);
     return true;
   }
@@ -127,15 +129,21 @@ export function stitchInput(room, member, message, now) {
   hand.splice(index, 1);
   game.pile.push(card);
   game.color = card.color ?? message.color;
-  game.last = { player: member.id, face: card.face };
+  game.last = { player: member.id, face: card.face, at: now, turn: game.turn };
   if (!hand.length) {
     finish(game, member.id);
     return true;
   }
   if (card.face === 'reverse') game.direction *= -1;
   let next = neighbor(game, present, member.id);
-  if (card.face === 'draw2' || card.face === 'draw4') drawCards(game, next, card.face === 'draw2' ? 2 : 4);
-  if (card.face === 'skip') next = neighbor(game, present, next);
+  if (card.face === 'draw2' || card.face === 'draw4') {
+    game.last.target = next;
+    game.last.count = drawCards(game, next, card.face === 'draw2' ? 2 : 4);
+  }
+  if (card.face === 'skip') {
+    game.last.target = next;
+    next = neighbor(game, present, next);
+  }
   changeTurn(game, next, now);
   return true;
 }

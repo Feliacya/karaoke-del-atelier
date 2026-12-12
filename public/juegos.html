@@ -269,12 +269,18 @@
 </details>
 <button id="stitch-start" class="primary" type="button" hidden>Iniciar partida</button>
 <div id="stitch-board" hidden>
+<div class="stitch-felt">
+<ul id="stitch-seats" class="stitch-seats" aria-label="Jugadores en la mesa"></ul>
+<div class="stitch-center">
 <div class="stitch-pile">
-<div><div id="stitch-discard"></div><p id="stitch-color"></p></div>
 <button id="stitch-draw" class="stitch-card stitch-back" type="button"><span aria-hidden="true">🧸</span> Robar carta</button>
+<div id="stitch-discard" aria-label="Carta en juego"></div>
+</div>
+<div class="stitch-indicators"><span id="stitch-color"></span><span id="stitch-direction"></span></div>
+</div>
 </div>
 <fieldset id="stitch-colors" hidden><legend>Elige el siguiente color</legend></fieldset>
-<h3>Tu mano</h3>
+<h3 id="stitch-hand-title">Tu mano</h3>
 <div id="stitch-hand" class="stitch-hand"></div>
 </div>
 </section>
