@@ -318,7 +318,7 @@ function mountShell() {
   roblox.target = '_blank';
   roblox.rel = 'noopener noreferrer';
   roblox.setAttribute('aria-label', 'Roblox, jugar Atelier de Peluches (se abre en otra pestaña)');
-  header.append(brand, roblox, actions, nav);
+  header.append(brand, nav, roblox, actions);
   return actions;
 }
 
