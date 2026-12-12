@@ -161,7 +161,7 @@ const decorativeColorRoles = new Set([
   'caramel', 'beige', 'milk coffee', 'pearl gray', 'cream white'
 ]);
 
-function renderRoles(body, data, title = 'Mis roles de Discord', icons = []) {
+function renderRoles(body, data, title = 'Mis roles de Discord') {
   const groups = new Map(roleCategories.map(([category]) => [category, []]));
   for (const role of data.roles ?? []) {
     const label = roleLabel(role.name);
@@ -176,7 +176,6 @@ function renderRoles(body, data, title = 'Mis roles de Discord', icons = []) {
   const panel = make('section', '', 'card role-panel');
   const heading = make('h2', title, 'role-panel-heading');
   heading.prepend(headerIcon('roles'));
-  if (icons.length) heading.append(decorationIcons(icons));
   panel.append(heading);
   for (const [category, labels] of groups) {
     if (!labels.length) continue;
@@ -434,15 +433,16 @@ function profileView(profile, publicPage = false) {
     .filter(role => !role.kind).map(role => roleLabel(role.name));
   const staff = [...new Set(roleNames.filter(label => staffRole.test(label)))];
   const dm = roleNames.find(label => /^dm\s+(?:abiert[oa]|preguntar|cerrad[oa])$/i.test(label));
-  if (level || dm || booster || staff.length) {
+  const icons = profile.decor?.badges ?? [];
+  if (level || dm || booster || staff.length || icons.length) {
     const badges = make('div', '', 'profile-badges');
     if (level) badges.append(make('span', roleLabel(level), 'profile-badge'));
     if (dm) badges.append(make('span', dm.replace(/^dm/i, 'MD'), 'profile-badge profile-dm-badge'));
     for (const label of staff) badges.append(make('span', label, 'profile-badge profile-staff-badge'));
     if (booster) badges.append(make('span', 'Booster', 'profile-badge profile-booster-badge'));
+    if (icons.length) badges.append(decorationIcons(icons));
     name.append(badges);
   }
-  if (!profile.community && profile.decor?.badges?.length) name.append(decorationIcons(profile.decor.badges));
   identity.append(name);
   content.append(identity);
   if (profile.levelProgress) content.append(profileLevel(profile.levelProgress));
@@ -458,9 +458,9 @@ function profileView(profile, publicPage = false) {
   return card;
 }
 
-function renderProfileCommunity(body, community, icons) {
+function renderProfileCommunity(body, community) {
   if (!community) return;
-  renderRoles(body, { roles: community.roleDetails ?? [...new Set(community.roles)].map(name => ({ name })), level: community.level }, 'Roles de Discord', icons);
+  renderRoles(body, { roles: community.roleDetails ?? [...new Set(community.roles)].map(name => ({ name })), level: community.level }, 'Roles de Discord');
 
   const relationships = make('div', '', 'profile-relationships');
   for (const [title, people, empty] of [
@@ -550,9 +550,9 @@ function positionDecoration(sticker, { x, y }) {
 
 function profileCanvas(profile, publicPage = false, controls) {
   const canvas = make('div', '', 'profile-canvas');
-  const { badges = [], plushes = [] } = profile.decor ?? {};
+  const { plushes = [] } = profile.decor ?? {};
   canvas.append(profileView(profile, publicPage));
-  renderProfileCommunity(canvas, profile.community, badges);
+  renderProfileCommunity(canvas, profile.community);
   if (profile.stats.length) {
     const stats = make('section', '', 'card');
     stats.append(make('h2', publicPage || controls ? 'Estadísticas' : 'Mis estadísticas privadas'), statList(profile.stats));

@@ -20,7 +20,7 @@
 .profile-overview>div{flex:1 1 270px;min-width:0}
 .profile-overview .profile-artwork{margin:0;max-height:240px;max-width:min(100%,360px)}
 .profile-name :is(h1,h2){font:600 clamp(1.5rem,4vw,2.5rem)/1.1 Fredoka,sans-serif;margin:0;overflow-wrap:anywhere}
-.profile-badges{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.profile-badges{display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin-top:6px}
 .profile-badge{background:#f4d7e7;color:#692049;border-radius:99px;padding:4px 9px;font-size:.8rem;font-weight:700}
 .profile-booster-badge{background:#eddbfa;color:#602779}
 .profile-relationships{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:0 12px}
