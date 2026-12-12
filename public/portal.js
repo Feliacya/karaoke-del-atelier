@@ -161,7 +161,7 @@ const decorativeColorRoles = new Set([
   'caramel', 'beige', 'milk coffee', 'pearl gray', 'cream white'
 ]);
 
-function renderRoles(body, data, title = 'Mis roles de Discord') {
+function renderRoles(body, data, title = 'Mis roles de Discord', icons = []) {
   const groups = new Map(roleCategories.map(([category]) => [category, []]));
   for (const role of data.roles ?? []) {
     const label = roleLabel(role.name);
@@ -176,6 +176,7 @@ function renderRoles(body, data, title = 'Mis roles de Discord') {
   const panel = make('section', '', 'card role-panel');
   const heading = make('h2', title, 'role-panel-heading');
   heading.prepend(headerIcon('roles'));
+  if (icons.length) heading.append(decorationIcons(icons));
   panel.append(heading);
   for (const [category, labels] of groups) {
     if (!labels.length) continue;
@@ -441,6 +442,7 @@ function profileView(profile, publicPage = false) {
     if (booster) badges.append(make('span', 'Booster', 'profile-badge profile-booster-badge'));
     name.append(badges);
   }
+  if (!profile.community && profile.decor?.badges?.length) name.append(decorationIcons(profile.decor.badges));
   identity.append(name);
   content.append(identity);
   if (profile.levelProgress) content.append(profileLevel(profile.levelProgress));
@@ -456,9 +458,9 @@ function profileView(profile, publicPage = false) {
   return card;
 }
 
-function renderProfileCommunity(body, community) {
+function renderProfileCommunity(body, community, icons) {
   if (!community) return;
-  renderRoles(body, { roles: community.roleDetails ?? [...new Set(community.roles)].map(name => ({ name })), level: community.level }, 'Roles de Discord');
+  renderRoles(body, { roles: community.roleDetails ?? [...new Set(community.roles)].map(name => ({ name })), level: community.level }, 'Roles de Discord', icons);
 
   const relationships = make('div', '', 'profile-relationships');
   for (const [title, people, empty] of [
@@ -517,6 +519,205 @@ function field(label, element) {
   const wrapper = make('label', label);
   wrapper.append(element);
   return wrapper;
+}
+
+function decorationArt(item) {
+  if (!item.image) {
+    const symbol = make('span', item.symbol || '✦', 'decoration-art');
+    symbol.setAttribute('role', 'img');
+    symbol.setAttribute('aria-label', item.name);
+    symbol.title = item.name;
+    return symbol;
+  }
+  const image = make('img', '', 'decoration-art');
+  image.src = item.image;
+  image.alt = image.title = item.name;
+  image.draggable = false;
+  return image;
+}
+
+function decorationIcons(items) {
+  const icons = make('span', '', 'profile-equipped-icons');
+  for (const item of items) icons.append(decorationArt(item));
+  return icons;
+}
+
+function positionDecoration(sticker, { x, y }) {
+  sticker.style.left = x + '%';
+  sticker.style.top = y + '%';
+  sticker.style.transform = 'translate(' + -x + '%, ' + -y + '%)';
+}
+
+function profileCanvas(profile, publicPage = false, controls) {
+  const canvas = make('div', '', 'profile-canvas');
+  const { badges = [], plushes = [] } = profile.decor ?? {};
+  canvas.append(profileView(profile, publicPage));
+  renderProfileCommunity(canvas, profile.community, badges);
+  if (profile.stats.length) {
+    const stats = make('section', '', 'card');
+    stats.append(make('h2', publicPage || controls ? 'Estadísticas' : 'Mis estadísticas privadas'), statList(profile.stats));
+    canvas.append(stats);
+  }
+  const layer = make('div', '', 'profile-decoration-layer');
+  for (const [index, item] of plushes.entries()) {
+    const sticker = make('span', '', 'profile-plush');
+    sticker.append(decorationArt(item));
+    positionDecoration(sticker, item);
+    layer.append(sticker);
+    const control = controls?.[index];
+    if (!control) continue;
+    sticker.classList.add('profile-plush-editable');
+    sticker.onpointerdown = event => {
+      if (event.button !== 0) return;
+      const bounds = layer.getBoundingClientRect();
+      const offset = { x: event.clientX - bounds.left - bounds.width * item.x / 100,
+        y: event.clientY - bounds.top - bounds.height * item.y / 100 };
+      sticker.setPointerCapture(event.pointerId);
+      sticker.onpointermove = move => {
+        for (const [axis, coordinate, start, size] of [
+          ['x', move.clientX, bounds.left, bounds.width], ['y', move.clientY, bounds.top, bounds.height]
+        ]) {
+          control[axis].value = Math.round(Math.max(0, Math.min(100, (coordinate - start - offset[axis]) / size * 100)));
+        }
+        control.update();
+      };
+    };
+    sticker.onlostpointercapture = () => { sticker.onpointermove = null; };
+    control.position = placement => {
+      Object.assign(item, placement);
+      positionDecoration(sticker, item);
+    };
+  }
+  if (plushes.length) canvas.append(layer);
+  return canvas;
+}
+
+async function renderDecorationEditor(panel, profile) {
+  panel.append(make('h2', 'Decorar perfil'));
+  const status = make('p', '', 'decoration-status');
+  status.setAttribute('role', 'status');
+  const endpoint = '/api/cami/cuenta/decoracion';
+  let layout;
+  try {
+    layout = await api(endpoint);
+  } catch (error) {
+    status.textContent = error.message;
+    panel.append(status, retryButton());
+    return;
+  }
+  const form = make('form', '', 'decoration-form');
+  const fields = make('fieldset', '', 'decoration-fields');
+  const preview = make('div');
+  const save = make('button', 'Guardar decoración');
+  const refresh = () => {
+    const { items, badges, plushes } = layout;
+    const byId = new Map(items.map(item => [item.id, item]));
+    fields.replaceChildren(make('legend', 'Artículos de mi inventario'));
+    if (!items.length) {
+      fields.append(make('p', 'Todavía no tienes artículos para decorar el perfil.'), link('/tienda', 'Ir a la tienda'));
+    }
+    const accessories = items.filter(item => item.category !== 'peluche');
+    if (accessories.length) {
+      const choices = make('div', '', 'decoration-options');
+      fields.append(make('h3', 'Iconos junto a los roles'), make('p', 'Puedes equipar hasta tres.'), choices);
+      for (const item of accessories) {
+        const input = make('input');
+        input.type = 'checkbox';
+        input.checked = badges.includes(item.id);
+        input.disabled = !input.checked && badges.length >= 3;
+        input.onchange = () => {
+          layout.badges = input.checked ? [...badges, item.id] : badges.filter(id => id !== item.id);
+          refresh();
+          inputFocusTarget.querySelectorAll('input')[accessories.indexOf(item)]?.focus();
+        };
+        const label = make('label');
+        label.append(input, decorationArt(item), make('span', item.name));
+        choices.append(label);
+      }
+      inputFocusTarget = choices;
+    }
+    const available = items.filter(item => item.category === 'peluche');
+    if (available.length) {
+      const select = make('select');
+      select.setAttribute('aria-label', 'Peluche del inventario');
+      const add = make('button', 'Equipar peluche', 'secondary');
+      add.type = 'button';
+      for (const item of available) {
+        const remaining = item.quantity - plushes.filter(entry => entry.id === item.id).length;
+        if (remaining > 0) select.add(new Option(item.name + ' (' + remaining + ')', item.id));
+      }
+      add.disabled = !select.options.length;
+      select.disabled = add.disabled;
+      add.onclick = () => {
+        plushes.push({ id: select.value, x: 50, y: 10 });
+        refresh();
+      };
+      const picker = make('div', '', 'decoration-picker');
+      picker.append(select, add);
+      fields.append(make('h3', 'Peluches'), picker);
+    }
+    const controls = plushes.map((placement, index) => {
+      const row = make('div', '', 'decoration-placement');
+      const item = byId.get(placement.id);
+      row.append(make('strong', item.name));
+      const control = { update() {
+        placement.x = Number(control.x.value);
+        placement.y = Number(control.y.value);
+        control.position(placement);
+      } };
+      for (const [axis, title] of [['x', 'Horizontal'], ['y', 'Vertical']]) {
+        const input = make('input');
+        input.type = 'range';
+        input.min = 0;
+        input.max = 100;
+        input.value = placement[axis];
+        input.oninput = () => control.update();
+        const label = make('label', title);
+        label.append(input);
+        row.append(label);
+        control[axis] = input;
+      }
+      const remove = make('button', 'Quitar', 'secondary');
+      remove.type = 'button';
+      remove.setAttribute('aria-label', 'Quitar ' + item.name);
+      remove.onclick = () => {
+        plushes.splice(index, 1);
+        refresh();
+      };
+      row.append(remove);
+      fields.append(row);
+      return control;
+    });
+    const decor = { badges: badges.map(id => byId.get(id)),
+      plushes: plushes.map(entry => ({ ...byId.get(entry.id), ...entry })) };
+    preview.replaceChildren(make('h3', 'Vista previa del perfil'),
+      profileCanvas({ ...profile, decor, stats: profile.stats.filter(stat => profile.publicStats?.includes(stat.id)) }, false, controls));
+    save.disabled = !items.length;
+  };
+  let inputFocusTarget;
+  form.append(fields, preview, save, status);
+  panel.append(form);
+  refresh();
+  form.onsubmit = async event => {
+    event.preventDefault();
+    fields.disabled = true;
+    preview.inert = true;
+    save.disabled = true;
+    status.textContent = 'Guardando…';
+    try {
+      const { badges, plushes } = layout;
+      layout = await api(endpoint, { method: 'PUT', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ badges, plushes }) });
+      refresh();
+      status.textContent = 'Decoración guardada.';
+    } catch (error) {
+      status.textContent = error.message;
+    } finally {
+      fields.disabled = false;
+      preview.inert = false;
+      save.disabled = !layout.items.length;
+    }
+  };
 }
 
 async function renderRoleEditor(panel) {
@@ -864,9 +1065,9 @@ async function bankPage(body, user) {
 const shopGuild = 'https://discord.com/channels/1398731590124699788';
 const shopCategories = {
   peluche: 'Peluches', chupete: 'Chupetes', panal: 'Pañales', biberon: 'Biberones',
-  juguete: 'Juguetes', placa: 'Placas', accesorio: 'Accesorios', rol: 'Roles',
-  color: 'Colores', texto: 'Canales de texto', voz: 'Canales de voz', apodo: 'Apodos', bot: 'Bots'
+  juguete: 'Juguetes', placa: 'Placas', accesorio: 'Accesorios', especiales: 'Especiales'
 };
+const specialShopKinds = new Set(['rol', 'color', 'texto', 'voz', 'apodo', 'bot']);
 const shopFields = {
   rol: [['request_name', 'Nombre del rol', 90]],
   color: [['request_name', 'Nombre del rol', 90], ['hex', 'Color hexadecimal (ej. #FFC0CB)', 7]],
@@ -934,7 +1135,7 @@ async function shop(body) {
   const title = make('h2', 'Catálogo del Atelier');
   const choices = make('select');
   choices.setAttribute('aria-label', 'Categoría de la tienda');
-  const category = item => item.category || item.kind;
+  const category = item => specialShopKinds.has(item.kind) ? 'especiales' : item.category || item.kind;
   const categories = [...new Set(items.map(category))];
   categories.sort((a, b) => (shopCategories[a] ?? a).localeCompare(shopCategories[b] ?? b, 'es'));
   for (const key of categories) choices.add(new Option(shopCategories[key] ?? key, key));
@@ -1220,15 +1421,9 @@ async function renderPage(account) {
     if (path === '/comandos') return renderCommands(body);
     if (publicPage) {
       const profile = await api('/api/cami/perfiles/' + path.split('/').at(-1));
-      body.append(profileView(profile, true));
+      body.append(profileCanvas(profile, true));
       body.closest('.workspace').setAttribute('aria-labelledby', 'public-profile-name');
       document.title = profile.name + ' · Atelier de Peluches';
-      renderProfileCommunity(body, profile.community);
-      if (profile.stats.length) {
-        const stats = make('section', '', 'card');
-        stats.append(make('h2', 'Estadísticas'), statList(profile.stats));
-        body.append(stats);
-      }
       return;
     }
     if (!user && account.problem === 'discord') {
@@ -1270,16 +1465,17 @@ async function renderPage(account) {
     if (path === '/ajustes') {
       const roleEditor = make('section', '', 'card role-editor');
       roleEditor.id = 'editar-roles';
-      body.append(profileEditor(profile), roleEditor);
-      await renderRoleEditor(roleEditor);
+      const decorEditor = make('section', '', 'card decoration-editor');
+      decorEditor.id = 'decorar-perfil';
+      body.append(profileEditor(profile), roleEditor, decorEditor);
+      await Promise.all([renderRoleEditor(roleEditor), renderDecorationEditor(decorEditor, profile)]);
       if (location.hash === '#editar-roles') roleEditor.scrollIntoView();
-    }
-    else {
-      body.append(profileView(profile));
-      renderProfileCommunity(body, profile.community);
-      const stats = make('section', '', 'card');
-      stats.append(make('h2', 'Mis estadísticas privadas'), statList(profile.stats), link('/ajustes', 'Editar perfil, roles y visibilidad', 'secondary'));
-      body.append(stats);
+      if (location.hash === '#decorar-perfil') decorEditor.scrollIntoView();
+    } else {
+      const actions = make('div', '', 'profile-edit-actions');
+      actions.append(link('/ajustes', 'Editar perfil', 'secondary'),
+        link('/ajustes#decorar-perfil', 'Decorar perfil', 'secondary'));
+      body.append(actions, profileCanvas(profile));
     }
   } catch (error) {
     status.textContent = error.message;

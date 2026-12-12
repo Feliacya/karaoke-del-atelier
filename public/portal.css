@@ -325,3 +325,21 @@
 .levels-settings label:has(input[type=checkbox]){display:flex;align-items:center;gap:8px}
 .levels-settings fieldset{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:0 12px;border:1px solid var(--stroke);border-radius:10px;margin:12px 0;padding:10px}
 .levels-settings :is(textarea,input:not([type=checkbox]):not([type=color]),select){width:100%;max-width:100%}
+
+.profile-canvas { position: relative; isolation: isolate; display: flow-root; }
+.profile-decoration-layer { position: absolute; inset: 0; z-index: 1; pointer-events: none; }
+.profile-plush { position: absolute; display: grid; place-items: center; width: clamp(48px, 15vw, 96px); aspect-ratio: 1; font-size: 2.2rem; }
+.profile-plush-editable { pointer-events: auto; touch-action: none; cursor: grab; }
+.profile-plush-editable:active { cursor: grabbing; }
+.decoration-art { width: 100%; height: 100%; object-fit: contain; text-align: center; user-select: none; }
+.profile-equipped-icons { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.profile-equipped-icons .decoration-art, .decoration-options .decoration-art { width: 28px; height: 28px; }
+.profile-edit-actions, .decoration-picker { display: flex; gap: 10px; flex-wrap: wrap; }
+.decoration-form, .decoration-fields { display: grid; gap: 12px; min-inline-size: 0; }
+.decoration-fields { border: 1px solid #e7c9db; border-radius: 12px; padding: 12px; }
+.decoration-fields h3, .decoration-fields p, .decoration-status { margin: 0; }
+.decoration-options { display: flex; flex-wrap: wrap; gap: 8px; }
+.decoration-options label, .decoration-placement { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.decoration-options label { padding: 4px 8px; border: 1px solid #e7c9db; border-radius: 8px; }
+.decoration-placement label { display: grid; gap: 4px; }
+.decoration-form > button { justify-self: start; }
