@@ -835,7 +835,9 @@ async function renderDecorationEditor(panel, profile) {
   const form = make('form', '', 'decoration-form');
   const fields = make('fieldset', '', 'decoration-fields');
   const preview = make('div');
-  const save = make('button', 'Guardar decoración para ' + platformName);
+  const save = make('button', 'Guardar decoración para ' + platformName, 'primary decoration-save');
+  const saveBar = make('div', '', 'decoration-save-bar');
+  saveBar.append(save, status);
   const refresh = () => {
     const { items, badges, plushes } = layout;
     const byId = new Map(items.map(item => [item.id, item]));
@@ -904,7 +906,7 @@ async function renderDecorationEditor(panel, profile) {
     save.disabled = !items.length;
   };
   let inputFocusTarget;
-  form.append(fields, preview, save, status);
+  form.append(saveBar, fields, preview);
   panel.append(make('p', 'Estás editando la decoración para ' + platformName + '. Cada formato se guarda por separado.'), form);
   refresh();
   form.onsubmit = async event => {

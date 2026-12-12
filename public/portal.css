@@ -354,6 +354,7 @@
 .profile-equipped-icons { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; }
 .profile-equipped-icons .decoration-art { width: 28px; height: 28px; }
 .profile-edit-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+.decoration-editor.card { overflow: clip; }
 .decoration-form, .decoration-fields { display: grid; gap: 12px; min-inline-size: 0; }
 .decoration-fields { border: 1px solid #e7c9db; border-radius: 12px; padding: 12px; }
 .decoration-fields h3, .decoration-fields p, .decoration-status { margin: 0; }
@@ -364,7 +365,12 @@
 .decoration-options .decoration-art { width: 56px; height: 56px; display: grid; place-items: center; font-size: 2rem; }
 .decoration-item-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px; }
 .decoration-item-actions button { padding: 4px 6px; }
-.decoration-form > button { justify-self: start; }
+.decoration-save-bar { position: sticky; top: 8px; z-index: 2; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; padding: 10px; background: #fff4fa; border: 1px solid var(--stroke); border-radius: 12px; box-shadow: 0 3px 12px #6b325424; }
+.portal-site .decoration-save { min-height: 52px; padding: 12px 20px; font-size: 1rem; text-align: center; }
+.decoration-save-bar .decoration-status:empty { display: none; }
+@media (max-width: 767px) {
+  .decoration-save { width: 100%; }
+}
 
 .decoration-mobile { display: none; }
 @media (max-width: 767px) {
