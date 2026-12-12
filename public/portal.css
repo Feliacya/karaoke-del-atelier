@@ -384,3 +384,16 @@
   .site-actions { position: relative; }
   .notification-menu { position: static; }
 }
+
+@media (max-width: 480px) {
+  #site-header { grid-template-columns: auto auto minmax(0, 1fr); }
+  #site-header .site-actions { min-width: 0; justify-content: flex-end; }
+  #site-header .site-balance { min-width: 0; }
+  .notification-menu .notification-panel { width: min(320px, calc(100vw - 48px)); }
+  .shop-checkout { max-height: min(90dvh, calc(100dvh - 24px)); overflow: auto; }
+  .shop-checkout :is(button, a.secondary), .notification-panel button { min-height: 44px; }
+}
+@media (pointer: coarse) {
+  dialog :is(input:not([type=checkbox]):not([type=range]):not([type=color]), textarea, select),
+  .portal-site .workspace :is(input:not([type=checkbox]):not([type=range]):not([type=color]), textarea, select) { font-size: max(1rem, 16px); }
+}

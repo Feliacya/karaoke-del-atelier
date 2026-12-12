@@ -362,7 +362,9 @@ const drawingBoard = (() => {
 
   function endGesture() {
     clearInterval(timer);
+    const released = pointer;
     pointer = null;
+    if (released != null && board.hasPointerCapture(released)) board.releasePointerCapture(released);
     batch = null;
     schedulePreview();
   }

@@ -288,3 +288,27 @@ footer{border-color:#ffd4e640}
 .audio-level input { grid-row: 2; grid-column: 1 / -1; width: 100%; }
 .audio-level output { font-variant-numeric: tabular-nums; }
 .rank-volume { padding: 8px 16px; }
+
+.room-directory li > div { flex: 1 1 160px; min-width: 0; overflow-wrap: anywhere; }
+.room-head > div { min-width: 0; overflow-wrap: anywhere; }
+.rank-field input[type=file] { width: 100%; max-width: 100%; }
+#drawing-board:not(.connected) { touch-action: auto; }
+@media (max-width: 480px) {
+  .lobby .intro { grid-template-columns: minmax(0, 1fr); }
+  .lobby .intro .welcome-art { display: none; }
+  .welcome-copy, .drawing-paper, .cinema, .video-card { min-width: 0; }
+  .drawing-tools, .cinema-controls, .audio-buttons { justify-content: flex-start; }
+  .drawing-tools button, .cinema-controls :is(button, a), .audio-buttons button,
+  .room-directory button, #telephone-panel button, #room-settings summary { min-height: 44px; }
+  .drawing-tools button, .cinema-controls :is(button, a) { padding-inline: 10px; white-space: normal; }
+  .cinema-controls a { display: inline-flex; align-items: center; }
+  .room-directory .section-title { flex-wrap: wrap; gap: 8px; }
+}
+@media (pointer: coarse) {
+  #lobby :is(input:not([type=checkbox]), select),
+  :is(#studio, #tops, #draw) :is(input:not([type=range]):not([type=color]), textarea, select) { font-size: max(1rem, 16px); }
+}
+
+@media (pointer: coarse) {
+  :is(.drawing-tools, .cinema-controls, .audio-buttons, .room-directory, #telephone-panel) button { touch-action: manipulation; }
+}
