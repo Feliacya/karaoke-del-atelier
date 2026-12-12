@@ -5,7 +5,7 @@ import { homepageRoute } from './homepage.js';
 import { directory, drawInput, drawingHistory, games, lookupFriends, matchesPassword, passwordHash, roomCode, roomSummary, visibleRooms, visibleStrokes } from './game-rooms.js';
 import { advanceTelephone, roundTimes, telephoneInput, telephoneView } from './telephone.js';
 import { countLikes, createKaraokeContest, expireKaraoke, finishScore, karaokeInput, karaokeView, publicResult, scoring, vote } from './scoring.js';
-import { isTopImage, topImage } from './top-images.js';
+import { isTopImage, isTopImageUrl, topImage } from './top-images.js';
 export { AtelierHomepage } from './homepage.js';
 
 export default {
@@ -122,7 +122,7 @@ function revealNext(room, now) {
   const entry = { rank: next.rank, name: member.name, video: member.picks[next.rank - 1], author: next.id, key: crypto.randomUUID() };
   top.revealed.push(entry);
   top.cursor++;
-  const image = isTopImage(entry.video);
+  const image = isTopImage(entry.video) || isTopImageUrl(entry.video);
   const startsAt = now + 1800;
   top.active = {
     ...entry, startsAt, position: 0, playing: true, image,
@@ -137,7 +137,7 @@ function handleTop(room, member, msg, fail, broadcast, kv) {
     case 'top-list':
       if (top.turns) return;
       if (!Array.isArray(msg.picks) || msg.picks.length !== top.size ||
-          !msg.picks.every((id, index) => typeof id === 'string' && (videoId.test(id) ||
+          !msg.picks.every((id, index) => typeof id === 'string' && (videoId.test(id) || isTopImageUrl(id) ||
             (id === 'image:' + member.id + ':' + (index + 1) && kv.get(id))))) {
         return fail('Completa cada puesto con un video de YouTube o una imagen.');
       }

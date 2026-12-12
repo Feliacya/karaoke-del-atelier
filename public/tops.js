@@ -87,6 +87,29 @@ function rankImageUrl(id, rank) {
   return '/api/juegos/imagen?' + params;
 }
 
+function topImageSource(pick) {
+  if (pick.startsWith('image:')) return rankImageUrl(pick);
+  if (pick.startsWith('image-url:')) return pick.slice('image-url:'.length);
+}
+
+function parseImageUrl(value) {
+  try {
+    const url = new URL(value.trim());
+    if (url.protocol === 'https:' && !url.username && !url.password && !url.port &&
+        /\.[a-z]{2,}$/i.test(url.hostname) && !/\.(?:localhost|local|internal|test|invalid)$/i.test(url.hostname) &&
+        url.href.length <= 2048) return 'image-url:' + url.href;
+  } catch {}
+  return null;
+}
+
+function topPick(row, draft = false) {
+  const { value: mode } = row.querySelector('select');
+  if (mode === 'file') return row.dataset.image ?? null;
+  const value = row.querySelector(mode === 'url' ? '.rank-image-url' : '.rank-video-url').value;
+  if (mode === 'url') return draft ? 'image-url:' + value : parseImageUrl(value);
+  return draft ? value : parseVideo(value);
+}
+
 function ensureTopFields(size) {
   const fields = $('top-fields');
   if (fields.childElementCount) return;
@@ -94,57 +117,75 @@ function ensureTopFields(size) {
   try { draft = JSON.parse(localStorage.getItem(draftKey())); } catch {}
   const saveDraft = () => {
     try {
-      localStorage.setItem(draftKey(), JSON.stringify([...fields.children].map(row => row.dataset.image || row.querySelector('input').value)));
+      localStorage.setItem(draftKey(), JSON.stringify([...fields.children].map(row => topPick(row, true))));
     } catch {}
   };
   for (let rank = 1; rank <= size; rank++) {
     const row = document.createElement('div');
     row.className = 'rank-field';
+    const mode = document.createElement('select');
+    mode.id = 'rank-source-' + rank;
+    mode.add(new Option('Video de YouTube', 'video'));
+    mode.add(new Option('Imagen por URL', 'url'));
+    mode.add(new Option('Subir imagen', 'file'));
     const number = document.createElement('label');
-    number.textContent = 'Puesto ' + rank + ' · Enlace de YouTube';
-    number.htmlFor = 'rank-video-' + rank;
+    number.textContent = 'Puesto ' + rank;
+    number.htmlFor = mode.id;
     const input = document.createElement('input');
-    input.id = number.htmlFor;
+    input.id = 'rank-video-' + rank;
+    input.className = 'rank-video-url';
     input.inputMode = 'url';
     input.maxLength = 512;
     input.placeholder = 'https://youtu.be/…';
+    input.setAttribute('aria-label', 'Enlace de YouTube para el puesto ' + rank);
+    const imageUrl = document.createElement('input');
+    imageUrl.className = 'rank-image-url';
+    imageUrl.inputMode = 'url';
+    imageUrl.maxLength = 2048;
+    imageUrl.placeholder = 'https://ejemplo.com/imagen.jpg';
+    imageUrl.setAttribute('aria-label', 'URL de imagen para el puesto ' + rank);
     const upload = document.createElement('input');
     upload.type = 'file';
     upload.accept = 'image/jpeg,image/png,image/gif';
     upload.id = 'rank-image-' + rank;
-    const label = document.createElement('label');
-    label.textContent = 'O sube una imagen';
-    label.htmlFor = upload.id;
+    upload.setAttribute('aria-label', 'Subir imagen para el puesto ' + rank);
     const status = document.createElement('small');
     status.setAttribute('role', 'status');
     const previous = draft?.[rank - 1] ?? ownPicks?.[rank - 1] ?? '';
     if (previous.startsWith('image:')) {
       row.dataset.image = previous;
-      status.textContent = 'Imagen guardada.';
+      mode.value = 'file';
+    } else if (previous.startsWith('image-url:')) {
+      imageUrl.value = previous.slice('image-url:'.length);
+      mode.value = 'url';
     } else input.value = /^[\w-]{11}$/.test(previous) ? watchUrl(previous) : previous;
     const preview = document.createElement('img');
     preview.className = 'rank-preview';
     preview.alt = '';
-    preview.hidden = true;
+    preview.referrerPolicy = 'no-referrer';
     function updatePreview() {
       const video = parseVideo(input.value);
-      preview.hidden = !video;
-      if (video) preview.src = thumbnail(video);
+      const source = mode.value === 'video' && video ? thumbnail(video) : null;
+      preview.hidden = !source;
+      if (source) preview.src = source;
       else preview.removeAttribute('src');
     }
-    updatePreview();
-    input.oninput = () => {
-      delete row.dataset.image;
-      status.textContent = '';
-      upload.value = '';
+    function updateMode() {
+      input.hidden = mode.value !== 'video';
+      imageUrl.hidden = mode.value !== 'url';
+      upload.hidden = mode.value !== 'file';
+      status.textContent = mode.value === 'file' && row.dataset.image ? 'Imagen guardada.' : '';
       updatePreview();
-      saveDraft();
-    };
+    }
+    updateMode();
+    mode.onchange = () => { updateMode(); saveDraft(); };
+    input.oninput = () => { updatePreview(); saveDraft(); };
+    imageUrl.oninput = saveDraft;
     upload.onchange = async () => {
       const file = upload.files[0];
       if (!file) return;
       row.dataset.loading = 'true';
-      upload.disabled = input.disabled = true;
+      upload.disabled = mode.disabled = true;
       status.textContent = 'Subiendo imagen…';
       try {
         if (file.size > 1572864) throw new Error('La imagen debe pesar hasta 1,5 MB.');
@@ -154,8 +195,6 @@ function ensureTopFields(size) {
         const data = await response.json().catch(() => ({}));
         if (!response.ok) throw new Error(data.error || 'No se pudo subir la imagen.');
         row.dataset.image = data.id;
-        input.value = '';
-        preview.hidden = true;
         status.textContent = 'Imagen guardada.';
         saveDraft();
       } catch (error) {
@@ -163,10 +202,10 @@ function ensureTopFields(size) {
         upload.value = '';
       } finally {
         delete row.dataset.loading;
-        upload.disabled = input.disabled = false;
+        upload.disabled = mode.disabled = false;
       }
     };
-    row.append(number, input, label, upload, status, preview);
+    row.append(number, mode, input, imageUrl, upload, status, preview);
     fields.append(row);
   }
 }
@@ -175,11 +214,14 @@ $('top-form').onsubmit = event => {
   event.preventDefault();
   const rows = Array.from($('top-fields').children);
   if (rows.some(row => row.dataset.loading)) return notice('Espera a que terminen las subidas.');
-  const picks = rows.map(row => row.dataset.image || parseVideo(row.querySelector('input').value));
+  const picks = rows.map(row => topPick(row));
   const invalid = picks.indexOf(null);
   if (invalid !== -1) {
-    notice('Añade un video o una imagen al puesto ' + (invalid + 1) + '.');
-    rows[invalid].querySelector('input').focus();
+    const row = rows[invalid];
+    const mode = row.querySelector('select').value;
+    notice((mode === 'url' ? 'Pega un enlace HTTPS directo a la imagen del puesto ' :
+      'Completa el puesto ') + (invalid + 1) + '.');
+    row.querySelector('input:not([hidden])').focus();
     return;
   }
   send('top-list', { picks });
@@ -278,11 +320,13 @@ function renderTop() {
     row.className = 'track';
     const link = document.createElement('a');
     link.className = 'history-reveal';
-    link.href = entry.video.startsWith('image:') ? rankImageUrl(entry.video) : watchUrl(entry.video);
+    const image = topImageSource(entry.video);
+    link.href = image || watchUrl(entry.video);
     link.target = '_blank';
     link.rel = 'noopener noreferrer';
     const preview = document.createElement('img');
-    preview.src = entry.video.startsWith('image:') ? rankImageUrl(entry.video) : thumbnail(entry.video);
+    preview.referrerPolicy = 'no-referrer';
+    preview.src = image || thumbnail(entry.video);
     preview.alt = '';
     preview.loading = 'lazy';
     link.append(preview, document.createTextNode('Puesto ' + entry.rank + ' · ' + entry.name));
@@ -365,7 +409,7 @@ function syncCinema() {
     cinemaKey = active.key;
     cinemaError = null;
     $('top-image').hidden = !active.image;
-    if (active.image) $('top-image').src = rankImageUrl(active.video);
+    if (active.image) $('top-image').src = topImageSource(active.video);
     else $('top-poster').src = thumbnail(active.video);
     $('top-sound').hidden = !cinemaMuted;
   }

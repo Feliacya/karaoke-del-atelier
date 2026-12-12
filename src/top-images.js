@@ -4,6 +4,13 @@ export function isTopImage(value) {
   return typeof value === 'string' && imageKey.test(value);
 }
 
+export function isTopImageUrl(value) {
+  if (typeof value !== 'string' || !value.startsWith('image-url:') || value.length > 2058) return false;
+  const url = URL.parse(value.slice('image-url:'.length));
+  return Boolean(url && url.protocol === 'https:' && !url.username && !url.password && !url.port &&
+    /\.[a-z]{2,}$/i.test(url.hostname) && !/\.(?:localhost|local|internal|test|invalid)$/i.test(url.hostname));
+}
+
 export async function topImage(request, storage, room, guestMode) {
   if (!room?.top) return new Response(null, { status: 404 });
   const url = new URL(request.url);
