@@ -223,5 +223,11 @@ footer{border-color:#ffd4e640}
 .telephone-story-entry { padding: 12px; }
 .telephone-story-entry + .telephone-story-entry { background: #f8e5f0; border-top: 1px solid #e5c6d9; }
 .telephone-story-entry strong { display: block; color: #76264c; }
-.telephone-story-entry p { margin: 6px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.telephone-story-entry p {
+  margin: 6px 0 0;
+  color: #401830;
+  font: 600 clamp(1.4rem, 3.5vw, 2rem)/1.35 DynaPuff, Fredoka, sans-serif;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
 .telephone-story-entry canvas { display: block; width: 100%; height: auto; margin-top: 8px; border-radius: 8px; background: #fff; }
