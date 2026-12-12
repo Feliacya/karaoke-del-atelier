@@ -191,13 +191,18 @@ function connect(resume) {
       notice('La sala se abrió en otra pestaña.');
       return;
     }
+    if (event.code === 4002) {
+      forgetSession(roomCode);
+      location.replace('/juegos?conexion=anfitrion');
+      return;
+    }
     if (event.code === 4000) return;
     const previous = readSession(roomCode) || resumeSession;
     if (!previous) {
       notice('No se pudo conectar con la sala.');
       return;
     }
-    reconnectUntil ||= Date.now() + 115000;
+    reconnectUntil ||= Date.now() + (state?.originalHost === self ? 295000 : 115000);
     if (Date.now() < reconnectUntil) {
       notice('Se perdió la conexión. Intentando volver a la sala…');
       setTimeout(() => connect(previous), 1600);
@@ -272,7 +277,10 @@ function resumeOnEntry() {
     $('return-room').hidden = false;
   } catch {}
 }
-if (new URLSearchParams(location.search).has('conexion')) notice('La sesión anterior expiró. Puedes intentar entrar de nuevo.');
+const connectionStatus = new URLSearchParams(location.search).get('conexion');
+if (connectionStatus) notice(connectionStatus === 'anfitrion'
+  ? 'La sala se cerró porque el anfitrión no volvió en cinco minutos.'
+  : 'La sesión anterior expiró. Puedes intentar entrar de nuevo.');
 
 function updatePasswordField() {
   const needsPassword = roomCode ? joiningRoom?.locked : $('room-lock').checked;
@@ -326,6 +334,7 @@ async function refreshRooms() {
       const caption = document.createElement('small');
       caption.textContent = gameNames[room.mode] + ' · ' + room.host + ' · ' + room.count + '/10' +
         (room.karaokeMode ? ' · Por puntos' : '') +
+        (room.hostReturnsBy ? ' · Esperando al anfitrión' : '') +
         (room.drawingMode ? ' · ' + (room.drawingMode === 'normal' ? 'Normal' : 'Libre') : '') +
         (room.visibility === 'friends' ? ' · Solo amigos' : '') + (room.locked ? ' · Con contraseña' : '');
       details.append(name, caption);

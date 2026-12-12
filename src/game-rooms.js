@@ -8,7 +8,9 @@ export function directory(env) {
 export function roomSummary(room) {
   if (room.visibility === 'private') return null;
   const online = [...room.members.values()].filter(member => !member.disconnectedUntil);
-  if (!online.length) return null;
+  const originalHost = room.members.get(room.originalHost);
+  const hostReturnsBy = originalHost?.disconnectedUntil || undefined;
+  if (!online.length && !hostReturnsBy) return null;
   const drawingMode = room.drawing ? room.drawing.mode ?? 'free' : undefined;
   const defaultTitle = drawingMode === 'normal' ? 'Dibujos del Atelier' :
     drawingMode === 'free' ? 'Pizarra compartida' : 'Sala de Karaoke';
@@ -16,7 +18,7 @@ export function roomSummary(room) {
     code: room.code, visibility: room.visibility ?? 'public',
     owner: room.visibility === 'friends' ? room.owner : undefined, mode: room.top ? 'tops' : room.drawing ? 'draw' : 'karaoke',
     title: room.top?.title || room.title || defaultTitle,
-    host: room.members.get(room.host)?.name || online[0].name,
+    host: originalHost?.name || room.members.get(room.host)?.name || online[0]?.name, hostReturnsBy,
     count: online.length, locked: Boolean(room.password), drawingMode,
     available: room.members.size < 10 && !room.top?.turns && !room.drawing?.telephone && (!room.contest || room.contest.phase === 'songs'),
     karaokeMode: room.contest ? 'points' : undefined

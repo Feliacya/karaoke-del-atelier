@@ -81,6 +81,7 @@ export default {
 };
 
 const reconnectMs = 120000;
+const hostReconnectMs = 300000;
 const rewardTimeoutMs = 10000;
 const maxRewardAttempts = 8;
 const chatLimit = 50;
@@ -93,7 +94,7 @@ function send(socket, payload) {
 function publicState(room) {
   const { code, host, current, queue, playback, members } = room;
   const state = {
-    type: 'state', code, host, visibility: room.visibility ?? 'public', title: room.title, drawing: Boolean(room.drawing), drawingMode: room.drawing?.mode ?? 'free', current, queue, playback, volume: room.volume ?? 100, now: Date.now(),
+    type: 'state', code, host, originalHost: room.originalHost ?? host, visibility: room.visibility ?? 'public', title: room.title, drawing: Boolean(room.drawing), drawingMode: room.drawing?.mode ?? 'free', current, queue, playback, volume: room.volume ?? 100, now: Date.now(),
     members: [...members.values()].map(({ id, name, username, avatar, mic, disconnectedUntil, generation }) => ({ id, name, username, avatar, mic, online: !disconnectedUntil, generation }))
   };
   if (room.top) {
@@ -230,7 +231,11 @@ export class KaraokeRoom extends DurableObject {
         else this.ctx.storage.kv.delete('listing:' + code);
         return new Response(null, { status: 204 });
       }
-      const rooms = Array.from(this.ctx.storage.kv.list({ prefix: 'listing:' }), ([, summary]) => summary);
+      const rooms = [];
+      for (const [key, summary] of this.ctx.storage.kv.list({ prefix: 'listing:' })) {
+        if (summary.hostReturnsBy && summary.hostReturnsBy <= Date.now()) this.ctx.storage.kv.delete(key);
+        else rooms.push(summary);
+      }
       return Response.json({ rooms }, { headers: { 'Cache-Control': 'no-store' } });
     }
     const [client, server] = Object.values(new WebSocketPair());
@@ -421,6 +426,11 @@ export class KaraokeRoom extends DurableObject {
     const fail = message => send(socket, { type: 'error', message });
     const broadcast = room => this.broadcast(room);
     let room = this.ctx.storage.kv.get('room');
+    if (room && this.hostExpired(room, now)) {
+      await this.closeRoom(room, true);
+      if (!session.id) return fail('La sala se cerró porque el anfitrión no volvió.');
+      return;
+    }
     let member = room?.members.get(session.id);
     if (!member) {
       if (msg.type === 'resume') {
@@ -441,7 +451,7 @@ export class KaraokeRoom extends DurableObject {
           if (socket.deserializeAttachment()?.id || socket.readyState !== WebSocket.OPEN) return;
           room = this.ctx.storage.kv.get('room');
           restored = room?.members.get(msg.id);
-          if (!restored || restored.token !== msg.token || (restored.disconnectedUntil && restored.disconnectedUntil <= Date.now())) {
+          if (!restored || this.hostExpired(room, Date.now()) || restored.token !== msg.token || (restored.disconnectedUntil && restored.disconnectedUntil <= Date.now())) {
             return send(socket, { type: 'resume-unavailable' });
           }
         }
@@ -457,7 +467,7 @@ export class KaraokeRoom extends DurableObject {
           restored.username = session.identity.username;
         }
         restored.mic = false;
-        if (room.members.get(room.host)?.disconnectedUntil) room.host = restored.id;
+        if (room.originalHost === restored.id || room.members.get(room.host)?.disconnectedUntil) room.host = restored.id;
         restored.generation = (restored.generation || 0) + 1;
         session.id = restored.id;
         socket.serializeAttachment(session);
@@ -499,6 +509,7 @@ export class KaraokeRoom extends DurableObject {
         if (session.identity && [...room.members.values()].some(person => person.discordId === session.identity.id)) {
           return fail('Ya tienes una sesión en esta sala. Vuelve desde el navegador donde entraste.');
         }
+        if (this.hostExpired(room, Date.now())) return fail('La sala se cerró porque el anfitrión no volvió.');
         if (room.members.size >= 10) return fail('La sala está llena (10 personas).');
         if (room.top?.turns || room.drawing?.telephone || (room.contest && room.contest.phase !== 'songs')) return fail('La partida ya empezó. Puedes entrar en una nueva sala.');
       } else {
@@ -541,6 +552,7 @@ export class KaraokeRoom extends DurableObject {
       };
       session.id = member.id;
       socket.serializeAttachment(session);
+      room.originalHost ??= room.host ?? member.id;
       room.members.set(member.id, member);
       if (!room.host || room.members.get(room.host)?.disconnectedUntil) room.host = member.id;
       this.welcome(socket, room, member);
@@ -635,7 +647,8 @@ export class KaraokeRoom extends DurableObject {
     const room = this.ctx.storage.kv.get('room');
     const member = room?.members.get(id);
     if (!member || member.disconnectedUntil) return;
-    member.disconnectedUntil = Date.now() + reconnectMs;
+    room.originalHost ??= room.host;
+    member.disconnectedUntil = Date.now() + (id === room.originalHost ? hostReconnectMs : reconnectMs);
     member.mic = false;
     if (room.host === id) {
       room.host = [...room.members.values()].find(person => !person.disconnectedUntil)?.id ?? id;
@@ -643,28 +656,45 @@ export class KaraokeRoom extends DurableObject {
     return this.broadcast(room);
   }
 
+  hostExpired(room, now) {
+    const deadline = room.members.get(room.originalHost)?.disconnectedUntil;
+    return Boolean(deadline && deadline <= now);
+  }
+
+  async scheduleRemainingReward() {
+    const reward = this.ctx.storage.kv.get('reward');
+    if (reward?.next) await this.ctx.storage.setAlarm(reward.next);
+    else this.ctx.storage.kv.delete('reward');
+  }
+
+  async closeRoom(room, hostExpired = false) {
+    this.syncDirectory(room.code, null);
+    this.ctx.storage.kv.delete('room');
+    for (const prefix of ['telephone:', 'image:']) {
+      for (const [key] of this.ctx.storage.kv.list({ prefix })) this.ctx.storage.kv.delete(key);
+    }
+    if (hostExpired) {
+      for (const peer of this.ctx.getWebSockets()) {
+        if (peer.readyState === WebSocket.OPEN && room.members.has(peer.deserializeAttachment()?.id)) {
+          peer.close(4002, 'El anfitrión no volvió');
+        }
+      }
+    }
+    await this.scheduleRemainingReward();
+  }
+
   async alarm() {
+    const initial = this.ctx.storage.kv.get('room');
+    if (initial && this.hostExpired(initial, Date.now())) await this.closeRoom(initial, true);
     await this.settleRewards();
     const room = this.ctx.storage.kv.get('room');
-    if (!room) return;
+    if (!room) return this.scheduleRemainingReward();
     const now = Date.now();
+    if (this.hostExpired(room, now)) return this.closeRoom(room, true);
     for (const [id, member] of room.members) {
       if (member.disconnectedUntil && member.disconnectedUntil <= now) room.members.delete(id);
     }
-    if (!room.members.size) {
-      this.syncDirectory(room.code, null);
-      const reward = this.ctx.storage.kv.get('reward');
-      if (reward?.next) {
-        await this.ctx.storage.setAlarm(reward.next);
-        return;
-      }
-      this.ctx.storage.kv.delete('room');
-      this.ctx.storage.kv.delete('reward');
-      for (const prefix of ['telephone:', 'image:']) {
-        for (const [key] of this.ctx.storage.kv.list({ prefix })) this.ctx.storage.kv.delete(key);
-      }
-      return;
-    }
+    if (!room.members.size) return this.closeRoom(room);
     if (!room.members.has(room.host)) {
       room.host = ([...room.members.values()].find(person => !person.disconnectedUntil) ??
         room.members.values().next().value).id;
