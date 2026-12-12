@@ -4,6 +4,7 @@ import { camiRoute } from './cami.js';
 import { homepageRoute } from './homepage.js';
 import { directory, drawInput, drawingHistory, games, matchesPassword, passwordHash, roomCode, roomSummary, visibleStrokes } from './game-rooms.js';
 import { advanceTelephone, roundTimes, telephoneInput, telephoneView } from './telephone.js';
+import { countLikes, createKaraokeContest, expireKaraoke, finishScore, karaokeInput, karaokeView, publicResult, scoring, vote } from './scoring.js';
 export { AtelierHomepage } from './homepage.js';
 
 export default {
@@ -91,15 +92,16 @@ function revealNext(room, now) {
   const next = top.turns[top.cursor];
   if (!next) {
     top.active = null;
+    if (top.scoring) finishScore(top.scoring, top.revealed.map(entry => entry.author), id => countLikes(top.scoring, top.revealed, id));
     return;
   }
   const member = room.members.get(next.id);
-  const entry = { rank: next.rank, name: member.name, video: member.picks[next.rank - 1] };
+  const entry = { rank: next.rank, name: member.name, video: member.picks[next.rank - 1], author: next.id, key: crypto.randomUUID() };
   top.revealed.push(entry);
   top.cursor++;
   const startsAt = now + 1800;
   top.active = {
-    ...entry, key: crypto.randomUUID(), startsAt, position: 0, playing: true,
+    ...entry, startsAt, position: 0, playing: true,
     offset: top.clip ? null : 0,
     endsAt: top.clip ? now + 20000 : startsAt + 45000
   };
@@ -126,9 +128,14 @@ function handleTop(room, member, msg, fail, broadcast) {
       if (players.length < 2 || players.some(person => !person.picks)) {
         return fail('Deben participar al menos dos personas y todas deben confirmar su lista.');
       }
+      top.scoring = scoring(players);
       top.turns = Array.from({ length: top.size }, (_, index) => top.size - index)
         .flatMap(rank => players.map(({ id }) => ({ rank, id })));
       revealNext(room, Date.now());
+      break;
+    case 'top-vote':
+      if (!top.active || top.active.key !== msg.key || typeof msg.value !== 'boolean' ||
+          !vote(top.scoring, member.id, msg.key, top.active.author, msg.value)) return;
       break;
     case 'top-duration': {
       const active = top.active;
@@ -241,21 +248,85 @@ export class KaraokeRoom extends DurableObject {
   async broadcast(room) {
     this.ctx.storage.kv.put('room', room);
     this.syncDirectory(room.code, roomSummary(room));
+    this.prepareRewards(room);
     const deadlines = [...room.members.values()].map(member => member.disconnectedUntil).filter(Boolean);
     if (Number.isFinite(room.top?.active?.endsAt)) deadlines.push(room.top.active.endsAt);
     if (room.drawing?.telephone?.deadline) deadlines.push(room.drawing.telephone.deadline);
+    if (room.contest?.deadline) deadlines.push(room.contest.deadline);
+    const reward = this.ctx.storage.kv.get('reward');
+    if (reward?.next) deadlines.push(reward.next);
     if (deadlines.length) await this.ctx.storage.setAlarm(Math.max(Date.now(), Math.min(...deadlines)));
     else await this.ctx.storage.deleteAlarm();
     // A newer input may have arrived while the alarm write was pending.
     room = this.ctx.storage.kv.get('room');
     if (!room) return;
-    this.sendToRoom(room, publicState(room));
+    this.sendToRoom(room, { ...publicState(room), rewards: this.rewardState(room) });
+    if (room.contest || room.top?.scoring) {
+      for (const peer of this.ctx.getWebSockets()) {
+        const id = peer.deserializeAttachment()?.id;
+        if (!room.members.has(id)) continue;
+        if (room.contest) send(peer, { type: 'karaoke-contest', ...karaokeView(room, id) });
+        if (room.top?.scoring) {
+          const { active, scoring } = room.top;
+          send(peer, { type: 'top-score', key: active?.key, canVote: Boolean(active && active.author !== id && scoring.players[id]),
+            value: scoring.votes[active?.key]?.[id], result: publicResult(scoring) });
+        }
+      }
+    }
     if (room.drawing?.mode === 'normal') {
-      const shared = room.drawing.telephone?.deadline ? null : telephoneView(room, null, this.ctx.storage.kv);
+      const shared = !room.drawing.telephone ? telephoneView(room, null, this.ctx.storage.kv) : null;
       for (const peer of this.ctx.getWebSockets()) {
         const id = peer.deserializeAttachment()?.id;
         if (room.members.has(id)) send(peer, { type: 'telephone', ...(shared ?? telephoneView(room, id, this.ctx.storage.kv)) });
       }
+    }
+  }
+
+  prepareRewards(room) {
+    if (this.ctx.storage.kv.get('reward')) return;
+    const game = room.contest ? 'karaoke' : room.top ? 'tops' : 'draw';
+    const result = (room.contest?.scores ?? room.top?.scoring ?? room.drawing?.telephone?.scoring)?.result;
+    if (!result) return;
+    const players = result.filter(player => player.discordId).map(player => ({ id: player.discordId, score: player.score }));
+    this.ctx.storage.kv.put('reward', players.length >= 2 ?
+      { game, code: room.code, players, next: Date.now(), attempts: 0 } : { skipped: true });
+  }
+
+  rewardState(room) {
+    const reward = this.ctx.storage.kv.get('reward');
+    if (!reward) return;
+    if (reward.payouts) {
+      const players = (room.contest?.scores ?? room.top?.scoring ?? room.drawing?.telephone?.scoring).players;
+      return { payouts: Object.fromEntries(Object.entries(players).map(([id, player]) => [id, reward.payouts[player.discordId] ?? 0])) };
+    }
+    return { status: reward.skipped ? 'skipped' : reward.failed ? 'failed' : 'pending' };
+  }
+
+  async settleRewards() {
+    const job = this.ctx.storage.kv.get('reward');
+    if (!job?.next || job.next > Date.now()) return;
+    try {
+      const url = new URL('/juegos/recompensas', this.env.CAMI_API_ORIGIN);
+      if (url.protocol !== 'https:' || !this.env.ATELIER_WEB_TOKEN) throw new Error('Recompensas sin configurar');
+      const response = await fetch(url, {
+        method: 'POST', headers: { Authorization: 'Bearer ' + this.env.ATELIER_WEB_TOKEN, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ game: job.game, code: job.code, players: job.players }),
+        redirect: 'error', signal: AbortSignal.timeout(10000)
+      });
+      if (response.status === 400) {
+        this.ctx.storage.kv.put('reward', { failed: true });
+        console.error('Resultado de juego rechazado', job.code);
+        return;
+      }
+      if (!response.ok) throw new Error('Cami respondió ' + response.status);
+      const { payouts } = await response.json();
+      if (!payouts || job.players.some(player => !Number.isSafeInteger(payouts[player.id]))) throw new Error('Recibo inválido');
+      this.ctx.storage.kv.put('reward', { payouts });
+    } catch (error) {
+      job.attempts++;
+      job.next = Date.now() + Math.min(3600000, 5000 * 2 ** Math.min(job.attempts, 10));
+      this.ctx.storage.kv.put('reward', job);
+      console.error('Premios pendientes', job.code, error.message);
     }
   }
 
@@ -354,7 +425,7 @@ export class KaraokeRoom extends DurableObject {
           return fail('Ya tienes una sesión en esta sala. Vuelve desde el navegador donde entraste.');
         }
         if (room.members.size >= 10) return fail('La sala está llena (10 personas).');
-        if (room.top?.turns || room.drawing?.telephone) return fail('La partida ya empezó. Puedes entrar en una nueva sala.');
+        if (room.top?.turns || room.drawing?.telephone || (room.contest && room.contest.phase !== 'songs')) return fail('La partida ya empezó. Puedes entrar en una nueva sala.');
       } else {
         if (session.joining || room) return fail('No se pudo crear la sala.');
         const code = session.code;
@@ -371,6 +442,7 @@ export class KaraokeRoom extends DurableObject {
           if (this.ctx.storage.kv.get('room')) return fail('No se pudo crear la sala.');
           room.password = { salt: [...salt], hash: [...new Uint8Array(hash)] };
         }
+        if (msg.mode === 'karaoke' && msg.karaokeMode === 'points') room.contest = createKaraokeContest();
         if (msg.mode === 'draw') {
           if (msg.drawingMode === 'normal') {
             if (!roundTimes.includes(msg.seconds)) return fail('Elige un tiempo válido por turno.');
@@ -416,6 +488,10 @@ export class KaraokeRoom extends DurableObject {
       return;
     }
     if (room.top) return handleTop(room, member, msg, fail, broadcast);
+    if (room.contest && msg.type !== 'mic' && msg.type !== 'signal') {
+      if (karaokeInput(room, member, msg, now, fail)) return broadcast(room);
+      return;
+    }
     switch (msg.type) {
       case 'add': {
         if (typeof msg.video !== 'string' || !videoId.test(msg.video)) return fail('Usa un enlace válido de YouTube.');
@@ -435,7 +511,8 @@ export class KaraokeRoom extends DurableObject {
         room.playback = { position: Math.max(0, Math.min(43200, msg.position)), at: Date.now(), playing: msg.playing };
         break;
       case 'mic':
-        member.mic = msg.active === true;
+        member.mic = msg.active === true && (!room.contest ||
+          (room.contest.phase === 'singing' && room.contest.singer === member.id));
         break;
       case 'signal': {
         const target = room.members.get(msg.to);
@@ -484,6 +561,7 @@ export class KaraokeRoom extends DurableObject {
   }
 
   async alarm() {
+    await this.settleRewards();
     const room = this.ctx.storage.kv.get('room');
     if (!room) return;
     const now = Date.now();
@@ -492,7 +570,13 @@ export class KaraokeRoom extends DurableObject {
     }
     if (!room.members.size) {
       this.syncDirectory(room.code, null);
+      const reward = this.ctx.storage.kv.get('reward');
+      if (reward?.next) {
+        await this.ctx.storage.setAlarm(reward.next);
+        return;
+      }
       this.ctx.storage.kv.delete('room');
+      this.ctx.storage.kv.delete('reward');
       for (const [key] of this.ctx.storage.kv.list({ prefix: 'telephone:' })) this.ctx.storage.kv.delete(key);
       return;
     }
@@ -502,6 +586,7 @@ export class KaraokeRoom extends DurableObject {
     }
     if (Number.isFinite(room.top?.active?.endsAt) && room.top.active.endsAt <= now) revealNext(room, now);
     advanceTelephone(room, now, this.ctx.storage.kv);
+    expireKaraoke(room, now);
     return this.broadcast(room);
   }
 

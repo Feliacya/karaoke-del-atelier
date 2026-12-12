@@ -162,6 +162,8 @@ function connect(resume) {
       render();
       syncVideo();
     }
+    if (msg.type === 'karaoke-contest') renderKaraokeContest(msg);
+    if (msg.type === 'top-score') renderTopVotes(msg);
     if (msg.type === 'telephone') drawingBoard.telephone(msg);
     if (['draw-stroke', 'draw-reset', 'draw-history', 'draw-controls'].includes(msg.type)) drawingBoard.receive(msg);
     if (msg.type === 'signal') handleSignal(msg.from, msg.data);
@@ -319,6 +321,7 @@ async function refreshRooms() {
       name.textContent = room.title;
       const caption = document.createElement('small');
       caption.textContent = gameNames[room.mode] + ' · ' + room.host + ' · ' + room.count + '/10' +
+        (room.karaokeMode ? ' · Por puntos' : '') +
         (room.drawingMode ? ' · ' + (room.drawingMode === 'normal' ? 'Normal' : 'Libre') : '') +
         (room.locked ? ' · Con contraseña' : '');
       details.append(name, caption);
@@ -555,6 +558,7 @@ function connectPeer(id, generation) {
   const audio = document.createElement('audio');
   audio.autoplay = true;
   audio.playsInline = true;
+  if (contestTurn) audio.muted = contestTurn.phase !== 'singing' || contestTurn.singerId !== id;
   document.body.append(audio);
   const peer = { pc, audio, generation, created: Date.now(), candidates: [], tasks: Promise.resolve(), sender: null };
   peers.set(id, peer);
@@ -647,6 +651,10 @@ $('mic').onclick = async () => {
       const stream = await navigator.mediaDevices.getUserMedia({
         audio: { echoCancellation: true, noiseSuppression: false, autoGainControl: false }
       });
+      if (contestTurn && (contestTurn.phase !== 'singing' || contestTurn.singerId !== self)) {
+        stream.getTracks().forEach(track => track.stop());
+        return;
+      }
       microphone = stream.getAudioTracks()[0];
       microphone.onended = () => {
         if (!microphone || microphone.readyState !== 'ended') return;
@@ -658,7 +666,7 @@ $('mic').onclick = async () => {
   } catch {
     notice('No se pudo abrir el micrófono. Revisa el permiso del navegador.');
   } finally {
-    button.disabled = false;
+    button.disabled = Boolean(contestTurn && (contestTurn.phase !== 'singing' || contestTurn.singerId !== self));
   }
 };
 function updateMic() {

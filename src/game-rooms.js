@@ -16,7 +16,8 @@ export function roomSummary(room) {
     title: room.top?.title || room.title || defaultTitle,
     host: room.members.get(room.host)?.name || online[0].name,
     count: online.length, locked: Boolean(room.password), drawingMode,
-    available: room.members.size < 10 && !room.top?.turns && !room.drawing?.telephone
+    available: room.members.size < 10 && !room.top?.turns && !room.drawing?.telephone && (!room.contest || room.contest.phase === 'songs'),
+    karaokeMode: room.contest ? 'points' : undefined
   };
 }
 

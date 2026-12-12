@@ -13,6 +13,7 @@
 <script src="/chat.js" defer></script>
 <script src="/tops.js" defer></script>
 <script src="/drawing.js" defer></script>
+<script src="/scoring.js" defer></script>
 </head>
 <body>
 <header id="site-header"></header>
@@ -68,6 +69,10 @@
 <div id="room-title-field" hidden><label for="room-name">Nombre de la sala (opcional)</label><input id="room-name" maxlength="70"></div>
 <label class="check" id="lock-field"><input id="room-lock" type="checkbox"> Proteger la sala con contraseña</label>
 <div id="password-field" hidden><label for="room-password">Contraseña de la sala</label><input id="room-password" type="password" maxlength="64" autocomplete="off"></div>
+<div id="karaoke-settings">
+<label for="karaoke-mode">Modo de Karaoke</label>
+<select id="karaoke-mode"><option value="free">Libre</option><option value="points">Por puntos</option></select>
+</div>
 <div id="drawing-settings" hidden>
 <label for="drawing-mode">Modo de dibujo</label>
 <select id="drawing-mode"><option value="normal">Normal · Teléfono dibujado</option><option value="free">Libre · Pizarra compartida</option></select>
@@ -104,6 +109,20 @@
 </section>
 <section id="studio" hidden>
 <div class="room-head"><div><p class="eyebrow"><span></span> EN VIVO</p><h1>Sala de karaoke</h1></div><a href="/juegos" class="secondary">Salir</a></div>
+<section id="karaoke-contest" class="card rail game-scoring" hidden>
+<h2 id="contest-heading"></h2><p id="contest-status" role="status"></p>
+<form id="contest-song" class="form-row" hidden>
+<input id="contest-link" type="url" required aria-label="Enlace de YouTube de tu propuesta" placeholder="https://youtu.be/…">
+<button class="primary">Enviar canción</button>
+</form>
+<div id="contest-ratings" class="contest-ratings"></div>
+<div class="game-score-actions">
+<button id="contest-start" class="primary" type="button" hidden>Iniciar turnos</button>
+<button id="contest-finish-song" class="secondary" type="button" hidden>Entregar actuación</button>
+<button id="contest-close" class="primary" type="button" hidden>Cerrar votación</button>
+</div>
+<div id="karaoke-results"></div>
+</section>
 <div class="grid">
 <div>
 <section class="card video-card" aria-label="Reproductor de YouTube">
@@ -120,7 +139,7 @@
 <section class="card audio-card"><div><h2>Micrófono</h2><p id="audio-status">Usa auriculares para reducir el eco.</p></div><div class="audio-buttons"><button id="listen" class="secondary" hidden>Activar sonido</button><button id="mic" class="primary" aria-pressed="false">Activar micrófono</button></div></section>
 </div>
 <aside>
-<section class="card rail"><div class="section-title"><h2>Cola de canciones</h2><span id="queue-count" class="count">0</span></div>
+<section id="karaoke-queue" class="card rail"><div class="section-title"><h2>Cola de canciones</h2><span id="queue-count" class="count">0</span></div>
 <form id="queue-form"><label for="link">Enlace de YouTube</label><div class="form-row"><input id="link" required placeholder="https://youtu.be/…" inputmode="url"><button class="primary" aria-label="Agregar video" title="Agregar video">+</button></div></form>
 <ol id="queue"></ol><p id="queue-empty">Aquí aparecerán las próximas canciones.</p>
 </section>
@@ -143,6 +162,11 @@
 <div class="cinema-head">
 <p class="eyebrow"><span></span><span id="top-rank"></span></p>
 <h2 id="top-turn" aria-live="polite"></h2>
+</div>
+<div id="tops-results" class="game-scoring"></div>
+<div id="top-vote" class="game-score-actions game-scoring" hidden>
+<button class="secondary" id="top-like" type="button" aria-pressed="false">♡ Me gusta</button>
+<button class="secondary" id="top-dislike" type="button" aria-pressed="false">No me gusta</button>
 </div>
 <div id="top-player-wrap" hidden>
 <div class="stage" id="top-player">
@@ -182,6 +206,7 @@
 </form>
 <button id="telephone-start" class="primary" type="button" hidden>Iniciar partida</button>
 <button id="telephone-submit" class="primary" type="button" hidden>Entregar dibujo</button>
+<div id="drawing-results" class="game-scoring"></div>
 <div id="telephone-story" class="telephone-story" aria-label="Revelación de la cadena" hidden></div>
 <button id="telephone-next" class="primary" type="button" hidden>Siguiente revelación</button>
 </section>

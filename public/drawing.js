@@ -139,6 +139,11 @@ const drawingBoard = (() => {
         const ctx = canvas.getContext('2d');
         entry.strokes.forEach(stroke => paint(stroke, ctx));
         item.append(canvas);
+        const like = document.createElement('button');
+        like.type = 'button';
+        like.className = 'secondary story-like';
+        like.textContent = '♡ Me gusta';
+        item.append(like);
       } else {
         const text = document.createElement('p');
         text.textContent = entry.text || (entry.kind === 'draw' ? 'Sin dibujo' : 'Sin frase');
@@ -148,6 +153,14 @@ const drawingBoard = (() => {
       fresh = item;
     }
     shownEntries = view.entries.length;
+    [...story.querySelectorAll('.telephone-story-entry')].forEach((node, step) => {
+      const button = node.querySelector('.story-like');
+      if (!button) return;
+      const entry = view.entries[step];
+      button.hidden = !entry.canVote;
+      button.setAttribute('aria-pressed', String(entry.liked));
+      button.onclick = () => send('draw-like', { book: view.book, step, value: !entry.liked });
+    });
     if (fresh) {
       fadeGame(fresh, 380);
       const rect = fresh.getBoundingClientRect();
@@ -184,6 +197,7 @@ const drawingBoard = (() => {
     surface.hidden = !(drawingPhase || phase === 'guess');
     story.hidden = !view.entries;
     if (view.entries) renderStory(view);
+    showGameResult('drawing-results', view.result, 'likes', true);
     $('telephone-text').hidden = !textPhase || done;
     $('telephone-label').textContent = phase === 'guess' ? 'Tu interpretación del dibujo' : 'Tu palabra o frase';
     $('telephone-start').hidden = !waiting || !host();

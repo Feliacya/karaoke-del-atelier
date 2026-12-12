@@ -1,3 +1,4 @@
+import { countLikes, finishScore, publicResult, scoring, vote } from './scoring.js';
 import { appendStroke, changeDrawingHistory, drawingHistory, strokeId, validatedStroke, visibleStrokes } from './game-rooms.js';
 
 export const roundTimes = [30, 60, 90, 120, 180];
@@ -38,12 +39,15 @@ export function telephoneView(room, id, kv) {
       const entry = game.books[book][step];
       return {
         author: game.players[(book + step) % game.players.length].name,
+        canVote: !finished && phase(step) === 'draw' && Boolean(entry?.key) &&
+          Boolean(game.scoring?.players[id]) && game.players[(book + step) % game.players.length].id !== id,
+        liked: game.scoring?.votes[book + ':' + step]?.[id] === true,
         kind: phase(step), text: entry?.text, strokes: entry?.key ? visibleStrokes(kv.get(entry.key)) : undefined
       };
     });
     return {
       phase: finished ? 'finished' : 'reveal', index: game.reveal, book: book + 1, books: game.players.length,
-      step: index + 1, steps: game.rounds, owner: game.players[book].name, entries
+      step: index + 1, steps: game.rounds, owner: game.players[book].name, entries, result: publicResult(game.scoring)
     };
   }
 
@@ -73,16 +77,28 @@ export function telephoneInput(room, member, msg, kv, now, fail, reply) {
       if (!players.some(player => player.id === id)) room.members.delete(id);
     }
     drawing.telephone = {
-      players, books: players.map(() => []), round: 0, rounds: Math.max(3, players.length),
-      done: [], versions: {}, deadline: now + drawing.seconds * 1000, reveal: 0
+      players, scoring: scoring(players.map(player => room.members.get(player.id))), books: players.map(() => []), round: 0, rounds: Math.max(3, players.length),
+      done: [], participants: [], versions: {}, deadline: now + drawing.seconds * 1000, reveal: 0
     };
     return true;
   }
   if (!game) return;
   if (!game.deadline) {
+    const book = Math.floor(game.reveal / game.rounds);
+    if (msg.type === 'draw-like' && msg.book === book + 1 && Number.isInteger(msg.step) &&
+        msg.step >= 0 && msg.step <= game.reveal % game.rounds && phase(msg.step) === 'draw' &&
+        game.books[book]?.[msg.step]?.key && typeof msg.value === 'boolean') {
+      const author = game.players[(book + msg.step) % game.players.length].id;
+      return vote(game.scoring, member.id, book + ':' + msg.step, author, msg.value);
+    }
     if (msg.type !== 'telephone-next' || room.host !== member.id || msg.index !== game.reveal ||
         game.reveal >= game.players.length * game.rounds) return;
     game.reveal++;
+    if (game.scoring && game.reveal === game.players.length * game.rounds) {
+      const drawings = game.books.flatMap((chain, bookIndex) => chain.flatMap((entry, step) =>
+        entry.key ? [{ key: bookIndex + ':' + step, author: game.players[(bookIndex + step) % game.players.length].id }] : []));
+      finishScore(game.scoring, game.participants ?? drawings.map(entry => entry.author), id => countLikes(game.scoring, drawings, id));
+    }
     return true;
   }
   if (advanceTelephone(room, now, kv)) return true;
@@ -137,5 +153,7 @@ function saveTurn(game, id, mode, text, kv) {
     book[game.round] = { text: value };
   }
   game.done.push(id);
+  game.participants ??= [];
+  if (!game.participants.includes(id)) game.participants.push(id);
   return true;
 }
