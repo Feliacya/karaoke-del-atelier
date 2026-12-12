@@ -2,6 +2,9 @@
 
 const $ = id => document.getElementById(id);
 let roomCode = new URLSearchParams(location.search).get('sala');
+let joiningRoom;
+let lobbyTimer;
+let lastListings;
 const peers = new Map();
 let socket;
 let state;
@@ -54,7 +57,7 @@ function rememberSession(message) {
   roomCode = message.code;
   const url = new URL('/juegos', location.origin);
   url.searchParams.set('sala', roomCode);
-  if (message.mode === 'tops') url.searchParams.set('modo', 'tops');
+  if (message.mode !== 'karaoke') url.searchParams.set('modo', message.mode);
   history.replaceState(null, '', url);
   try {
     localStorage.setItem(sessionKey('room:' + roomCode), JSON.stringify({
@@ -77,7 +80,10 @@ function connect(resume) {
     location.host + '/live' + (roomCode ? '?sala=' + encodeURIComponent(roomCode) : ''));
   socket.onopen = () => {
     if (resume) send('resume', { id: resume.id, token: resume.token });
-    else send(roomCode ? 'join' : 'create', { name: preferredName, code: roomCode, ...topSettings() });
+    else send(roomCode ? 'join' : 'create', {
+      name: preferredName, code: roomCode, ...topSettings(), roomTitle: $('room-name').value,
+      password: $('password-field').hidden ? '' : $('room-password').value
+    });
   };
   socket.onmessage = event => {
     const msg = JSON.parse(event.data);
@@ -93,7 +99,14 @@ function connect(resume) {
     }
     if (msg.type === 'error') {
       notice(msg.message);
-      if (!self) socket.close(4000, 'Fallo al ingresar');
+      if (!self) {
+        if (roomCode && /contraseña/.test(msg.message)) {
+          joiningRoom = { ...joiningRoom, locked: true };
+          updatePasswordField();
+          $('room-password').focus();
+        }
+        socket.close(4000, 'Fallo al ingresar');
+      }
     }
     if (msg.type === 'welcome') {
       self = msg.id;
@@ -102,29 +115,34 @@ function connect(resume) {
       if (resume) notice('Volviste a la sala.');
       reconnectUntil = 0;
       $('lobby').hidden = true;
-      $(msg.mode === 'tops' ? 'tops' : 'studio').hidden = false;
-      $('invite').hidden = false;
+      $(msg.mode === 'tops' ? 'tops' : msg.mode === 'draw' ? 'draw' : 'studio').hidden = false;
+      $('room-password').value = '';
+      clearInterval(lobbyTimer);
+      if (msg.mode === 'draw') drawingBoard.open(msg.drawing);
       roomChat.open(msg.mode, msg.chat ?? []);
       if (msg.mode === 'tops') restoreTopPicks(msg.picks);
       if (!initialised) {
         initialised = true;
         if (msg.mode === 'tops') loadTopPlayer();
-        else loadYouTube();
+        else if (msg.mode === 'karaoke') loadYouTube();
       }
     }
     if (msg.type === 'state') {
       clockOffset = msg.now - Date.now();
       state = msg;
       if (state.top) return renderTop();
+      if (state.drawing) return drawingBoard.renderRoom(state);
       syncPeers();
       render();
       syncVideo();
     }
+    if (msg.type === 'draw-stroke' || msg.type === 'draw-reset') drawingBoard.receive(msg);
     if (msg.type === 'signal') handleSignal(msg.from, msg.data);
     if (msg.type === 'chat-message' || msg.type === 'chat-result') roomChat.receive(msg);
   };
   socket.onclose = event => {
     roomChat.disconnect();
+    drawingBoard.disconnect();
     $('enter').disabled = false;
     for (const peer of peers.values()) closePeer(peer);
     peers.clear();
@@ -188,6 +206,9 @@ async function prepareGameAccount() {
       $('game-account').hidden = false;
     }
     $('entry').hidden = false;
+    $('room-directory').hidden = false;
+    refreshRooms();
+    lobbyTimer = setInterval(refreshRooms, 9000);
     resumeOnEntry();
   } catch {
     $('game-login').hidden = false;
@@ -206,24 +227,90 @@ function resumeOnEntry() {
     if (!session) return;
     const url = new URL('/juegos', location.origin);
     url.searchParams.set('sala', last);
-    if (session.mode === 'tops') url.searchParams.set('modo', 'tops');
+    if (session.mode && session.mode !== 'karaoke') url.searchParams.set('modo', session.mode);
     $('return-room').href = url.href;
     $('return-room').hidden = false;
   } catch {}
 }
 if (new URLSearchParams(location.search).has('conexion')) notice('La sesión anterior expiró. Puedes intentar entrar de nuevo.');
 
-$('invite').onclick = async () => {
-  if (!state) return;
-  const url = new URL('/juegos', location.origin);
-  url.searchParams.set('sala', state.code);
-  if (state.top) url.searchParams.set('modo', 'tops');
-  try {
-    await navigator.clipboard.writeText(url.href);
-    notice('Enlace de invitación copiado.');
-  } catch {
-    window.prompt('Copia el enlace de invitación', url.href);
+function updatePasswordField() {
+  const needsPassword = roomCode ? joiningRoom?.locked : $('room-lock').checked;
+  $('password-field').hidden = !needsPassword;
+  const password = $('room-password');
+  password.required = Boolean(needsPassword);
+  password.minLength = roomCode ? 1 : 4;
+}
+
+function selectRoom(room) {
+  if ($('enter').disabled) return;
+  const previous = readSession(room.code);
+  if (previous) {
+    roomCode = room.code;
+    joiningRoom = room;
+    setMode(room.mode);
+    connect(previous);
+    return;
   }
+  roomCode = room.code;
+  joiningRoom = room;
+  $('room-password').value = '';
+  setMode(room.mode);
+  (room.locked ? $('room-password') : gameAccount ? $('enter') : $('name')).focus();
+}
+
+async function refreshRooms() {
+  if (initialised || $('refresh-rooms').disabled) return;
+  const status = $('room-directory-status');
+  $('refresh-rooms').disabled = true;
+  try {
+    const { rooms } = await api('/api/juegos/salas');
+    if (initialised) return;
+    status.textContent = rooms.length ? '' : 'Todavía no hay partidas. Puedes crear una.';
+    const current = rooms.find(room => room.code === roomCode);
+    if (current && !joiningRoom) {
+      joiningRoom = current;
+      setMode(current.mode);
+    }
+    const signature = JSON.stringify(rooms);
+    if (signature === lastListings) return;
+    lastListings = signature;
+    $('available-rooms').replaceChildren(...rooms.map(room => {
+      const row = document.createElement('li');
+      const details = document.createElement('div');
+      const name = document.createElement('strong');
+      name.textContent = room.title;
+      const caption = document.createElement('small');
+      caption.textContent = gameNames[room.mode] + ' · ' + room.host + ' · ' + room.count + '/10' +
+        (room.locked ? ' · Con contraseña' : '');
+      details.append(name, caption);
+      const join = document.createElement('button');
+      join.type = 'button';
+      join.className = 'secondary';
+      join.textContent = room.available ? 'Unirme' : 'En curso o llena';
+      join.disabled = !room.available;
+      join.setAttribute('aria-label', join.textContent + ' a ' + room.title);
+      join.onclick = () => selectRoom(room);
+      row.append(details, join);
+      return row;
+    }));
+  } catch (error) {
+    status.textContent = error.message;
+  } finally {
+    $('refresh-rooms').disabled = false;
+  }
+}
+
+$('room-lock').onchange = updatePasswordField;
+$('refresh-rooms').onclick = refreshRooms;
+$('back-to-rooms').onclick = () => {
+  if ($('enter').disabled) return;
+  roomCode = null;
+  joiningRoom = null;
+  $('room-password').value = '';
+  history.replaceState(null, '', '/juegos');
+  setMode(selectedMode);
+  $('room-directory').scrollIntoView({ block: 'nearest' });
 };
 
 function parseVideo(value) {
@@ -251,7 +338,6 @@ $('queue-form').onsubmit = event => {
 function render() {
   const { current, queue, members } = state;
   $('member-count').textContent = members.length + ' / 10';
-  $('invite').disabled = false;
   $('queue-count').textContent = queue.length;
   $('queue-empty').hidden = Boolean(queue.length);
   $('empty').hidden = Boolean(current);

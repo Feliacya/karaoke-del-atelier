@@ -12,11 +12,11 @@
 <script src="/app.js" defer></script>
 <script src="/chat.js" defer></script>
 <script src="/tops.js" defer></script>
+<script src="/drawing.js" defer></script>
 </head>
 <body>
 <header id="site-header"></header>
 <main>
-<div class="game-room-tools"><button id="invite" class="secondary" type="button" hidden>Copiar invitación</button></div>
 <section id="lobby" class="lobby">
 <header class="lobby-heading">
 <div class="wordmark" aria-hidden="true"><span>JUEGOS</span><span>del Atelier</span></div>
@@ -36,6 +36,15 @@
 <span class="game-copy"><strong>Rankear</strong><span>Armen sus tops y vean cada puesto en modo cine.</span></span>
 <span class="game-select" aria-hidden="true"></span>
 </button>
+<button class="game-card" id="mode-draw" type="button" aria-pressed="false">
+<span class="game-icon draw-icon" aria-hidden="true">✎</span>
+<span class="game-copy"><strong>Dibujar</strong><span>Compartan una pizarra y dibujen al mismo tiempo.</span></span>
+<span class="game-select" aria-hidden="true"></span>
+</button>
+<a class="game-card" id="mode-roblox" href="https://www.roblox.com/es/games/118284977239117/Atelier-de-Peluches" target="_blank" rel="noopener noreferrer">
+<span class="game-icon roblox-icon" aria-hidden="true">◆</span>
+<span class="game-copy"><strong>Roblox</strong><span>Abre Atelier de Peluches en Roblox ↗</span></span>
+</a>
 </div>
 </aside>
 <div class="intro">
@@ -53,6 +62,9 @@
 <p class="description" id="intro-copy">Crea una sala para cantar con tus amigos.</p>
 <div id="game-login" hidden><p id="game-login-message"></p><a class="primary" id="game-login-link" href="/auth/discord">Entrar con Discord</a></div>
 <form id="entry" hidden>
+<div id="room-title-field" hidden><label for="room-name">Nombre de la sala (opcional)</label><input id="room-name" maxlength="70"></div>
+<label class="check" id="lock-field"><input id="room-lock" type="checkbox"> Proteger la sala con contraseña</label>
+<div id="password-field" hidden><label for="room-password">Contraseña de la sala</label><input id="room-password" type="password" maxlength="64" autocomplete="off"></div>
 <div id="top-settings" hidden>
 <label for="top-name">Nombre del top</label>
 <input id="top-name" maxlength="70" placeholder="Ej. Mis videos favoritos">
@@ -64,11 +76,17 @@
 <p id="game-account" hidden></p>
 <div class="form-row entry-row"><input id="name" name="name" maxlength="30" placeholder="Ej. Valeria" required autocomplete="nickname"><button id="enter" class="primary">Crear sala <span aria-hidden="true">→</span></button></div>
 </form>
+<button class="secondary" id="back-to-rooms" type="button" hidden>Volver a las partidas</button>
 <a class="secondary return-room" id="return-room" hidden>Volver a la última sala</a>
 <p class="capacity" id="capacity">Las salas solo admiten hasta 10 jugadores.</p>
 </div>
 </div>
 </div>
+<section id="room-directory" class="card room-directory" hidden>
+<div class="section-title"><h2>Partidas disponibles</h2><button id="refresh-rooms" class="secondary" type="button">Actualizar</button></div>
+<p id="room-directory-status" role="status"></p>
+<ul id="available-rooms"></ul>
+</section>
 </section>
 <section id="studio" hidden>
 <div class="room-head"><div><p class="eyebrow"><span></span> EN VIVO</p><h1>Sala de karaoke</h1></div><a href="/juegos" class="secondary">Salir</a></div>
@@ -132,6 +150,22 @@
 <div id="tops-chat"></div>
 <section class="card rail people" id="top-history-card" hidden><div class="section-title"><h2>Videos revelados</h2><span class="count" id="top-history-count"></span></div><ol id="top-history"></ol></section>
 </aside>
+</div>
+</section>
+<section id="draw" hidden>
+<div class="room-head"><div><p class="eyebrow"><span></span> DIBUJAR</p><h1 id="drawing-title">Pizarra compartida</h1></div><a href="/juegos" class="secondary">Salir</a></div>
+<div class="grid">
+<section class="card rail drawing-paper" aria-label="Pizarra compartida">
+<div class="drawing-tools">
+<label for="drawing-color">Color <input id="drawing-color" type="color" value="#982859"></label>
+<label for="drawing-width">Grosor <input id="drawing-width" type="range" min="2" max="32" value="7"></label>
+<button id="drawing-eraser" class="secondary" type="button" aria-pressed="false">Borrador</button>
+<button id="drawing-clear" class="secondary" type="button" hidden>Limpiar pizarra</button>
+</div>
+<canvas id="drawing-board" width="900" height="600" aria-label="Lienzo para dibujar con el mouse o con el dedo"></canvas>
+</section>
+<aside><section class="card rail"><div class="section-title"><h2>Participantes</h2><span id="drawing-count" class="count"></span></div><ul id="drawing-members"></ul></section>
+<div id="draw-chat"></div></aside>
 </div>
 </section>
 <template id="chat-template">

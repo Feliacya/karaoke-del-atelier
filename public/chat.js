@@ -50,7 +50,7 @@ const roomChat = (() => {
 
   function open(mode, history) {
     if (!panel) {
-      const mount = $(mode === 'tops' ? 'tops-chat' : 'studio-chat');
+      const mount = $(({ tops: 'tops-chat', draw: 'draw-chat', karaoke: 'studio-chat' })[mode]);
       mount.append($('chat-template').content.cloneNode(true));
       panel = mount.firstElementChild;
       form = panel.querySelector('form');

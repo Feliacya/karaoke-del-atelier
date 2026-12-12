@@ -1,0 +1,52 @@
+export const games = new Set(['karaoke', 'tops', 'draw']);
+export const roomCode = /^[A-Za-z0-9_-]{12}$/;
+
+export function directory(env) {
+  return env.ROOMS.getByName('atelier-game-directory');
+}
+
+export function roomSummary(room) {
+  const online = [...room.members.values()].filter(member => !member.disconnectedUntil);
+  if (!online.length) return null;
+  return {
+    code: room.code, mode: room.top ? 'tops' : room.drawing ? 'draw' : 'karaoke',
+    title: room.top?.title || room.title || (room.drawing ? 'Pizarra compartida' : 'Sala de Karaoke'),
+    host: room.members.get(room.host)?.name || online[0].name,
+    count: online.length, locked: Boolean(room.password),
+    available: room.members.size < 10 && !room.top?.turns
+  };
+}
+
+const passwordEncoder = new TextEncoder();
+
+export async function passwordHash(password, salt) {
+  const key = await crypto.subtle.importKey('raw', passwordEncoder.encode(password), 'PBKDF2', false, ['deriveBits']);
+  return crypto.subtle.deriveBits({
+    name: 'PBKDF2', salt: new Uint8Array(salt), iterations: 100000, hash: 'SHA-256'
+  }, key, 256);
+}
+
+export async function matchesPassword(password, record) {
+  if (typeof password !== 'string' || !password.length || password.length > 64) return false;
+  const candidate = await passwordHash(password, record.salt);
+  return crypto.subtle.timingSafeEqual(candidate, new Uint8Array(record.hash));
+}
+
+export function drawInput(room, member, msg, fail) {
+  const drawing = room.drawing;
+  if (msg.type === 'draw-clear' && room.host === member.id) {
+    drawing.version++;
+    drawing.strokes = [];
+    return { type: 'draw-reset', version: drawing.version };
+  }
+  if (msg.type !== 'draw-stroke' || msg.version !== drawing.version) return;
+  if (drawing.strokes.length >= 1800) return fail('La pizarra está llena. El anfitrión puede limpiarla.');
+  const { color, width, points } = msg;
+  if (typeof color !== 'string' || !/^#[a-f0-9]{6}$/i.test(color) ||
+      !Number.isInteger(width) || width < 2 || width > 32 ||
+      !Array.isArray(points) || points.length < 2 || points.length > 48 || points.length % 2 ||
+      !points.every(value => Number.isInteger(value) && value >= 0 && value <= 1000)) return;
+  const stroke = { color, width, points };
+  drawing.strokes.push(stroke);
+  return { type: 'draw-stroke', version: drawing.version, stroke };
+}

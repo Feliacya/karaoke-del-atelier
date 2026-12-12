@@ -190,8 +190,6 @@
 #site-header{--ink:#35172d;--muted:#724962;--surface:#fff9fc;--stroke:#e1bdd0;color:var(--ink)}
 #site-header .secondary{background:#fff4fa;border-color:var(--stroke);color:#5d2348}
 #site-header .secondary:hover:not(:disabled){background:#f4d9e9}
-.game-room-tools{display:flex;justify-content:flex-end;margin-top:12px}
-.game-room-tools:has(button[hidden]){display:none}
 #homepage-dialog .homepage-extra-fields{margin:0 0 10px}
 .homepage-extra-actions{display:flex;justify-content:flex-end;margin-bottom:8px}
 .homepage-editor-preview{display:block;max-width:180px;max-height:120px;border-radius:8px;margin:8px 0;object-fit:contain}

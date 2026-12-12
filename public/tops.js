@@ -1,7 +1,7 @@
 'use strict';
 
-const topInvite = new URLSearchParams(location.search).get('modo') === 'tops';
-let selectedMode = topInvite ? 'tops' : 'karaoke';
+const requestedGame = new URLSearchParams(location.search).get('modo');
+let selectedMode = ['tops', 'draw'].includes(requestedGame) ? requestedGame : 'karaoke';
 let shownReveals = 0;
 let ownPicks;
 let cinemaPlayer;
@@ -27,22 +27,32 @@ function restoreTopPicks(picks) {
   ownPicks = picks;
 }
 
+const gameNames = { karaoke: 'Karaoke', tops: 'Rankear', draw: 'Dibujar' };
+
 function setMode(mode) {
   selectedMode = mode;
+  for (const key of Object.keys(gameNames)) {
+    $('mode-' + key).setAttribute('aria-pressed', String(mode === key));
+  }
   const tops = mode === 'tops';
-  $('mode-karaoke').setAttribute('aria-pressed', String(!tops));
-  $('mode-tops').setAttribute('aria-pressed', String(tops));
   $('top-settings').hidden = !tops || Boolean(roomCode);
   $('top-name').required = tops && !roomCode;
-  $('headline').textContent = roomCode ? (tops ? 'Invitación a Rankear' : 'Invitación a Karaoke') :
-    (tops ? 'Tu sala de Rankear' : 'Tu sala de Karaoke');
-  $('intro-copy').textContent = roomCode ? 'Escribe tu apodo para unirte a la sala.' :
-    (tops ? 'Elige cómo se presentará el top de tu sala.' : 'Crea una sala para cantar con tus amigos.');
+  $('mode-picker').hidden = Boolean(roomCode);
+  $('back-to-rooms').hidden = !roomCode;
+  $('room-title-field').hidden = tops || Boolean(roomCode);
+  $('lock-field').hidden = Boolean(roomCode);
+  $('enter').textContent = roomCode ? 'Unirme' : 'Crear sala';
+  $('headline').textContent = roomCode ? (joiningRoom?.title || 'Unirse a ' + gameNames[mode]) :
+    'Tu sala de ' + gameNames[mode];
+  $('intro-copy').textContent = roomCode ? 'Confirma para entrar a la partida.' : ({
+    karaoke: 'Crea una sala para cantar con tus amigos.',
+    tops: 'Elige cómo se presentará el top de tu sala.',
+    draw: 'Crea una pizarra y dibuja en directo con los demás.'
+  })[mode];
+  updatePasswordField();
 }
 
-$('mode-picker').hidden = Boolean(roomCode);
-$('mode-karaoke').onclick = () => setMode('karaoke');
-$('mode-tops').onclick = () => setMode('tops');
+for (const key of Object.keys(gameNames)) $('mode-' + key).onclick = () => setMode(key);
 setMode(selectedMode);
 
 function topSettings() {
@@ -131,7 +141,6 @@ function renderTop() {
   const readyCount = online.filter(person => person.ready).length;
   $('top-title').textContent = top.title;
   $('top-count').textContent = members.length + ' / 10';
-  $('invite').hidden = top.started;
   $('top-members').replaceChildren(...members.map(person => {
     const row = document.createElement('li');
     row.className = 'person';

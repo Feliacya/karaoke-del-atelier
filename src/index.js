@@ -2,9 +2,8 @@ import { DurableObject } from 'cloudflare:workers';
 import { atelierOrigin, discordIdentity, discordMode, discordRoute } from './discord.js';
 import { camiRoute } from './cami.js';
 import { homepageRoute } from './homepage.js';
+import { directory, drawInput, games, matchesPassword, passwordHash, roomCode, roomSummary } from './game-rooms.js';
 export { AtelierHomepage } from './homepage.js';
-
-const roomCode = /^[A-Za-z0-9_-]{12}$/;
 
 export default {
   async fetch(request, env) {
@@ -14,6 +13,14 @@ export default {
     if (/^\/(?:cuenta|ajustes|rankings|comandos|roles|boosters|tienda|saldo|niveles|perfil\/[0-9]{17,20})$/.test(url.pathname)) {
       url.pathname = '/perfil';
       return env.ASSETS.fetch(new Request(url, request));
+    }
+    if (url.pathname === '/api/juegos/salas' && request.method === 'GET') {
+      const account = await discordIdentity(request, env, { reuseMember: true });
+      if (account.mode !== 'guest' && !account.user) {
+        return Response.json({ error: 'Inicia sesión en Discord para ver las salas.' },
+          { status: account.problem === 'discord' || account.mode === 'unavailable' ? 503 : 401 });
+      }
+      return directory(env).fetch('https://rooms.internal/directory');
     }
     if (url.pathname.startsWith('/auth/') || url.pathname.startsWith('/api/')) return discordRoute(request, env, url);
     if (url.pathname === '/' && url.searchParams.has('sala')) {
@@ -45,6 +52,7 @@ export default {
     const forwarded = new Request(url, request);
     forwarded.headers.delete('Cookie');
     forwarded.headers.delete('x-atelier-user');
+    forwarded.headers.set('x-room-client', account.user?.id ?? request.headers.get('CF-Connecting-IP') ?? 'guest');
     if (account.user) forwarded.headers.set('x-atelier-user', encodeURIComponent(JSON.stringify(account.user)));
     return env.ROOMS.getByName(code).fetch(forwarded);
   }
@@ -61,7 +69,7 @@ function send(socket, payload) {
 function publicState(room) {
   const { code, host, current, queue, playback, members } = room;
   const state = {
-    type: 'state', code, host, current, queue, playback, now: Date.now(),
+    type: 'state', code, host, title: room.title, drawing: Boolean(room.drawing), current, queue, playback, now: Date.now(),
     members: [...members.values()].map(({ id, name, avatar, mic, disconnectedUntil, generation }) => ({ id, name, avatar, mic, online: !disconnectedUntil, generation }))
   };
   if (room.top) {
@@ -158,12 +166,24 @@ function advance(room) {
   room.playback = { position: 0, at: Date.now(), playing: Boolean(room.current) };
 }
 export class KaraokeRoom extends DurableObject {
-  fetch(request) {
+  async fetch(request) {
     const url = new URL(request.url);
+    if (url.pathname === '/directory') {
+      if (request.method === 'PUT') {
+        const { code, summary } = await request.json();
+        if (!roomCode.test(code)) return new Response(null, { status: 400 });
+        if (summary) this.ctx.storage.kv.put('listing:' + code, summary);
+        else this.ctx.storage.kv.delete('listing:' + code);
+        return new Response(null, { status: 204 });
+      }
+      const rooms = Array.from(this.ctx.storage.kv.list({ prefix: 'listing:' }), ([, summary]) => summary);
+      return Response.json({ rooms }, { headers: { 'Cache-Control': 'no-store' } });
+    }
     const [client, server] = Object.values(new WebSocketPair());
     this.ctx.acceptWebSocket(server);
     server.serializeAttachment({
       code: url.searchParams.get('code'),
+      clientKey: request.headers.get('x-room-client'),
       joining: url.searchParams.has('sala'),
       identity: request.headers.has('x-atelier-user') ?
         JSON.parse(decodeURIComponent(request.headers.get('x-atelier-user'))) : null,
@@ -186,8 +206,23 @@ export class KaraokeRoom extends DurableObject {
     return servers;
   }
 
+  syncDirectory(code, summary) {
+    const signature = JSON.stringify(summary);
+    if (this.ctx.storage.kv.get('listingSignature') === signature) return;
+    this.ctx.storage.kv.put('listingSignature', signature);
+    this.ctx.waitUntil(directory(this.env).fetch('https://rooms.internal/directory', {
+      method: 'PUT', body: JSON.stringify({ code, summary })
+    }).then(response => {
+      if (!response.ok) throw new Error('No se pudo actualizar la lista de salas.');
+    }).catch(error => {
+      if (this.ctx.storage.kv.get('listingSignature') === signature) this.ctx.storage.kv.delete('listingSignature');
+      console.error(error);
+    }));
+  }
+
   async broadcast(room) {
     this.ctx.storage.kv.put('room', room);
+    this.syncDirectory(room.code, roomSummary(room));
     const deadlines = [...room.members.values()].map(member => member.disconnectedUntil).filter(Boolean);
     if (room.top?.active) deadlines.push(room.top.active.endsAt);
     if (deadlines.length) await this.ctx.storage.setAlarm(Math.max(Date.now(), Math.min(...deadlines)));
@@ -274,6 +309,21 @@ export class KaraokeRoom extends DurableObject {
       if (msg.type === 'join') {
         if (!session.joining || msg.code !== session.code) return fail('Enlace de sala inválido.');
         if (!room) return fail('Esta sala ya no está disponible.');
+        if (room.password) {
+          const attempts = this.passwordAttempts ??= new Map();
+          for (const [client, record] of attempts) {
+            if (record.until <= now) attempts.delete(client);
+          }
+          const record = attempts.get(session.clientKey) ?? { count: 0, until: now + 60000 };
+          if (record.count >= 6) return fail('Demasiados intentos. Espera un minuto y vuelve a probar.');
+          record.count++;
+          attempts.set(session.clientKey, record);
+          if (!await matchesPassword(msg.password, room.password)) return fail('La contraseña de la sala es incorrecta.');
+          attempts.delete(session.clientKey);
+          if (socket.deserializeAttachment()?.id || socket.readyState !== WebSocket.OPEN) return;
+          room = this.ctx.storage.kv.get('room');
+          if (!room) return fail('Esta sala ya no está disponible.');
+        }
         if (session.identity && [...room.members.values()].some(person => person.discordId === session.identity.id)) {
           return fail('Ya tienes una sesión en esta sala. Vuelve desde el navegador donde entraste.');
         }
@@ -282,7 +332,20 @@ export class KaraokeRoom extends DurableObject {
       } else {
         if (session.joining || room) return fail('No se pudo crear la sala.');
         const code = session.code;
-        room = { code, members: new Map(), queue: [], current: null, playback: null };
+        if (msg.mode !== undefined && !games.has(msg.mode)) return fail('Elige un juego disponible.');
+        const title = typeof msg.roomTitle === 'string' ? msg.roomTitle.trim().slice(0, 70) : '';
+        room = { code, title, members: new Map(), queue: [], current: null, playback: null };
+        if (msg.password !== undefined && msg.password !== '') {
+          if (typeof msg.password !== 'string' || msg.password.length < 4 || msg.password.length > 64) {
+            return fail('La contraseña debe tener entre 4 y 64 caracteres.');
+          }
+          const salt = crypto.getRandomValues(new Uint8Array(16));
+          const hash = await passwordHash(msg.password, salt);
+          if (socket.deserializeAttachment()?.id || socket.readyState !== WebSocket.OPEN) return;
+          if (this.ctx.storage.kv.get('room')) return fail('No se pudo crear la sala.');
+          room.password = { salt: [...salt], hash: [...new Uint8Array(hash)] };
+        }
+        if (msg.mode === 'draw') room.drawing = { version: 0, strokes: [] };
         if (msg.mode === 'tops') {
           const title = typeof msg.title === 'string' ? msg.title.trim().slice(0, 70) : '';
           if (!title || !Number.isInteger(msg.size) || msg.size < 10 || msg.size > 15) {
@@ -303,6 +366,14 @@ export class KaraokeRoom extends DurableObject {
       return broadcast(room);
     }
     if (msg.type === 'chat-send') return this.addChatMessage(socket, room, member, msg, now);
+    if (room.drawing) {
+      const update = drawInput(room, member, msg, fail);
+      if (update) {
+        this.ctx.storage.kv.put('room', room);
+        this.sendToRoom(room, update);
+      }
+      return;
+    }
     if (room.top) return handleTop(room, member, msg, fail, broadcast);
     switch (msg.type) {
       case 'add': {
@@ -342,8 +413,8 @@ export class KaraokeRoom extends DurableObject {
   welcome(socket, room, member) {
     send(socket, {
       type: 'welcome', id: member.id, code: room.code, token: member.token,
-      picks: member.picks, chat: room.chat ?? [], iceServers: room.top ? [] : this.iceServers(),
-      mode: room.top ? 'tops' : 'karaoke'
+      picks: member.picks, chat: room.chat ?? [], iceServers: room.top || room.drawing ? [] : this.iceServers(),
+      drawing: room.drawing, mode: room.top ? 'tops' : room.drawing ? 'draw' : 'karaoke'
     });
   }
 
@@ -368,7 +439,11 @@ export class KaraokeRoom extends DurableObject {
     for (const [id, member] of room.members) {
       if (member.disconnectedUntil && member.disconnectedUntil <= now) room.members.delete(id);
     }
-    if (!room.members.size) return this.ctx.storage.kv.delete('room');
+    if (!room.members.size) {
+      this.syncDirectory(room.code, null);
+      this.ctx.storage.kv.delete('room');
+      return;
+    }
     if (!room.members.has(room.host)) {
       room.host = ([...room.members.values()].find(person => !person.disconnectedUntil) ??
         room.members.values().next().value).id;

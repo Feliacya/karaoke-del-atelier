@@ -153,7 +153,7 @@ body::before{content:"";position:absolute;inset:0;pointer-events:none;background
 .grid>div,.grid>aside,.transport{min-width:0}
 footer{border-color:#ffd4e640}
 @media(max-width:800px){main,.top,footer{width:calc(100% - 32px)}.lobby{padding:22px}.intro{padding:16px;gap:10px}.grid{grid-template-columns:minmax(0,1fr)}}
-@media(max-width:650px){.lobby{margin:20px auto;padding:17px}.lobby-heading{margin-bottom:19px}.lobby-grid{grid-template-columns:minmax(0,1fr);grid-template-areas:"games" "form"}.games-list{grid-template-columns:repeat(2,minmax(0,1fr))}#invite{margin-left:auto;white-space:normal}.controls{flex-wrap:wrap}.timeline{min-width:120px}.audio-card button{white-space:normal}.room-head{align-items:center}}
+@media(max-width:650px){.lobby{margin:20px auto;padding:17px}.lobby-heading{margin-bottom:19px}.lobby-grid{grid-template-columns:minmax(0,1fr);grid-template-areas:"games" "form"}.games-list{grid-template-columns:repeat(2,minmax(0,1fr))}.controls{flex-wrap:wrap}.timeline{min-width:120px}.audio-card button{white-space:normal}.room-head{align-items:center}}
 @media(max-width:420px){.lobby{padding:12px}.games-panel{padding:12px}.game-card{grid-template-columns:30px minmax(0,1fr);gap:6px;padding:7px}.game-icon{width:30px;height:30px;font-size:1.05rem}.game-copy strong{font-size:1rem}.game-copy span{font-size:.68rem}.game-select{display:none}.intro{padding:12px;grid-template-columns:minmax(75px,.58fr) minmax(0,1.42fr)}.welcome-art{min-height:130px}}
 
 .chat-card{margin-top:14px}
@@ -188,3 +188,22 @@ footer{border-color:#ffd4e640}
 .role-list li{border:1px solid var(--stroke);border-radius:99px;padding:5px 10px;background:#592844;overflow-wrap:anywhere}
 #game-account{color:#71445f;margin:7px 0}
 @media(max-width:540px){.portal-nav{gap:9px;font-size:.8rem}.portal-hero{margin-top:18px;grid-template-columns:minmax(0,1fr) minmax(0,.48fr);gap:9px}.portal-hero .welcome-art{scale:1}.top>a.secondary{font-size:.75rem;padding:7px}.top{gap:7px}}
+
+.game-card { text-decoration: none; }
+.draw-icon { background: #efe1fb; color: #63298d; }
+.roblox-icon { background: #f6ddea; color: #8f2153; }
+#entry .check { display: flex; align-items: center; gap: 8px; }
+#entry .check input { width: auto; }
+#back-to-rooms { margin-top: 12px; }
+.room-directory { margin: 16px auto 0; padding: 16px; }
+.room-directory ul, #drawing-members { list-style: none; margin: 0; padding: 0; }
+.room-directory li { display: flex; justify-content: space-between; align-items: center; gap: 8px 16px; padding: 12px 0; border-top: 1px solid var(--line, #e5c6d9); flex-wrap: wrap; }
+.room-directory li small { display: block; }
+.drawing-tools { display: flex; align-items: center; gap: 8px 16px; flex-wrap: wrap; margin-bottom: 12px; }
+.drawing-tools label { display: inline-flex; align-items: center; gap: 6px; }
+.drawing-tools input[type=color] { width: 42px; height: 36px; padding: 2px; }
+.drawing-tools input[type=range] { width: 100px; }
+.drawing-tools button[aria-pressed=true] { outline: 2px solid #982859; }
+#drawing-board { display: block; width: 100%; height: auto; aspect-ratio: 3 / 2; background: #fff; border-radius: 8px; outline: 1px solid #e5c6d9; touch-action: none; }
+#drawing-board.connected { cursor: crosshair; }
+#drawing-members li { padding: 6px 0; }
