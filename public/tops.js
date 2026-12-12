@@ -218,6 +218,14 @@ $('top-sound').onclick = () => {
   $('top-sound').hidden = true;
 };
 
+const topVolume = $('top-volume');
+function applyTopVolume(value) {
+  $('top-volume-value').value = value + ' %';
+  if (cinemaReady) cinemaPlayer.setVolume(value);
+}
+topVolume.oninput = () => applyTopVolume(Number(topVolume.value));
+topVolume.onchange = () => send('top-volume', { value: Number(topVolume.value) });
+
 let visibleRank;
 function renderTop() {
   const { top, members } = state;
@@ -251,6 +259,12 @@ function renderTop() {
   $('top-player-wrap').hidden = !active;
   $('top-skip').hidden = !host() || !active;
   $('top-playback').hidden = !host() || !active || active.image;
+  $('top-volume-control').hidden = Boolean(active?.image);
+  topVolume.disabled = !host();
+  if (!topVolume.matches(':active')) {
+    topVolume.value = top.volume ?? 100;
+    applyTopVolume(Number(topVolume.value));
+  }
   $('top-external').hidden = Boolean(active?.image);
   if (active) $('top-external').href = watchUrl(active.video);
   syncCinema();
@@ -283,6 +297,7 @@ function loadTopPlayer() {
       events: {
         onReady: () => {
           cinemaReady = true;
+          applyTopVolume(Number(topVolume.value));
           syncCinema();
         },
         onAutoplayBlocked: () => {

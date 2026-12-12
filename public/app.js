@@ -14,6 +14,9 @@ let player;
 let ready = false;
 let loadedKey;
 let microphone;
+let micInput;
+let micContext;
+let micGain;
 let clockOffset = 0;
 let clockSamples = [];
 let clockTimer;
@@ -179,11 +182,7 @@ function connect(resume) {
     peers.clear();
     loadedKey = null;
     player?.pauseVideo?.();
-    if (microphone) {
-      microphone.stop();
-      microphone = null;
-      updateMic();
-    }
+    if (microphone) stopMicrophone();
     suspendTopPlayer();
     if (event.code === 4001) {
       notice('La sala se abrió en otra pestaña.');
@@ -649,37 +648,80 @@ $('listen').onclick = async () => {
   const results = await Promise.allSettled(tracks.map(audio => audio.play()));
   $('listen').hidden = results.every(result => result.status === 'fulfilled');
 };
+const micVolume = $('mic-volume');
+try { micVolume.value = localStorage.getItem('atelier:mic-volume') ?? 100; } catch {}
+micVolume.oninput = () => {
+  const value = Number(micVolume.value);
+  $('mic-volume-value').value = value + ' %';
+  if (micGain) micGain.gain.setTargetAtTime(value / 100, micContext.currentTime, 0.03);
+  try { localStorage.setItem('atelier:mic-volume', value); } catch {}
+};
+micVolume.oninput();
+
+function stopMicrophone() {
+  micInput?.stop();
+  if (microphone !== micInput) microphone?.stop();
+  if (micContext) micContext.close().catch(() => {});
+  microphone = micInput = micContext = micGain = null;
+  updateMic();
+}
+
+function canUseMic() {
+  return !contestTurn || (contestTurn.phase === 'singing' && contestTurn.singerId === self);
+}
+
 $('mic').onclick = async () => {
+  if (!canUseMic()) return;
   $('listen').click();
   const button = $('mic');
+  const connection = socket;
   button.disabled = true;
+  let context;
   try {
-    if (microphone) {
-      microphone.stop();
-      microphone = null;
-    } else {
-      if (!navigator.mediaDevices?.getUserMedia || !window.RTCPeerConnection) {
-        return notice('Abre la sala por HTTPS en un navegador compatible para usar el micrófono.');
-      }
-      const stream = await navigator.mediaDevices.getUserMedia({
-        audio: { echoCancellation: true, noiseSuppression: false, autoGainControl: false }
-      });
-      if (contestTurn && (contestTurn.phase !== 'singing' || contestTurn.singerId !== self)) {
-        stream.getTracks().forEach(track => track.stop());
-        return;
-      }
-      microphone = stream.getAudioTracks()[0];
-      microphone.onended = () => {
-        if (!microphone || microphone.readyState !== 'ended') return;
-        microphone = null;
-        updateMic();
-      };
+    if (microphone) return stopMicrophone();
+    if (!navigator.mediaDevices?.getUserMedia || !window.RTCPeerConnection) {
+      return notice('Abre la sala por HTTPS en un navegador compatible para usar el micrófono.');
     }
+    try {
+      const Audio = window.AudioContext || window.webkitAudioContext;
+      if (Audio) {
+        context = new Audio();
+        context.resume().catch(() => {});
+      }
+    } catch {}
+    const stream = await navigator.mediaDevices.getUserMedia({
+      audio: { echoCancellation: true, noiseSuppression: false,
+        autoGainControl: { ideal: matchMedia('(pointer: coarse)').matches } }
+    });
+    if (connection !== socket || socket?.readyState !== WebSocket.OPEN || !canUseMic()) {
+      stream.getTracks().forEach(track => track.stop());
+      return;
+    }
+    const input = stream.getAudioTracks()[0];
+    micInput = microphone = input;
+    if (context?.state === 'running') {
+      try {
+        const gain = context.createGain();
+        gain.gain.value = Number(micVolume.value) / 100;
+        const limiter = context.createDynamicsCompressor();
+        limiter.threshold.value = -6;
+        limiter.ratio.value = 12;
+        const output = context.createMediaStreamDestination();
+        context.createMediaStreamSource(stream).connect(gain).connect(limiter).connect(output);
+        microphone = output.stream.getAudioTracks()[0];
+        micGain = gain;
+        micContext = context;
+      } catch {}
+    }
+    micVolume.disabled = !micGain;
+    if (!micGain) notice('Este navegador transmite el micrófono directamente y no admite el ajuste de volumen.');
+    input.onended = () => { if (micInput === input) stopMicrophone(); };
     updateMic();
   } catch {
     notice('No se pudo abrir el micrófono. Revisa el permiso del navegador.');
   } finally {
-    button.disabled = Boolean(contestTurn && (contestTurn.phase !== 'singing' || contestTurn.singerId !== self));
+    if (context && context !== micContext) context.close().catch(() => {});
+    button.disabled = !canUseMic();
   }
 };
 function updateMic() {

@@ -139,7 +139,7 @@
 <div class="timeline"><input type="range" id="seek" min="0" max="0" value="0" aria-label="Posición del video" disabled><span id="time">0:00</span></div>
 </div>
 </section>
-<section class="card audio-card"><div><h2>Micrófono</h2><p id="audio-status">Usa auriculares para reducir el eco.</p></div><div class="audio-buttons"><button id="listen" class="secondary" hidden>Activar sonido</button><button id="mic" class="primary" aria-pressed="false">Activar micrófono</button></div></section>
+<section class="card audio-card"><div><h2>Micrófono</h2><p id="audio-status">Usa auriculares para reducir el eco.</p></div><div class="audio-buttons"><button id="listen" class="secondary" hidden>Activar sonido</button><button id="mic" class="primary" aria-pressed="false">Activar micrófono</button></div><label class="audio-level" for="mic-volume"><span>Volumen del micrófono</span><input id="mic-volume" type="range" min="0" max="200" step="5" value="100"><output id="mic-volume-value" for="mic-volume">100 %</output></label></section>
 </div>
 <aside>
 <section id="karaoke-queue" class="card rail"><div class="section-title"><h2>Cola de canciones</h2><span id="queue-count" class="count">0</span></div>
@@ -180,6 +180,7 @@
 </div>
 <div id="top-progress" class="cinema-progress" aria-hidden="true"><span></span></div>
 <div class="top-timeline"><input type="range" id="top-seek" min="0" max="0" value="0" step="0.1" aria-label="Posición del video de Rankear" disabled><span id="top-time">0:00</span></div>
+<label class="audio-level rank-volume" id="top-volume-control" for="top-volume"><span>Volumen del video en la sala</span><input id="top-volume" type="range" min="0" max="100" value="100" disabled><output id="top-volume-value" for="top-volume">100 %</output></label>
 <div class="cinema-controls">
 <a id="top-external" class="secondary" target="_blank" rel="noopener noreferrer">Abrir en YouTube ↗</a>
 <button id="top-fullscreen" class="secondary" hidden>Pantalla completa</button>

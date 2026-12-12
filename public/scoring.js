@@ -48,11 +48,7 @@ function renderKaraokeContest(view) {
   contestTurn = view;
   const canSing = phase === 'singing' && singerId === self;
   $('mic').disabled = !canSing;
-  if (!canSing && microphone) {
-    microphone.stop();
-    microphone = null;
-    updateMic();
-  }
+  if (!canSing && microphone) stopMicrophone();
   for (const [id, peer] of peers) peer.audio.muted = phase !== 'singing' || id !== singerId;
   $('karaoke-contest').hidden = false;
   $('karaoke-queue').hidden = true;

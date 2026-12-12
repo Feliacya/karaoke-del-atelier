@@ -89,7 +89,7 @@ function publicState(room) {
   };
   if (room.top) {
     const { title, size, clip, turns, revealed, active } = room.top;
-    state.top = { title, size, clip, revealed, started: Boolean(turns), active: active ?? null };
+    state.top = { title, size, clip, volume: room.top.volume ?? 100, revealed, started: Boolean(turns), active: active ?? null };
     state.members = [...members.values()].map(({ id, name, username, avatar, picks, disconnectedUntil }) => ({ id, name, username, avatar, ready: Boolean(picks), online: !disconnectedUntil }));
   }
   return state;
@@ -147,6 +147,10 @@ function handleTop(room, member, msg, fail, broadcast, kv) {
       top.turns = Array.from({ length: top.size }, (_, index) => top.size - index)
         .flatMap(rank => players.map(({ id }) => ({ rank, id })));
       revealNext(room, Date.now());
+      break;
+    case 'top-volume':
+      if (room.host !== member.id || !Number.isInteger(msg.value) || msg.value < 0 || msg.value > 100) return;
+      top.volume = msg.value;
       break;
     case 'top-vote':
       if (!top.active || top.active.key !== msg.key || typeof msg.value !== 'boolean' ||
