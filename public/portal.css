@@ -378,7 +378,7 @@
   .profile-decoration-layer.decoration-mobile { display: block; }
   .profile-equipped-icons.decoration-mobile { display: inline-flex; }
 }
-.decoration-sizes { display: flex; flex-wrap: wrap; gap: 8px 16px; }
+.decoration-sizes { display: flex; flex-wrap: wrap; gap: 8px 16px; padding: 10px; border: 1px solid var(--stroke); border-radius: 12px; }
 .decoration-sizes label { display: grid; gap: 4px; }
 
 .shop-view-controls { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }

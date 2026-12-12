@@ -121,6 +121,9 @@ function roleLabel(name) {
   const label = trimmed.split(/[・·•‧∙⋅]/u).at(-1) ?? '';
   return label.replace(/^[\p{P}\p{S}\p{Cf}\s]+|[\p{S}\p{Cf}\s]+$/gu, '');
 }
+function displayRoleLabel(label) {
+  return label.replace(/^ping\s*:\s*(?=\S)/i, '');
+}
 const roleCategories = [
   ['Administración', /^(plushmaker|atelier manager|plush guardian|admin(?:istraci[oó]n|istrador[ae]?)?|staff|moderaci[oó]n|moderador[ae]?)$/i],
   ['Rangos', /^(golden teddy|dreamy plush|velvet bear|fluffy friend|sweet teddy|honey plush|cotton bear|little teddy|rango: .+)$/i],
@@ -173,7 +176,7 @@ function renderRoles(body, data, title = 'Mis roles de Discord') {
       role.kind === 'booster' ? 'Boosters' :
       data.level && label === roleLabel(data.level) ? 'Rangos' :
       role.administrator ? 'Administración' : roleCategory(label);
-    groups.get(category).push(label);
+    groups.get(category).push(displayRoleLabel(label));
   }
   const panel = make('section', '', 'card role-panel');
   const heading = make('h2', title, 'role-panel-heading');
@@ -837,6 +840,7 @@ async function renderDecorationEditor(panel, profile) {
   const preview = make('div');
   const save = make('button', 'Guardar decoración para ' + platformName, 'primary decoration-save');
   const saveBar = make('div', '', 'decoration-save-bar');
+  const sizes = make('div', '', 'decoration-sizes');
   saveBar.append(save, status);
   const refresh = () => {
     const { items, badges, plushes } = layout;
@@ -899,20 +903,20 @@ async function renderDecorationEditor(panel, profile) {
       plushes: plushes.map(entry => ({ ...byId.get(entry.id), ...entry })) };
     preview.replaceChildren(make('h3', 'Vista previa del perfil'));
     if (plushes.length) preview.append(make('p', 'Arrastra cada peluche hasta donde quieras colocarlo.'));
-    const sizes = make('div', '', 'decoration-sizes');
+    sizes.replaceChildren();
+    sizes.hidden = !plushes.length;
     const stats = profile.stats.filter(stat => profile.publicStats?.includes(stat.id));
     preview.append(profileCanvas({ ...profile, decor, stats }, false, { placements: plushes, sizes }));
-    if (plushes.length) preview.append(sizes);
     save.disabled = !items.length;
   };
   let inputFocusTarget;
-  form.append(saveBar, fields, preview);
+  form.append(saveBar, sizes, fields, preview);
   panel.append(make('p', 'Estás editando la decoración para ' + platformName + '. Cada formato se guarda por separado.'), form);
   refresh();
   form.onsubmit = async event => {
     event.preventDefault();
     fields.disabled = true;
-    preview.inert = true;
+    preview.inert = sizes.inert = true;
     save.disabled = true;
     status.textContent = 'Guardando…';
     try {
@@ -925,7 +929,7 @@ async function renderDecorationEditor(panel, profile) {
       status.textContent = error.message;
     } finally {
       fields.disabled = false;
-      preview.inert = false;
+      preview.inert = sizes.inert = false;
       save.disabled = !layout.items.length;
     }
   };
@@ -954,7 +958,7 @@ async function renderRoleEditor(panel) {
       control.name = 'role';
       control.type = section.multiple ? 'checkbox' : 'radio';
       control.value = role.id;
-      choices.append(field(roleLabel(role.name), control));
+      choices.append(field(displayRoleLabel(roleLabel(role.name)), control));
       return control;
     });
     const selection = () => controls.filter(control => control.checked && control.value).map(control => control.value);
