@@ -434,13 +434,23 @@ function profileView(profile, publicPage = false) {
   const staff = [...new Set(roleNames.filter(label => staffRole.test(label)))];
   const dm = roleNames.find(label => /^dm\s+(?:abiert[oa]|preguntar|cerrad[oa])$/i.test(label));
   const icons = profile.decor?.badges ?? [];
-  if (level || dm || booster || staff.length || icons.length) {
+  const mobileIcons = profile.decor?.mobile?.badges;
+  if (level || dm || booster || staff.length || icons.length || mobileIcons?.length) {
     const badges = make('div', '', 'profile-badges');
     if (level) badges.append(make('span', roleLabel(level), 'profile-badge'));
     if (dm) badges.append(make('span', dm.replace(/^dm/i, 'MD'), 'profile-badge profile-dm-badge'));
     for (const label of staff) badges.append(make('span', label, 'profile-badge profile-staff-badge'));
     if (booster) badges.append(make('span', 'Booster', 'profile-badge profile-booster-badge'));
-    if (icons.length) badges.append(decorationIcons(icons));
+    if (icons.length) {
+      const equipped = decorationIcons(icons);
+      if (mobileIcons) equipped.classList.add('decoration-desktop');
+      badges.append(equipped);
+    }
+    if (mobileIcons?.length) {
+      const equipped = decorationIcons(mobileIcons);
+      equipped.classList.add('decoration-mobile');
+      badges.append(equipped);
+    }
     name.append(badges);
   }
   identity.append(name);
@@ -542,31 +552,50 @@ function decorationIcons(items) {
   return icons;
 }
 
-function positionDecoration(sticker, { x, y }) {
+function positionDecoration(sticker, { x, y, size = 100 }) {
+  sticker.style.setProperty('--plush-scale', size / 100);
   sticker.style.left = x + '%';
   sticker.style.top = y + '%';
   sticker.style.transform = 'translate(' + -x + '%, ' + -y + '%)';
 }
 
-function profileCanvas(profile, publicPage = false, placements) {
+function profileCanvas(profile, publicPage = false, editor) {
   const canvas = make('div', '', 'profile-canvas');
-  const { plushes = [] } = profile.decor ?? {};
+  const { plushes = [], mobile } = profile.decor ?? {};
   canvas.append(profileView(profile, publicPage));
   renderProfileCommunity(canvas, profile.community);
   if (profile.stats.length) {
     const stats = make('section', '', 'card');
-    stats.append(make('h2', publicPage || placements ? 'Estadísticas' : 'Mis estadísticas privadas'), statList(profile.stats));
+    stats.append(make('h2', publicPage || editor ? 'Estadísticas' : 'Mis estadísticas privadas'), statList(profile.stats));
     canvas.append(stats);
   }
-  const layer = make('div', '', 'profile-decoration-layer');
+  if (plushes.length) canvas.append(plushLayer(plushes, mobile ? 'decoration-desktop' : '', editor));
+  if (mobile?.plushes?.length) canvas.append(plushLayer(mobile.plushes, 'decoration-mobile'));
+  return canvas;
+}
+
+function plushLayer(plushes, variant, editor) {
+  const layer = make('div', '', 'profile-decoration-layer ' + variant);
   for (const [index, item] of plushes.entries()) {
     const sticker = make('span', '', 'profile-plush');
     sticker.append(decorationArt(item));
     positionDecoration(sticker, item);
     layer.append(sticker);
-    const placement = placements?.[index];
+    const placement = editor?.placements[index];
     if (!placement) continue;
     sticker.classList.add('profile-plush-editable');
+    const resize = make('input');
+    resize.type = 'range';
+    resize.min = 25;
+    resize.max = 100;
+    resize.value = placement.size ?? 100;
+    resize.oninput = () => {
+      placement.size = Number(resize.value);
+      positionDecoration(sticker, placement);
+    };
+    const label = make('label', 'Tamaño de ' + item.name + ' (' + (index + 1) + ')');
+    label.append(resize);
+    editor.sizes.append(label);
     sticker.onpointerdown = event => {
       if (event.button !== 0) return;
       const bounds = layer.getBoundingClientRect();
@@ -583,10 +612,8 @@ function profileCanvas(profile, publicPage = false, placements) {
       };
     };
     sticker.onlostpointercapture = () => { sticker.onpointermove = null; };
-
   }
-  if (plushes.length) canvas.append(layer);
-  return canvas;
+  return layer;
 }
 
 async function renderDecorationEditor(panel, profile) {
@@ -594,9 +621,12 @@ async function renderDecorationEditor(panel, profile) {
   const status = make('p', '', 'decoration-status');
   status.setAttribute('role', 'status');
   const endpoint = '/api/cami/cuenta/decoracion';
+  const platform = matchMedia('(max-width: 767px)').matches ? 'mobile' : 'desktop';
+  const platformName = platform === 'mobile' ? 'móvil' : 'PC';
+  const deviceLayout = data => platform === 'mobile' && data.mobile ? { ...data.mobile, items: data.items } : data;
   let layout;
   try {
-    layout = await api(endpoint);
+    layout = deviceLayout(await api(endpoint));
   } catch (error) {
     status.textContent = error.message;
     panel.append(status, retryButton());
@@ -605,7 +635,7 @@ async function renderDecorationEditor(panel, profile) {
   const form = make('form', '', 'decoration-form');
   const fields = make('fieldset', '', 'decoration-fields');
   const preview = make('div');
-  const save = make('button', 'Guardar decoración');
+  const save = make('button', 'Guardar decoración para ' + platformName);
   const refresh = () => {
     const { items, badges, plushes } = layout;
     const byId = new Map(items.map(item => [item.id, item]));
@@ -667,13 +697,15 @@ async function renderDecorationEditor(panel, profile) {
       plushes: plushes.map(entry => ({ ...byId.get(entry.id), ...entry })) };
     preview.replaceChildren(make('h3', 'Vista previa del perfil'));
     if (plushes.length) preview.append(make('p', 'Arrastra cada peluche hasta donde quieras colocarlo.'));
-    preview.append(
-      profileCanvas({ ...profile, decor, stats: profile.stats.filter(stat => profile.publicStats?.includes(stat.id)) }, false, plushes));
+    const sizes = make('div', '', 'decoration-sizes');
+    const stats = profile.stats.filter(stat => profile.publicStats?.includes(stat.id));
+    preview.append(profileCanvas({ ...profile, decor, stats }, false, { placements: plushes, sizes }));
+    if (plushes.length) preview.append(sizes);
     save.disabled = !items.length;
   };
   let inputFocusTarget;
   form.append(fields, preview, save, status);
-  panel.append(form);
+  panel.append(make('p', 'Estás editando la decoración para ' + platformName + '. Cada formato se guarda por separado.'), form);
   refresh();
   form.onsubmit = async event => {
     event.preventDefault();
@@ -683,8 +715,8 @@ async function renderDecorationEditor(panel, profile) {
     status.textContent = 'Guardando…';
     try {
       const { badges, plushes } = layout;
-      layout = await api(endpoint, { method: 'PUT', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ badges, plushes }) });
+      layout = deviceLayout(await api(endpoint, { method: 'PUT', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ platform, badges, plushes }) }));
       refresh();
       status.textContent = 'Decoración guardada.';
     } catch (error) {
@@ -1054,6 +1086,27 @@ const shopFields = {
 };
 const buttonPrice = value => money.format(value) + ' botones';
 
+function canDecorate(item) {
+  return item.kind === 'peluche' || ['panal', 'placa', 'chupete', 'biberon'].includes(item.category);
+}
+
+function shopItemArt(item) {
+  const art = make('div', '', 'shop-art');
+  if (!item.image && item.symbol) {
+    art.append(make('span', item.symbol, 'shop-symbol'));
+  } else {
+    const image = make('img');
+    const fallback = '/atelier/saldo/botones.png';
+    image.alt = '';
+    image.loading = 'lazy';
+    image.width = image.height = 128;
+    image.src = item.image || fallback;
+    image.onerror = () => { image.onerror = null; image.src = fallback; };
+    art.append(image);
+  }
+  return art;
+}
+
 function shopCheckout(item, dialog, onPurchase) {
   const title = make('h2', item.name);
   title.id = 'shop-checkout-title';
@@ -1092,10 +1145,23 @@ function shopCheckout(item, dialog, onPurchase) {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ item: item.id, version: item.version, key, details: Object.fromEntries(new FormData(form)) })
       });
-      onPurchase(order.balance);
+      onPurchase(order);
       close.textContent = 'Cerrar';
       status.textContent = ({ completed: 'Compra completada.', pending: 'Solicitud enviada al equipo.',
         refunded: 'El pedido fue reembolsado.' })[order.state] ?? 'Pedido registrado.';
+      if (order.state === 'completed' && ['peluche', 'accesorio'].includes(item.kind)) {
+        const howTo = item.kind === 'peluche'
+          ? 'Equípalo en Decorar perfil, arrástralo a su sitio, ajusta el tamaño y guarda la decoración.'
+          : canDecorate(item)
+            ? 'Selecciónalo en Decorar perfil para mostrarlo junto a tus roles. Puedes equipar hasta tres iconos.'
+            : 'Puedes verlo en Mi inventario o con /coleccion en Discord. Usa /regalar si quieres entregárselo a otro miembro.';
+        status.textContent = 'Compra completada. ' + item.name + ' ya está en tu inventario.';
+        const instructions = make('p', howTo);
+        if (canDecorate(item)) actions.prepend(link('/ajustes#decorar-perfil', 'Decorar perfil', 'primary'));
+        form.insertBefore(instructions, actions);
+        confirm.hidden = true;
+        close.focus();
+      }
     } catch (error) {
       status.textContent = error.message;
       confirm.disabled = false;
@@ -1106,10 +1172,13 @@ function shopCheckout(item, dialog, onPurchase) {
 }
 
 async function shop(body) {
-  const { items, balance } = await api('/api/cami/tienda');
+  const { items, balance, inventory = [] } = await api('/api/cami/tienda');
+  let owned = inventory;
   let availableBalance = balance;
   const panel = make('section', '', 'card shop-tools');
   const title = make('h2', 'Catálogo del Atelier');
+  const catalogTab = make('button', 'Catálogo', 'secondary');
+  const inventoryTab = make('button', 'Mi inventario', 'secondary');
   const choices = make('select');
   choices.setAttribute('aria-label', 'Categoría de la tienda');
   const category = item => specialShopKinds.has(item.kind) ? 'especiales' : item.category || item.kind;
@@ -1138,16 +1207,6 @@ async function shop(body) {
     const filtered = items.filter(item => category(item) === choices.value);
     list.replaceChildren(...filtered.map(item => {
       const entry = make('article', '', 'card shop-item');
-      const art = make('div', '', 'shop-art');
-      const image = make('img');
-      image.alt = '';
-      image.loading = 'lazy';
-      image.width = image.height = 128;
-      const fallback = '/atelier/saldo/botones.png';
-      image.src = item.image || fallback;
-      image.onerror = () => { image.onerror = null; image.src = fallback; };
-      if (!item.image && item.symbol) art.append(make('span', item.symbol, 'shop-symbol'));
-      else art.append(image);
       const details = make('div', '', 'shop-details');
       details.append(make('h3', item.name), make('p', item.description || ''), make('strong', buttonPrice(item.price), 'shop-price'));
       if (!Number.isSafeInteger(availableBalance) || availableBalance < item.price) {
@@ -1157,23 +1216,48 @@ async function shop(body) {
       } else if (item.webPurchase) {
         const buy = make('button', 'Comprar', 'primary');
         buy.setAttribute('aria-label', 'Comprar ' + item.name);
-        buy.onclick = () => shopCheckout(item, dialog, value => {
-          updateBalance(value);
+        buy.onclick = () => shopCheckout(item, dialog, order => {
+          updateBalance(order.balance);
+          owned = order.inventory ?? owned;
           show();
         });
         details.append(buy);
       } else {
         details.append(link(shopGuild, 'Comprar en Discord', 'secondary'));
       }
-      entry.append(art, details);
+      entry.append(shopItemArt(item), details);
       return entry;
     }));
     if (!filtered.length) list.append(make('p', 'No hay artículos en esta categoría.'));
   }
+  function showInventory() {
+    list.replaceChildren();
+    if (!owned.length) list.append(make('p', 'Todavía no tienes artículos en tu inventario.'));
+    for (const item of owned) {
+      const entry = make('article', '', 'card shop-item');
+      const details = make('div', '', 'shop-details');
+      details.append(make('h3', item.name), make('p', 'Cantidad: ' + money.format(item.quantity)));
+      if (canDecorate(item)) details.append(link('/ajustes#decorar-perfil', 'Decorar perfil', 'secondary'));
+      entry.append(shopItemArt(item), details);
+      list.append(entry);
+    }
+  }
+  function selectShopView(inventorySelected) {
+    title.textContent = inventorySelected ? 'Mi inventario' : 'Catálogo del Atelier';
+    catalogTab.setAttribute('aria-pressed', String(!inventorySelected));
+    inventoryTab.setAttribute('aria-pressed', String(inventorySelected));
+    choices.hidden = inventorySelected;
+    if (inventorySelected) showInventory();
+    else show();
+  }
+  const tabs = make('div', '', 'shop-view-controls');
+  tabs.append(catalogTab, inventoryTab);
+  catalogTab.onclick = () => selectShopView(false);
+  inventoryTab.onclick = () => selectShopView(true);
   choices.onchange = show;
   panel.append(title, choices, wallet);
-  body.append(panel, list, dialog);
-  show();
+  body.append(tabs, panel, list, dialog);
+  selectShopView(false);
 }
 
 function boosterBenefits(body, user) {

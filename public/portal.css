@@ -328,7 +328,7 @@
 
 .profile-canvas { position: relative; isolation: isolate; display: flow-root; }
 .profile-decoration-layer { position: absolute; inset: 0; z-index: 1; pointer-events: none; }
-.profile-plush { position: absolute; display: grid; place-items: center; width: clamp(48px, 15vw, 96px); aspect-ratio: 1; font-size: 2.2rem; }
+.profile-plush { position: absolute; display: grid; place-items: center; width: calc(clamp(48px, 15vw, 96px) * var(--plush-scale, 1)); aspect-ratio: 1; font-size: calc(2.2rem * var(--plush-scale, 1)); }
 .profile-plush-editable { pointer-events: auto; touch-action: none; cursor: grab; }
 .profile-plush-editable:active { cursor: grabbing; }
 .decoration-art { width: 100%; height: 100%; object-fit: contain; text-align: center; user-select: none; }
@@ -346,3 +346,16 @@
 .decoration-item-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px; }
 .decoration-item-actions button { padding: 4px 6px; }
 .decoration-form > button { justify-self: start; }
+
+.decoration-mobile { display: none; }
+@media (max-width: 767px) {
+  .decoration-desktop { display: none; }
+  .profile-decoration-layer.decoration-mobile { display: block; }
+  .profile-equipped-icons.decoration-mobile { display: inline-flex; }
+}
+.decoration-sizes { display: flex; flex-wrap: wrap; gap: 8px 16px; }
+.decoration-sizes label { display: grid; gap: 4px; }
+
+.shop-view-controls { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+.shop-view-controls [aria-pressed="true"] { background: #f8e5f0; border-color: #ac6c8c; }
+.shop-checkout button[hidden] { display: none; }
