@@ -217,3 +217,11 @@ footer{border-color:#ffd4e640}
 #drawing-board.connected[data-tool=eraser] { cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24'%3E%3Cpath d='M3 16L15 4l6 6-11 11H7z' fill='%23f8aac7' stroke='%23431a35' stroke-width='2'/%3E%3Cpath d='M7 21l-4-5 5-5 6 6-4 4z' fill='%23fff' stroke='%23431a35'/%3E%3C/svg%3E") 3 16, crosshair; }
 #drawing-board.connected[data-tool=circle] { cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24'%3E%3Ccircle cx='12' cy='12' r='8' fill='%23fff' stroke='%23431a35' stroke-width='2'/%3E%3C/svg%3E") 4 4, crosshair; }
 #drawing-board.connected[data-tool=square] { cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24'%3E%3Crect x='4' y='4' width='16' height='16' fill='%23fff' stroke='%23431a35' stroke-width='2'/%3E%3C/svg%3E") 4 4, crosshair; }
+
+.telephone-story { display: grid; gap: 12px; margin: 12px 0; }
+.telephone-story-card { overflow: hidden; border: 1px solid #e5c6d9; border-radius: 12px; background: #fff8fc; }
+.telephone-story-entry { padding: 12px; }
+.telephone-story-entry + .telephone-story-entry { background: #f8e5f0; border-top: 1px solid #e5c6d9; }
+.telephone-story-entry strong { display: block; color: #76264c; }
+.telephone-story-entry p { margin: 6px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.telephone-story-entry canvas { display: block; width: 100%; height: auto; margin-top: 8px; border-radius: 8px; background: #fff; }

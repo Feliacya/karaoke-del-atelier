@@ -47,7 +47,7 @@ export function drawInput(room, member, msg, fail) {
   const stroke = validatedStroke(msg);
   if (!stroke) return;
   drawing.strokes.push(stroke);
-  return { type: 'draw-stroke', version: drawing.version, stroke };
+  return { type: 'draw-stroke', version: drawing.version, stroke, strokeId: strokeId(msg.strokeId), sender: member.id };
 }
 
 export function validatedStroke({ color, width, points, shape = 'line' }) {
@@ -58,4 +58,8 @@ export function validatedStroke({ color, width, points, shape = 'line' }) {
       (shape !== 'line' && points.length !== 4) ||
       !points.every(value => Number.isInteger(value) && value >= 0 && value <= 1000)) return;
   return { color, width, points, shape };
+}
+
+export function strokeId(value) {
+  return typeof value === 'string' && /^[a-f0-9-]{36}$/.test(value) ? value : undefined;
 }

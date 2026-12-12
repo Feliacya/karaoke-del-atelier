@@ -26,6 +26,12 @@ function notice(message) {
   clearTimeout(noticeTimer);
   noticeTimer = setTimeout(() => { $('notice').hidden = true; }, 6500);
 }
+function fadeGame(element, duration = 220) {
+  if (!element || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  element.animate([{ opacity: 0, transform: 'translateY(5px)' }, { opacity: 1, transform: 'none' }],
+    { duration, easing: 'ease-out' });
+}
+
 function send(type, fields = {}) {
   if (socket?.readyState === WebSocket.OPEN) socket.send(JSON.stringify({ type, ...fields }));
 }
@@ -115,7 +121,9 @@ function connect(resume) {
       if (resume) notice('Volviste a la sala.');
       reconnectUntil = 0;
       $('lobby').hidden = true;
-      $(msg.mode === 'tops' ? 'tops' : msg.mode === 'draw' ? 'draw' : 'studio').hidden = false;
+      const roomArea = $(msg.mode === 'tops' ? 'tops' : msg.mode === 'draw' ? 'draw' : 'studio');
+      roomArea.hidden = false;
+      if (!initialised) fadeGame(roomArea);
       $('room-password').value = '';
       clearInterval(lobbyTimer);
       if (msg.mode === 'draw') drawingBoard.open(msg.drawing);
@@ -337,6 +345,7 @@ $('queue-form').onsubmit = event => {
   $('link').value = '';
 };
 
+let visibleSong;
 function render() {
   const { current, queue, members } = state;
   $('member-count').textContent = members.length + ' / 10';
@@ -344,6 +353,10 @@ function render() {
   $('queue-empty').hidden = Boolean(queue.length);
   $('empty').hidden = Boolean(current);
   $('player').style.visibility = current ? 'visible' : 'hidden';
+  if (visibleSong !== current?.key) {
+    visibleSong = current?.key;
+    fadeGame($('player').closest('.stage'));
+  }
   $('play').disabled = !host() || !current;
   $('play').textContent = state.playback?.playing ? 'Pausar' : 'Reproducir';
   $('skip').disabled = !host() || !current;

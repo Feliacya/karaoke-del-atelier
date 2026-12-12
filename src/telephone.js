@@ -1,4 +1,4 @@
-import { validatedStroke } from './game-rooms.js';
+import { strokeId, validatedStroke } from './game-rooms.js';
 
 export const roundTimes = [30, 60, 90, 120, 180];
 const phase = round => round === 0 ? 'prompt' : round % 2 ? 'draw' : 'guess';
@@ -30,14 +30,20 @@ export function telephoneView(room, id, kv) {
   if (!game) return { phase: 'waiting', seconds };
   if (!game.deadline) {
     const count = game.players.length * game.rounds;
-    if (game.reveal >= count) return { phase: 'finished' };
-    const book = Math.floor(game.reveal / game.rounds);
-    const index = game.reveal % game.rounds;
-    const entry = game.books[book][index];
+    const finished = game.reveal >= count;
+    const displayed = Math.min(game.reveal, count - 1);
+    const book = Math.floor(displayed / game.rounds);
+    const index = displayed % game.rounds;
+    const entries = Array.from({ length: index + 1 }, (_, step) => {
+      const entry = game.books[book][step];
+      return {
+        author: game.players[(book + step) % game.players.length].name,
+        kind: phase(step), text: entry?.text, strokes: entry?.key ? kv.get(entry.key) : undefined
+      };
+    });
     return {
-      phase: 'reveal', index: game.reveal, book: book + 1, books: game.players.length, step: index + 1, steps: game.rounds,
-      owner: game.players[book].name, author: game.players[(book + index) % game.players.length].name,
-      kind: phase(index), text: entry?.text, strokes: entry?.key ? kv.get(entry.key) : undefined
+      phase: finished ? 'finished' : 'reveal', index: game.reveal, book: book + 1, books: game.players.length,
+      step: index + 1, steps: game.rounds, owner: game.players[book].name, entries
     };
   }
 
@@ -97,7 +103,7 @@ export function telephoneInput(room, member, msg, kv, now, fail, reply) {
     if (!stroke) return;
     strokes.push(stroke);
     kv.put(key, strokes);
-    reply({ type: 'draw-stroke', version: msg.version, stroke });
+    reply({ type: 'draw-stroke', version: msg.version, stroke, strokeId: strokeId(msg.strokeId) });
     return;
   }
   if (msg.type !== 'telephone-submit') return;

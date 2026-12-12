@@ -12,6 +12,12 @@ const drawingBoard = (() => {
   const clear = $('drawing-clear');
   const clock = $('telephone-clock');
   const answer = $('telephone-answer');
+  const story = $('telephone-story');
+  const pending = new Map();
+  let previewFrame;
+  let shownPhase;
+  let shownBook;
+  let shownEntries = 0;
   let tool = 'pencil';
   let version;
   let pointer;
@@ -24,8 +30,8 @@ const drawingBoard = (() => {
   let shownRound;
 
   function paint({ color, width, points, shape = 'line' }, ctx = context) {
-    const x = index => points[index] / 1000 * board.width;
-    const y = index => points[index] / 1000 * board.height;
+    const x = index => points[index] / 1000 * ctx.canvas.width;
+    const y = index => points[index] / 1000 * ctx.canvas.height;
     ctx.strokeStyle = ctx.fillStyle = color;
     ctx.lineWidth = width;
     ctx.lineCap = ctx.lineJoin = 'round';
@@ -57,6 +63,7 @@ const drawingBoard = (() => {
 
   function reset(nextVersion) {
     version = nextVersion;
+    dropPending();
     endGesture();
     showStrokes();
   }
@@ -71,7 +78,7 @@ const drawingBoard = (() => {
     normal = drawing.mode === 'normal';
     panel.hidden = !normal;
     tools.hidden = surface.hidden = normal;
-    shownRound = undefined;
+    shownRound = shownPhase = undefined;
     if (!normal) {
       reset(drawing.version);
       showStrokes(drawing.strokes);
@@ -80,6 +87,7 @@ const drawingBoard = (() => {
   }
 
   function disconnect() {
+    dropPending();
     enableDrawing(false);
     clearInterval(clockTimer);
   }
@@ -96,6 +104,54 @@ const drawingBoard = (() => {
     clear.hidden = normal ? !connected : room.host !== self;
   }
 
+  function renderStory(view) {
+    if (!view.entries) return;
+    if (shownBook !== view.book || shownEntries > view.entries.length) {
+      shownBook = view.book;
+      shownEntries = 0;
+      story.replaceChildren();
+      fadeGame(story, 300);
+    }
+    let fresh;
+    for (const entry of view.entries.slice(shownEntries)) {
+      const article = entry.kind === 'guess' ? story.lastElementChild : document.createElement('article');
+      if (entry.kind !== 'guess') {
+        article.className = 'telephone-story-card';
+        story.append(article);
+      }
+      const item = document.createElement('div');
+      item.className = 'telephone-story-entry';
+      const caption = document.createElement('strong');
+      caption.textContent = ({
+        prompt: 'Frase inicial de ', draw: 'Dibujo de ', guess: 'Respuesta de '
+      })[entry.kind] + entry.author;
+      item.append(caption);
+      if (entry.strokes?.length) {
+        const canvas = document.createElement('canvas');
+        canvas.width = board.width;
+        canvas.height = board.height;
+        canvas.setAttribute('aria-label', caption.textContent);
+        const ctx = canvas.getContext('2d');
+        entry.strokes.forEach(stroke => paint(stroke, ctx));
+        item.append(canvas);
+      } else {
+        const text = document.createElement('p');
+        text.textContent = entry.text || (entry.kind === 'draw' ? 'Sin dibujo' : 'Sin frase');
+        item.append(text);
+      }
+      article.append(item);
+      fresh = item;
+    }
+    shownEntries = view.entries.length;
+    if (fresh) {
+      fadeGame(fresh, 380);
+      const rect = fresh.getBoundingClientRect();
+      if (rect.top > innerHeight - 80) {
+        fresh.scrollIntoView({ block: 'nearest', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
+      }
+    }
+  }
+
   function telephone(view) {
     turn = view;
     const { phase, round, deadline, done } = view;
@@ -106,18 +162,22 @@ const drawingBoard = (() => {
     const title = $('telephone-stage');
     const prompt = $('telephone-prompt');
 
-    if (shownRound !== round || reveal || waiting || phase === 'finished') {
+    if (shownRound !== round || shownPhase !== phase) {
       shownRound = round;
+      shownPhase = phase;
       answer.value = '';
-      endGesture();
-      version = view.version;
-      showStrokes(view.draft ?? view.reference ?? view.strokes);
+      reset(view.version);
+      showStrokes(view.draft ?? view.reference);
+      fadeGame(panel);
+      if (drawingPhase || phase === 'guess') fadeGame(surface);
     }
     const editable = drawingPhase && !done && deadline > Date.now() + clockOffset;
     enableDrawing(editable);
     tools.hidden = !editable;
     clear.hidden = !editable;
-    surface.hidden = !(drawingPhase || phase === 'guess' || (reveal && view.kind === 'draw'));
+    surface.hidden = !(drawingPhase || phase === 'guess');
+    story.hidden = !view.entries;
+    if (view.entries) renderStory(view);
     $('telephone-text').hidden = !textPhase || done;
     $('telephone-label').textContent = phase === 'guess' ? 'Tu interpretación del dibujo' : 'Tu palabra o frase';
     $('telephone-start').hidden = !waiting || !host();
@@ -132,8 +192,7 @@ const drawingBoard = (() => {
         view.seconds + ' segundos por turno.';
     } else if (reveal) {
       title.textContent = 'Cadena de ' + view.owner + ' · ' + view.book + '/' + view.books + ' · Paso ' + view.step + '/' + view.steps;
-      prompt.textContent = view.author + ' · ' + (view.kind === 'draw' ? (view.strokes?.length ? 'Dibujo' : 'Sin dibujo') :
-        (view.text || 'Sin frase'));
+      prompt.textContent = '';
     } else if (phase === 'finished') {
       title.textContent = 'Partida terminada';
       prompt.textContent = 'Se mostraron todas las cadenas.';
@@ -165,7 +224,30 @@ const drawingBoard = (() => {
 
   function receive(message) {
     if (message.type === 'draw-reset') reset(message.version);
-    else if (message.version === version) paint(message.stroke);
+    else if (message.version === version) {
+      if (!message.sender || message.sender === self) {
+        const entry = pending.get(message.strokeId);
+        if (entry) clearTimeout(entry.timeout);
+        pending.delete(message.strokeId);
+      }
+      paint(message.stroke);
+      schedulePreview();
+    }
+  }
+
+  function schedulePreview() {
+    if (previewFrame) return;
+    previewFrame = requestAnimationFrame(() => {
+      previewFrame = 0;
+      preview.clearRect(0, 0, board.width, board.height);
+      for (const { stroke } of pending.values()) paint(stroke, preview);
+      if (batch && (batch.points.length > 2 || batch.shape === 'line')) paint(batch, preview);
+    });
+  }
+
+  function dropPending() {
+    for (const entry of pending.values()) clearTimeout(entry.timeout);
+    pending.clear();
   }
 
   function point(event) {
@@ -176,15 +258,23 @@ const drawingBoard = (() => {
 
   function flush() {
     if (!batch) return;
-    send('draw-stroke', { ...batch, version, round: turn?.round });
+    const stroke = { ...batch };
+    const strokeId = crypto.randomUUID();
+    const timeout = setTimeout(() => {
+      pending.delete(strokeId);
+      schedulePreview();
+    }, 2500);
+    pending.set(strokeId, { stroke, timeout });
+    send('draw-stroke', { ...stroke, strokeId, version, round: turn?.round });
     batch.points = batch.points.slice(-2);
+    schedulePreview();
   }
 
   function endGesture() {
     clearInterval(timer);
     pointer = null;
     batch = null;
-    preview.clearRect(0, 0, board.width, board.height);
+    schedulePreview();
   }
 
   board.onpointerdown = event => {
@@ -193,6 +283,7 @@ const drawingBoard = (() => {
     board.setPointerCapture(pointer);
     const shape = ['circle', 'square'].includes(tool) ? tool : 'line';
     batch = { shape, color: tool === 'eraser' ? '#ffffff' : color.value, width: Number(width.value), points: point(event) };
+    schedulePreview();
     let sent = false;
     if (shape === 'line') {
       timer = setInterval(() => {
@@ -200,7 +291,7 @@ const drawingBoard = (() => {
           flush();
           sent = true;
         }
-      }, 90);
+      }, 45);
     }
     board.onpointerup = release => {
       if (release.pointerId !== pointer) return;
@@ -213,11 +304,8 @@ const drawingBoard = (() => {
   board.onpointermove = event => {
     if (event.pointerId !== pointer || batch.points.length >= 48) return;
     if (batch.shape === 'line') batch.points.push(...point(event));
-    else {
-      batch.points = [...batch.points.slice(0, 2), ...point(event)];
-      preview.clearRect(0, 0, board.width, board.height);
-      paint(batch, preview);
-    }
+    else batch.points = [...batch.points.slice(0, 2), ...point(event)];
+    schedulePreview();
   };
   board.onlostpointercapture = event => {
     if (event.pointerId === pointer) endGesture();

@@ -234,9 +234,10 @@ export class KaraokeRoom extends DurableObject {
     if (!room) return;
     this.sendToRoom(room, publicState(room));
     if (room.drawing?.mode === 'normal') {
+      const shared = room.drawing.telephone?.deadline ? null : telephoneView(room, null, this.ctx.storage.kv);
       for (const peer of this.ctx.getWebSockets()) {
         const id = peer.deserializeAttachment()?.id;
-        if (room.members.has(id)) send(peer, { type: 'telephone', ...telephoneView(room, id, this.ctx.storage.kv) });
+        if (room.members.has(id)) send(peer, { type: 'telephone', ...(shared ?? telephoneView(room, id, this.ctx.storage.kv)) });
       }
     }
   }

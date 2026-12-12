@@ -30,6 +30,7 @@ function restoreTopPicks(picks) {
 const gameNames = { karaoke: 'Karaoke', tops: 'Rankear', draw: 'Dibujar' };
 
 function setMode(mode) {
+  if (selectedMode !== mode) fadeGame($('entry'));
   selectedMode = mode;
   for (const key of Object.keys(gameNames)) {
     $('mode-' + key).setAttribute('aria-pressed', String(mode === key));
@@ -139,6 +140,7 @@ $('top-sound').onclick = () => {
   $('top-sound').hidden = true;
 };
 
+let visibleRank;
 function renderTop() {
   const { top, members } = state;
   const online = members.filter(person => person.online !== false);
@@ -171,6 +173,10 @@ function renderTop() {
     return;
   }
   const { active } = top;
+  if (visibleRank !== (active?.key ?? 'finished')) {
+    visibleRank = active?.key ?? 'finished';
+    fadeGame($('top-reveals'));
+  }
   $('top-rank').textContent = active ? 'Puesto ' + active.rank + ' de ' + top.size : 'Top completo';
   $('top-turn').textContent = active ? 'Selección de ' + active.name : 'Todos los puestos se revelaron';
   $('top-player-wrap').hidden = !active;
