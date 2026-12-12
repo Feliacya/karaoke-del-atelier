@@ -248,3 +248,12 @@ footer{border-color:#ffd4e640}
 #top-prepare .rank-field span { color: #66204c; font: 600 .9rem DynaPuff, Fredoka, sans-serif; }
 .top-timeline { display: flex; align-items: center; gap: 10px; padding: 8px 12px; }
 .top-timeline input { flex: 1; min-width: 0; }
+
+.room-settings { margin: 0 0 12px; }
+.room-settings summary { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; list-style: none; cursor: pointer; white-space: normal; }
+.room-settings summary::-webkit-details-marker { display: none; }
+.room-settings summary::after { content: ''; width: 8px; height: 8px; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: translateY(-2px) rotate(45deg); }
+.room-settings[open] summary::after { transform: translateY(2px) rotate(225deg); }
+.room-settings-fields { padding: 10px; border: 1px solid #e5c6d9; border-radius: 10px; margin-top: 6px; }
+.room-settings-fields :is(input:not([type=checkbox]), select) { width: 100%; max-width: 100%; }
+.room-settings-fields select { color: #401830; background: #fff8fc; border: 1px solid #c480a7; border-radius: 8px; padding: 6px; }

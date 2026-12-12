@@ -38,6 +38,7 @@ function setMode(mode) {
     $('mode-' + key).setAttribute('aria-pressed', String(mode === key));
   }
   const tops = mode === 'tops';
+  $('room-settings').hidden = Boolean(roomCode);
   $('drawing-settings').hidden = mode !== 'draw' || Boolean(roomCode);
   $('drawing-timing').hidden = $('drawing-mode').value !== 'normal';
   $('top-settings').hidden = !tops || Boolean(roomCode);

@@ -204,6 +204,11 @@ function connect(resume) {
   };
 }
 
+$('entry').addEventListener('invalid', event => {
+  const settings = $('room-settings');
+  if (settings.contains(event.target)) settings.open = true;
+}, true);
+
 $('entry').addEventListener('submit', event => {
   event.preventDefault();
   preferredName = $('name').value.trim();
@@ -265,7 +270,10 @@ if (new URLSearchParams(location.search).has('conexion')) notice('La sesión ant
 
 function updatePasswordField() {
   const needsPassword = roomCode ? joiningRoom?.locked : $('room-lock').checked;
-  $('password-field').hidden = !needsPassword;
+  const passwordField = $('password-field');
+  if (roomCode) $('join-settings').append(passwordField);
+  else $('lock-field').after(passwordField);
+  passwordField.hidden = !needsPassword;
   const password = $('room-password');
   password.required = Boolean(needsPassword);
   password.minLength = roomCode ? 1 : 4;

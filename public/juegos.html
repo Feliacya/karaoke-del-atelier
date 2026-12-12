@@ -62,6 +62,9 @@
 <p class="description" id="intro-copy">Crea una sala para cantar con tus amigos.</p>
 <div id="game-login" hidden><p id="game-login-message"></p><a class="primary" id="game-login-link" href="/auth/discord">Entrar con Discord</a></div>
 <form id="entry" hidden>
+<details id="room-settings" class="room-settings">
+<summary class="secondary">Ajustes de la sala</summary>
+<div id="room-settings-fields" class="room-settings-fields">
 <div id="room-title-field" hidden><label for="room-name">Nombre de la sala (opcional)</label><input id="room-name" maxlength="70"></div>
 <label class="check" id="lock-field"><input id="room-lock" type="checkbox"> Proteger la sala con contraseña</label>
 <div id="password-field" hidden><label for="room-password">Contraseña de la sala</label><input id="room-password" type="password" maxlength="64" autocomplete="off"></div>
@@ -80,6 +83,9 @@
 <select id="top-size"><option>10</option><option>11</option><option>12</option><option>13</option><option>14</option><option>15</option></select>
 <label class="check"><input id="top-clip" type="checkbox"> Reproducir un fragmento aleatorio de 30 segundos</label>
 </div>
+</div>
+</details>
+<div id="join-settings"></div>
 <label for="name" id="name-label">Tu apodo</label>
 <p id="game-account" hidden></p>
 <div class="form-row entry-row"><input id="name" name="name" maxlength="30" placeholder="Ej. Valeria" required autocomplete="nickname"><button id="enter" class="primary">Crear sala <span aria-hidden="true">→</span></button></div>
