@@ -1,4 +1,4 @@
-export const games = new Set(['karaoke', 'tops', 'draw']);
+export const games = new Set(['karaoke', 'tops', 'draw', 'stitch']);
 export const roomCode = /^[A-Za-z0-9_-]{12}$/;
 
 export function directory(env) {
@@ -13,14 +13,14 @@ export function roomSummary(room) {
   if (!online.length && !hostReturnsBy) return null;
   const drawingMode = room.drawing ? room.drawing.mode ?? 'free' : undefined;
   const defaultTitle = drawingMode === 'normal' ? 'Dibujos del Atelier' :
-    drawingMode === 'free' ? 'Pizarra compartida' : 'Sala de Karaoke';
+    drawingMode === 'free' ? 'Pizarra compartida' : room.stitch ? 'Puntada Final' : 'Sala de Karaoke';
   return {
     code: room.code, visibility: room.visibility ?? 'public',
-    owner: room.visibility === 'friends' ? room.owner : undefined, mode: room.top ? 'tops' : room.drawing ? 'draw' : 'karaoke',
+    owner: room.visibility === 'friends' ? room.owner : undefined, mode: room.top ? 'tops' : room.drawing ? 'draw' : room.stitch ? 'stitch' : 'karaoke',
     title: room.top?.title || room.title || defaultTitle,
     host: originalHost?.name || room.members.get(room.host)?.name || online[0]?.name, hostReturnsBy,
     count: online.length, locked: Boolean(room.password), drawingMode,
-    available: room.members.size < 10 && !room.top?.turns && !room.drawing?.telephone && (!room.contest || room.contest.phase === 'songs'),
+    available: room.members.size < 10 && !room.top?.turns && !room.drawing?.telephone && (!room.stitch || room.stitch.phase === 'waiting') && (!room.contest || room.contest.phase === 'songs'),
     karaokeMode: room.contest ? 'points' : undefined
   };
 }

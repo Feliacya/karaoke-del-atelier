@@ -135,7 +135,7 @@ function connect(resume) {
       if (resume) notice('Volviste a la sala.');
       reconnectUntil = 0;
       $('lobby').hidden = true;
-      const roomArea = $(msg.mode === 'tops' ? 'tops' : msg.mode === 'draw' ? 'draw' : 'studio');
+      const roomArea = $(msg.mode === 'karaoke' ? 'studio' : msg.mode);
       roomArea.hidden = false;
       if (!initialised) fadeGame(roomArea);
       $('room-password').value = '';
@@ -161,6 +161,7 @@ function connect(resume) {
       if (!clockSamples.length) clockOffset = msg.now - Date.now();
       state = msg;
       $('private-room-tools').hidden = msg.visibility !== 'private';
+      if (state.stitch) return;
       if (state.top) return renderTop();
       if (state.drawing) return drawingBoard.renderRoom(state);
       syncPeers();
@@ -168,6 +169,7 @@ function connect(resume) {
       syncVideo();
     }
     if (msg.type === 'karaoke-contest') renderKaraokeContest(msg);
+    if (msg.type === 'stitch-turn') renderStitch(msg);
     if (msg.type === 'top-score') renderTopVotes(msg);
     if (msg.type === 'telephone') drawingBoard.telephone(msg);
     if (['draw-stroke', 'draw-reset', 'draw-history', 'draw-controls'].includes(msg.type)) drawingBoard.receive(msg);
@@ -178,6 +180,7 @@ function connect(resume) {
     if (socket !== connection) return;
     clearInterval(clockTimer);
     clearInterval(contestTicker);
+    disconnectStitch();
     roomChat.disconnect();
     drawingBoard.disconnect();
     $('enter').disabled = false;
@@ -597,7 +600,7 @@ function updateTimeline() {
   $('time').textContent = Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0');
 }
 setInterval(() => {
-  if (!state || state.top || state.drawing) return;
+  if (!state || state.top || state.drawing || state.stitch) return;
   syncVideo();
   updateTimeline();
 }, 500);

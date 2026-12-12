@@ -14,6 +14,7 @@
 <script src="/tops.js" defer></script>
 <script src="/drawing.js" defer></script>
 <script src="/scoring.js" defer></script>
+<script src="/stitch.js" defer></script>
 </head>
 <body>
 <header id="site-header"></header>
@@ -40,6 +41,11 @@
 <button class="game-card" id="mode-draw" type="button" aria-pressed="false">
 <span class="game-icon draw-icon" aria-hidden="true">✎</span>
 <span class="game-copy"><strong>Dibujar</strong><span>Compartan una pizarra y dibujen al mismo tiempo.</span></span>
+<span class="game-select" aria-hidden="true"></span>
+</button>
+<button class="game-card" id="mode-stitch" type="button" aria-pressed="false">
+<span class="game-icon stitch-icon" aria-hidden="true">✿</span>
+<span class="game-copy"><strong>Puntada Final</strong><span>Combina cartas y sé la primera persona en quedarte sin ninguna.</span></span>
 <span class="game-select" aria-hidden="true"></span>
 </button>
 <a class="game-card" id="mode-roblox" href="https://www.roblox.com/es/games/118284977239117/Atelier-de-Peluches" target="_blank" rel="noopener noreferrer">
@@ -248,6 +254,34 @@
 <aside><section class="card rail"><div class="section-title"><h2>Participantes</h2><span id="drawing-count" class="count"></span></div><ul id="drawing-members"></ul></section>
 <div id="draw-chat"></div>
 <section class="card rail drawing-likes" id="drawing-likes" hidden><h2>Me gusta del dibujo</h2><ul id="drawing-likes-log" role="log" aria-label="Actividad de likes"></ul></section></aside>
+</div>
+</section>
+<section id="stitch" hidden>
+<div class="room-head"><h1>Puntada Final</h1><a href="/juegos" class="secondary">Salir</a></div>
+<div class="grid">
+<section class="card rail stitch-table" aria-label="Mesa de Puntada Final">
+<div class="section-title"><h2 id="stitch-status" aria-live="polite">Esperando jugadores</h2><span id="stitch-clock" class="count" role="timer" hidden></span></div>
+<p id="stitch-event" aria-live="polite" hidden></p>
+<details class="stitch-rules">
+<summary>Cómo jugar</summary>
+<p>Empiezas con seis cartas. Juega una carta del mismo color, con el mismo símbolo o con un número consecutivo al de la mesa. Si robas una carta, termina tu turno. Gana quien se quede primero sin cartas.</p>
+<p>Reversa invierte el sentido, Salto omite un turno y Cambio de color te deja elegir el siguiente color. +2 y +4 hacen que la persona siguiente robe esa cantidad y luego pueda jugar su turno.</p>
+</details>
+<button id="stitch-start" class="primary" type="button" hidden>Iniciar partida</button>
+<div id="stitch-board" hidden>
+<div class="stitch-pile">
+<div><div id="stitch-discard"></div><p id="stitch-color"></p></div>
+<button id="stitch-draw" class="stitch-card stitch-back" type="button"><span aria-hidden="true">🧸</span> Robar carta</button>
+</div>
+<fieldset id="stitch-colors" hidden><legend>Elige el siguiente color</legend></fieldset>
+<h3>Tu mano</h3>
+<div id="stitch-hand" class="stitch-hand"></div>
+</div>
+</section>
+<aside>
+<section class="card rail people"><div class="section-title"><h2>Participantes</h2><span id="stitch-count" class="count"></span></div><ul id="stitch-members"></ul></section>
+<div id="stitch-chat"></div>
+</aside>
 </div>
 </section>
 <template id="chat-template">

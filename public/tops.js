@@ -1,7 +1,7 @@
 'use strict';
 
 const requestedGame = new URLSearchParams(location.search).get('modo');
-let selectedMode = ['tops', 'draw'].includes(requestedGame) ? requestedGame : 'karaoke';
+let selectedMode = ['tops', 'draw', 'stitch'].includes(requestedGame) ? requestedGame : 'karaoke';
 let shownReveals = 0;
 let ownPicks;
 let cinemaPlayer;
@@ -29,7 +29,7 @@ function restoreTopPicks(picks) {
   ownPicks = picks;
 }
 
-const gameNames = { karaoke: 'Karaoke', tops: 'Rankear', draw: 'Dibujar' };
+const gameNames = { karaoke: 'Karaoke', tops: 'Rankear', draw: 'Dibujar', stitch: 'Puntada Final' };
 
 function setMode(mode) {
   if (selectedMode !== mode) fadeGame($('entry'));
@@ -54,6 +54,7 @@ function setMode(mode) {
   $('intro-copy').textContent = roomCode ? 'Confirma para entrar a la partida.' : ({
     karaoke: $('karaoke-mode').value === 'points' ? 'Propongan canciones, canten por turnos y voten al final.' : 'Crea una sala para cantar con tus amigos.',
     tops: 'Elige cómo se presentará el top de tu sala.',
+    stitch: 'Combina cartas por color, símbolo o número consecutivo.',
     draw: $('drawing-mode').value === 'normal' ? 'Alternen frases y dibujos. Al final, descubran cómo cambió cada idea.' : 'Dibujen juntos en la misma pizarra.'
   })[mode];
   updatePasswordField();

@@ -5,6 +5,7 @@ import { homepageRoute } from './homepage.js';
 import { directory, drawInput, drawingHistory, games, lookupFriends, matchesPassword, passwordHash, roomCode, roomSummary, visibleRooms, visibleStrokes } from './game-rooms.js';
 import { advanceTelephone, roundTimes, telephoneInput, telephoneView } from './telephone.js';
 import { countLikes, createKaraokeContest, expireKaraoke, finishScore, karaokeInput, karaokeView, publicResult, scoring, vote } from './scoring.js';
+import { advanceStitch, stitchInput, stitchView } from './stitch.js';
 import { isTopImage, isTopImageUrl, topImage } from './top-images.js';
 export { AtelierHomepage } from './homepage.js';
 
@@ -97,6 +98,7 @@ function publicState(room) {
     type: 'state', code, host, originalHost: room.originalHost ?? host, visibility: room.visibility ?? 'public', title: room.title, drawing: Boolean(room.drawing), drawingMode: room.drawing?.mode ?? 'free', current, queue, playback, volume: room.volume ?? 100, now: Date.now(),
     members: [...members.values()].map(({ id, name, username, avatar, mic, disconnectedUntil, generation }) => ({ id, name, username, avatar, mic, online: !disconnectedUntil, generation }))
   };
+  if (room.stitch) state.stitch = true;
   if (room.top) {
     const { title, size, clip, turns, revealed, active } = room.top;
     state.top = { title, size, clip, volume: room.top.volume ?? 100, revealed, started: Boolean(turns), active: active ?? null };
@@ -280,6 +282,7 @@ export class KaraokeRoom extends DurableObject {
   }
 
   async broadcast(room) {
+    advanceStitch(room, Date.now());
     this.ctx.storage.kv.put('room', room);
     this.syncDirectory(room.code, roomSummary(room));
     const newReward = this.prepareRewards(room);
@@ -287,6 +290,7 @@ export class KaraokeRoom extends DurableObject {
     if (Number.isFinite(room.top?.active?.endsAt)) deadlines.push(room.top.active.endsAt);
     if (room.drawing?.telephone?.deadline) deadlines.push(room.drawing.telephone.deadline);
     if (room.contest?.deadline) deadlines.push(room.contest.deadline);
+    if (room.stitch?.deadline) deadlines.push(room.stitch.deadline);
     const reward = this.ctx.storage.kv.get('reward');
     if (reward?.next) deadlines.push(newReward ? reward.next + rewardTimeoutMs + 2000 : reward.next);
     if (deadlines.length) await this.ctx.storage.setAlarm(Math.max(Date.now(), Math.min(...deadlines)));
@@ -295,10 +299,11 @@ export class KaraokeRoom extends DurableObject {
     room = this.ctx.storage.kv.get('room');
     if (!room) return;
     this.sendToRoom(room, { ...publicState(room), rewards: this.rewardState(room) });
-    if (room.contest || room.top?.scoring) {
+    if (room.contest || room.top?.scoring || room.stitch) {
       for (const peer of this.ctx.getWebSockets()) {
         const id = peer.deserializeAttachment()?.id;
         if (!room.members.has(id)) continue;
+        if (room.stitch) send(peer, { type: 'stitch-turn', ...stitchView(room, id) });
         if (room.contest) send(peer, { type: 'karaoke-contest', ...karaokeView(room, id) });
         if (room.top?.scoring) {
           const { active, scoring } = room.top;
@@ -511,7 +516,7 @@ export class KaraokeRoom extends DurableObject {
         }
         if (this.hostExpired(room, Date.now())) return fail('La sala se cerró porque el anfitrión no volvió.');
         if (room.members.size >= 10) return fail('La sala está llena (10 personas).');
-        if (room.top?.turns || room.drawing?.telephone || (room.contest && room.contest.phase !== 'songs')) return fail('La partida ya empezó. Puedes entrar en una nueva sala.');
+        if (room.top?.turns || room.drawing?.telephone || (room.stitch && room.stitch.phase !== 'waiting') || (room.contest && room.contest.phase !== 'songs')) return fail('La partida ya empezó. Puedes entrar en una nueva sala.');
       } else {
         if (session.joining || room) return fail('No se pudo crear la sala.');
         const code = session.code;
@@ -531,6 +536,7 @@ export class KaraokeRoom extends DurableObject {
           if (this.ctx.storage.kv.get('room')) return fail('No se pudo crear la sala.');
           room.password = { salt: [...salt], hash: [...new Uint8Array(hash)] };
         }
+        if (msg.mode === 'stitch') room.stitch = { phase: 'waiting' };
         if (msg.mode === 'karaoke' && msg.karaokeMode === 'points') room.contest = createKaraokeContest();
         if (msg.mode === 'draw') {
           if (msg.drawingMode === 'normal') {
@@ -575,6 +581,10 @@ export class KaraokeRoom extends DurableObject {
         if (msg.type !== 'draw-stroke') this.sendDrawingHistory(room);
         else send(socket, { type: 'draw-controls', ...drawingHistory(room.drawing.strokes, member.id) });
       }
+      return;
+    }
+    if (room.stitch) {
+      if (stitchInput(room, member, msg, now)) return broadcast(room);
       return;
     }
     if (room.top) return handleTop(room, member, msg, fail, broadcast, this.ctx.storage.kv);
@@ -633,11 +643,11 @@ export class KaraokeRoom extends DurableObject {
   welcome(socket, room, member) {
     send(socket, {
       type: 'welcome', karaokeMode: room.contest ? 'points' : undefined, id: member.id, code: room.code, token: member.token,
-      picks: member.picks, chat: room.chat ?? [], iceServers: room.top || room.drawing ? [] : this.iceServers(),
+      picks: member.picks, chat: room.chat ?? [], iceServers: room.top || room.drawing || room.stitch ? [] : this.iceServers(),
       drawing: room.drawing?.mode === 'normal' ? { mode: 'normal' } : room.drawing && {
         ...room.drawing, strokes: visibleStrokes(room.drawing.strokes),
         history: drawingHistory(room.drawing.strokes, member.id)
-      }, mode: room.top ? 'tops' : room.drawing ? 'draw' : 'karaoke'
+      }, mode: room.top ? 'tops' : room.drawing ? 'draw' : room.stitch ? 'stitch' : 'karaoke'
     });
   }
 

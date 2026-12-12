@@ -366,3 +366,30 @@ footer{border-color:#ffd4e640}
 #contest-song { display: grid; justify-items: center; gap: 8px; margin: 14px auto 0; max-width: 420px; }
 #contest-song input { width: 100%; min-width: 0; }
 .contest-proposals :is(#contest-heading, #contest-status) { text-align: center; }
+
+.stitch-icon { background: #fce0b9; color: #792547; }
+.stitch-table { min-width: 0; }
+.stitch-rules { margin-bottom: 12px; }
+.stitch-rules summary { cursor: pointer; }
+.stitch-pile { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: center; gap: 14px; margin: 16px 0; text-align: center; }
+.stitch-hand { display: grid; grid-template-columns: repeat(auto-fill, minmax(65px, 1fr)); gap: 8px; }
+.stitch-card {
+  --cloth: #f9e3ba;
+  display: grid; place-content: center; justify-items: center; position: relative; gap: 4px;
+  width: 100%; min-width: 0; max-width: 104px; aspect-ratio: 5 / 7;
+  border: 2px solid #522140; border-radius: 11px; padding: 7px;
+  background: var(--cloth); color: #35172e; text-align: center;
+}
+.stitch-card::before { content: ''; position: absolute; inset: 4px; border: 1px dashed currentColor; border-radius: 6px; pointer-events: none; }
+.stitch-card strong { font: 600 clamp(1.25rem, 3vw, 2rem)/1 DynaPuff, Fredoka, sans-serif; }
+.stitch-card span { font-size: 1.2rem; line-height: 1; }
+.stitch-card[data-color=berry] { --cloth: #f6a8be; }
+.stitch-card[data-color=leaf] { --cloth: #9bd5c1; }
+.stitch-card[data-color=gold] { --cloth: #ffcf72; }
+.stitch-card[data-color=plum] { --cloth: #d6b1ed; }
+.stitch-card[data-color=wild] { background: linear-gradient(135deg,#f6a8be,#f9e3ba,#9bd5c1,#d6b1ed); }
+.stitch-card:enabled:hover { outline: 2px solid #fff0fb; outline-offset: 2px; }
+.stitch-card:disabled { opacity: .72; }
+.stitch-pile .stitch-card { width: 92px; margin-inline: auto; }
+.stitch-back { background: repeating-linear-gradient(135deg,#fae4d4 0 10px,#f4cbda 10px 20px); font-size: .82rem; font-weight: 750; }
+#stitch-colors { display: flex; flex-wrap: wrap; gap: 6px; border: 1px solid var(--stroke); border-radius: 10px; }
