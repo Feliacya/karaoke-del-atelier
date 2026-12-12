@@ -114,7 +114,7 @@ function updateContestClock() {
 }
 
 function renderKaraokeContest(view) {
-  const { phase, singer, singerId, ready, readyCount, targets, deadline } = view;
+  const { phase, singer, singerId, ready, readyCount, onlineCount, targets, deadline } = view;
   const previousTurn = contestTurn;
   contestTurn = view;
   renderKaraokeControls();
@@ -153,12 +153,14 @@ function renderKaraokeContest(view) {
   for (const [id, peer] of peers) peer.audio.muted = phase !== 'singing' || id !== singerId;
   $('karaoke-contest').hidden = false;
   $('studio').classList.toggle('contest-finished', phase === 'finished');
+  $('studio').classList.toggle('contest-proposals', phase === 'songs' || phase === 'selecting');
   $('karaoke-queue').hidden = true;
   $('contest-heading').textContent = {
-    songs: 'Propuestas de canciones', selecting: '¿Quién canta primero?', preparing: 'Prepárate para cantar', singing: 'Turno de ' + singer, rating: 'Puntúa las actuaciones', finished: 'Partida terminada'
+    songs: 'Propón una canción', selecting: '¿Quién canta primero?', preparing: 'Prepárate para cantar', singing: 'Turno de ' + singer, rating: 'Puntúa las actuaciones', finished: 'Partida terminada'
   }[phase];
   $('contest-status').textContent = ({
-    songs: (ready ? 'Tu canción está confirmada. ' : '') + readyCount + ' propuestas listas.',
+    songs: (ready ? 'Entregado. ' : 'Pega el enlace de la canción que propones. ') +
+      readyCount + '/' + onlineCount + ' propuestas entregadas.',
     selecting: '',
     preparing: singerId === self ? 'Te toca cantar. Cuando comience el turno, podrás activar tu micrófono.' : '',
     singing: singerId === self ? 'Es tu turno. Activa el micrófono y canta tu canción.' : 'Escucha la actuación de ' + singer + '.',

@@ -96,10 +96,6 @@
 </div>
 </details>
 <div id="join-settings"></div>
-<div id="karaoke-proposal-field" hidden>
-<label for="karaoke-proposal">Enlace de YouTube para el Karaoke</label>
-<input id="karaoke-proposal" inputmode="url" placeholder="https://youtu.be/…">
-</div>
 <label for="name" id="name-label">Tu apodo</label>
 <p id="game-account" hidden></p>
 <div class="form-row entry-row"><input id="name" name="name" maxlength="30" placeholder="Ej. Valeria" required autocomplete="nickname"><button id="enter" class="primary">Crear sala <span aria-hidden="true">→</span></button></div>
@@ -121,9 +117,10 @@
 <div class="room-head"><div><p class="eyebrow"><span></span> EN VIVO</p><h1>Sala de karaoke</h1></div><a href="/juegos" class="secondary">Salir</a></div>
 <section id="karaoke-contest" class="card rail game-scoring" hidden>
 <h2 id="contest-heading"></h2><p id="contest-status" role="status"></p>
-<form id="contest-song" class="form-row" hidden>
-<input id="contest-link" type="url" required aria-label="Enlace de YouTube de tu propuesta" placeholder="https://youtu.be/…">
-<button class="primary">Enviar canción</button>
+<form id="contest-song" hidden>
+<label for="contest-link">Tu enlace de YouTube</label>
+<input id="contest-link" inputmode="url" required placeholder="https://youtu.be/…">
+<button class="primary">Entregar canción</button>
 </form>
 <p id="contest-draw" class="contest-draw" aria-hidden="true" hidden></p>
 <p id="contest-assignment" class="contest-assignment" hidden><strong id="contest-singer-name"></strong> debe cantar <a id="contest-video" target="_blank" rel="noopener noreferrer">esta canción de YouTube</a>.</p>

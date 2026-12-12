@@ -418,7 +418,7 @@ export class KaraokeRoom extends DurableObject {
     let msg;
     try { msg = JSON.parse(raw); } catch { return; }
     if (!msg || typeof msg !== 'object') return;
-    const fail = (message, code) => send(socket, { type: 'error', message, code });
+    const fail = message => send(socket, { type: 'error', message });
     const broadcast = room => this.broadcast(room);
     let room = this.ctx.storage.kv.get('room');
     let member = room?.members.get(session.id);
@@ -535,9 +535,6 @@ export class KaraokeRoom extends DurableObject {
           room.top = { title, size: msg.size, clip: msg.clip === true, turns: null, cursor: 0, revealed: [] };
         }
       }
-      if (room.contest && (typeof msg.proposal !== 'string' || !videoId.test(msg.proposal))) {
-        return fail('Agrega tu enlace de YouTube antes de entrar.', 'karaoke-proposal-required');
-      }
       member = {
         id: crypto.randomUUID(), token: crypto.randomUUID(), name, mic: false, generation: 0,
         discordId: session.identity?.id, avatar: session.identity?.avatar, username: session.identity?.username
@@ -545,7 +542,6 @@ export class KaraokeRoom extends DurableObject {
       session.id = member.id;
       socket.serializeAttachment(session);
       room.members.set(member.id, member);
-      if (room.contest) room.contest.songs[member.id] = msg.proposal;
       if (!room.host || room.members.get(room.host)?.disconnectedUntil) room.host = member.id;
       this.welcome(socket, room, member);
       return broadcast(room);

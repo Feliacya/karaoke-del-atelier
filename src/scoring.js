@@ -162,7 +162,7 @@ export function karaokeView(room, id) {
     candidates: game.phase === 'selecting' ? Object.values(game.scores.players).map(player => player.name).sort() : undefined,
     canStart: game.phase === 'songs' && online.length >= 2 && online.every(player => game.songs[player.id]),
     canClose: game.phase === 'rating' && allRatingsReceived(room),
-    ready: Boolean(game.songs[id]), readyCount: Object.keys(game.songs).filter(key => room.members.has(key)).length,
+    ready: Boolean(game.songs[id]), readyCount: online.filter(player => game.songs[player.id]).length, onlineCount: online.length,
     targets: game.phase === 'rating' ? game.performances.filter(entry => entry.done && entry.id !== id && game.performances.some(player => player.id === id && player.done))
       .map(entry => ({ id: entry.id, name: game.scores.players[entry.id].name, value: game.scores.votes[entry.id]?.[id] })) : [],
     result: publicResult(game.scores)

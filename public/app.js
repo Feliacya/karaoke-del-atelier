@@ -95,8 +95,7 @@ function connect(resume) {
     if (resume) send('resume', { id: resume.id, token: resume.token });
     else send(roomCode ? 'join' : 'create', {
       name: preferredName, code: roomCode, ...topSettings(), visibility: $('room-visibility').value, roomTitle: $('room-name').value,
-      password: $('password-field').hidden ? '' : $('room-password').value,
-      proposal: $('karaoke-proposal-field').hidden ? undefined : parseVideo($('karaoke-proposal').value)
+      password: $('password-field').hidden ? '' : $('room-password').value
     });
   };
   socket.onmessage = event => {
@@ -115,11 +114,6 @@ function connect(resume) {
     if (msg.type === 'error') {
       notice(msg.message);
       if (!self) {
-        if (msg.code === 'karaoke-proposal-required') {
-          if (roomCode) joiningRoom = { ...joiningRoom, karaokeMode: 'points' };
-          setMode('karaoke');
-          $('karaoke-proposal').focus();
-        }
         if (roomCode && /contraseña/.test(msg.message)) {
           joiningRoom = { ...joiningRoom, locked: true };
           updatePasswordField();
@@ -223,11 +217,6 @@ $('entry').addEventListener('submit', event => {
   event.preventDefault();
   preferredName = $('name').value.trim();
   if (!preferredName && !gameAccount) return notice('Escribe tu nombre.');
-  if (!$('karaoke-proposal-field').hidden && !parseVideo($('karaoke-proposal').value)) {
-    notice('Pega un enlace válido de YouTube para tu propuesta.');
-    $('karaoke-proposal').focus();
-    return;
-  }
   connect(null);
 });
 
