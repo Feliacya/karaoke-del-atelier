@@ -167,6 +167,7 @@
       membership.textContent = 'Mi perfil';
       membership.classList.remove('primary', 'home-join');
       membership.classList.add('secondary');
+      document.getElementById('homepage-rules').hidden = true;
     }
     canEdit = event.detail.canEditHomepage === true;
     tools.hidden = !canEdit || !current;

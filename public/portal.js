@@ -4,11 +4,12 @@ const find = id => document.getElementById(id);
 const path = location.pathname;
 const money = new Intl.NumberFormat('es');
 const sections = [
-  ['/perfil', 'Perfil', 'profile'], ['/juegos', 'Juegos', 'games'], ['/rankings', 'Rankings', 'rankings'],
+  ['/perfil', 'Perfil', 'profile'], ['/reglas', 'Reglas', 'rules'], ['/juegos', 'Juegos', 'games'], ['/rankings', 'Rankings', 'rankings'],
   ['/comandos', 'Comandos', 'commands'], ['/roles', 'Roles', 'roles'], ['/boosters', 'Boosters', 'boosters'], ['/tienda', 'Tienda', 'store']
 ];
 const iconPaths = {
   profile: 'M15.5 7.5a3.5 3.5 0 1 1-7 0 3.5 3.5 0 0 1 7 0ZM5 20v-2a4 4 0 0 1 4-4h6a4 4 0 0 1 4 4v2',
+  rules: 'M6 3h12a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1Zm3 5h6m-6 4h6m-6 4h6',
   games: 'M7.5 8h9a4 4 0 0 1 3.9 3.2l1.1 5.2a2 2 0 0 1-3.4 1.8l-2.3-2.4H8.2l-2.3 2.4a2 2 0 0 1-3.4-1.8l1.1-5.2A4 4 0 0 1 7.5 8Zm0 2.9v3.3m-1.6-1.6h3.3m7-.4h.01m2-1.6h.01',
   rankings: 'M4 20h16M5 20v-7h4v7m1 0V9h4v11m1 0V5h4v15',
   commands: 'M5 5h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2Zm2.5 4 3 3-3 3m6 0h4',
