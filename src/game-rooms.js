@@ -42,11 +42,20 @@ export function drawInput(room, member, msg, fail) {
     drawing.strokes = [];
     return { type: 'draw-reset', version: drawing.version };
   }
-  if (msg.type !== 'draw-stroke' || msg.version !== drawing.version) return;
-  if (drawing.strokes.length >= 1800) return fail('La pizarra está llena. El anfitrión puede limpiarla.');
+  if (msg.version !== drawing.version) return;
+  if (['draw-undo', 'draw-redo'].includes(msg.type)) {
+    if (changeDrawingHistory(drawing.strokes, member.id, msg.type)) {
+      return { type: 'draw-history', version: drawing.version, strokes: visibleStrokes(drawing.strokes) };
+    }
+    return;
+  }
+  if (msg.type !== 'draw-stroke') return;
+  if (drawing.strokes.length >= 1800 && !drawing.strokes.some(stroke => stroke.author === member.id && stroke.undone)) {
+    return fail('La pizarra está llena. El anfitrión puede limpiarla.');
+  }
   const stroke = validatedStroke(msg);
   if (!stroke) return;
-  drawing.strokes.push(stroke);
+  appendStroke(drawing.strokes, member.id, msg, stroke);
   return { type: 'draw-stroke', version: drawing.version, stroke, strokeId: strokeId(msg.strokeId), sender: member.id };
 }
 
@@ -62,4 +71,36 @@ export function validatedStroke({ color, width, points, shape = 'line' }) {
 
 export function strokeId(value) {
   return typeof value === 'string' && /^[a-f0-9-]{36}$/.test(value) ? value : undefined;
+}
+
+export function visibleStrokes(strokes = []) {
+  return strokes.filter(stroke => !stroke.undone);
+}
+
+export function drawingHistory(strokes, author) {
+  return {
+    undo: strokes.some(stroke => stroke.author === author && !stroke.undone),
+    redo: strokes.some(stroke => stroke.author === author && stroke.undone)
+  };
+}
+
+export function appendStroke(strokes, author, message, stroke) {
+  for (let index = strokes.length - 1; index >= 0; index--) {
+    if (strokes[index].author === author && strokes[index].undone) strokes.splice(index, 1);
+  }
+  stroke.author = author;
+  stroke.gesture = strokeId(message.gesture) ?? crypto.randomUUID();
+  strokes.push(stroke);
+}
+
+export function changeDrawingHistory(strokes, author, action) {
+  const own = strokes.filter(stroke => stroke.author === author);
+  const newestUndo = Math.max(0, ...own.map(stroke => stroke.undone ?? 0));
+  const target = action === 'draw-undo' ? own.findLast(stroke => !stroke.undone) :
+    own.find(stroke => newestUndo && stroke.undone === newestUndo);
+  if (!target) return false;
+  for (const stroke of own) {
+    if (stroke.gesture === target.gesture) stroke.undone = action === 'draw-undo' ? newestUndo + 1 : 0;
+  }
+  return true;
 }

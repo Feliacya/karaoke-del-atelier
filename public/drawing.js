@@ -10,6 +10,9 @@ const drawingBoard = (() => {
   const color = $('drawing-color');
   const width = $('drawing-width');
   const clear = $('drawing-clear');
+  const undo = $('drawing-undo');
+  const redo = $('drawing-redo');
+  let history = {};
   const clock = $('telephone-clock');
   const answer = $('telephone-answer');
   const story = $('telephone-story');
@@ -72,6 +75,7 @@ const drawingBoard = (() => {
     connected = value;
     board.classList.toggle('connected', value);
     if (!value) endGesture();
+    updateHistory(history);
   }
 
   function open(drawing) {
@@ -83,6 +87,7 @@ const drawingBoard = (() => {
       reset(drawing.version);
       showStrokes(drawing.strokes);
     }
+    updateHistory(drawing.history ?? {});
     enableDrawing(!normal);
   }
 
@@ -172,6 +177,7 @@ const drawingBoard = (() => {
       if (drawingPhase || phase === 'guess') fadeGame(surface);
     }
     const editable = drawingPhase && !done && deadline > Date.now() + clockOffset;
+    updateHistory(view.history ?? {});
     enableDrawing(editable);
     tools.hidden = !editable;
     clear.hidden = !editable;
@@ -222,15 +228,30 @@ const drawingBoard = (() => {
     }
   }
 
+  function updateHistory(next) {
+    history = next;
+    undo.disabled = !connected || !history.undo;
+    redo.disabled = !connected || !history.redo;
+  }
+
   function receive(message) {
-    if (message.type === 'draw-reset') reset(message.version);
-    else if (message.version === version) {
-      if (!message.sender || message.sender === self) {
-        const entry = pending.get(message.strokeId);
-        if (entry) clearTimeout(entry.timeout);
-        pending.delete(message.strokeId);
+    if (message.type === 'draw-controls') {
+      updateHistory(message);
+    } else if (message.type === 'draw-reset') {
+      reset(message.version);
+      updateHistory({});
+    } else if (message.version === version) {
+      if (message.type === 'draw-history') {
+        showStrokes(message.strokes);
+      } else {
+        if (!message.sender || message.sender === self) {
+          const entry = pending.get(message.strokeId);
+          if (entry) clearTimeout(entry.timeout);
+          pending.delete(message.strokeId);
+        }
+        paint(message.stroke);
       }
-      paint(message.stroke);
+      if (typeof message.undo === 'boolean') updateHistory(message);
       schedulePreview();
     }
   }
@@ -282,7 +303,7 @@ const drawingBoard = (() => {
     pointer = event.pointerId;
     board.setPointerCapture(pointer);
     const shape = ['circle', 'square'].includes(tool) ? tool : 'line';
-    batch = { shape, color: tool === 'eraser' ? '#ffffff' : color.value, width: Number(width.value), points: point(event) };
+    batch = { gesture: crypto.randomUUID(), shape, color: tool === 'eraser' ? '#ffffff' : color.value, width: Number(width.value), points: point(event) };
     schedulePreview();
     let sent = false;
     if (shape === 'line') {
@@ -326,6 +347,8 @@ const drawingBoard = (() => {
       send('draw-clear', { round: turn?.round });
     }
   };
+  undo.onclick = () => send('draw-undo', { version, round: turn?.round });
+  redo.onclick = () => send('draw-redo', { version, round: turn?.round });
   $('telephone-start').onclick = () => send('telephone-start');
   $('telephone-next').onclick = () => send('telephone-next', { index: turn?.index });
   $('telephone-text').onsubmit = event => {

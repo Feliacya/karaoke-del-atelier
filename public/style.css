@@ -231,3 +231,20 @@ footer{border-color:#ffd4e640}
   overflow-wrap: anywhere;
 }
 .telephone-story-entry canvas { display: block; width: 100%; height: auto; margin-top: 8px; border-radius: 8px; background: #fff; }
+
+.game-card strong, .room-head h1, .lobby h2, .drawing-paper h2, #tops h2,
+#telephone-clock, #top-rank, #top-time, #time, .count {
+  font-family: DynaPuff, Fredoka, sans-serif;
+}
+#telephone-clock, #top-time, #time { font-variant-numeric: tabular-nums; }
+#telephone-clock { padding: 6px 12px; background: #f8e5f0; color: #541d42; font-size: 1.1rem; }
+#telephone-text { padding: clamp(12px, 3vw, 20px); border: 1px solid #e5c6d9; border-radius: 14px; background: #fff8fc; color: #401830; }
+#telephone-text label { margin: 0; font: 600 1rem DynaPuff, Fredoka, sans-serif; color: inherit; }
+#telephone-answer { background: #fff; color: #401830; font: 600 clamp(1.1rem, 2.8vw, 1.45rem)/1.35 DynaPuff, Fredoka, sans-serif; }
+#telephone-answer:focus { outline: 2px solid #982859; outline-offset: 2px; }
+#telephone-panel p { overflow-wrap: anywhere; }
+#top-prepare .rank-field { padding: 8px; border-radius: 10px; background: #fff8fc; color: #401830; }
+#top-prepare .rank-field input { background: #fff; color: #401830; }
+#top-prepare .rank-field span { color: #66204c; font: 600 .9rem DynaPuff, Fredoka, sans-serif; }
+.top-timeline { display: flex; align-items: center; gap: 10px; padding: 8px 12px; }
+.top-timeline input { flex: 1; min-width: 0; }

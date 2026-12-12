@@ -1,4 +1,4 @@
-import { strokeId, validatedStroke } from './game-rooms.js';
+import { appendStroke, changeDrawingHistory, drawingHistory, strokeId, validatedStroke, visibleStrokes } from './game-rooms.js';
 
 export const roundTimes = [30, 60, 90, 120, 180];
 const phase = round => round === 0 ? 'prompt' : round % 2 ? 'draw' : 'guess';
@@ -38,7 +38,7 @@ export function telephoneView(room, id, kv) {
       const entry = game.books[book][step];
       return {
         author: game.players[(book + step) % game.players.length].name,
-        kind: phase(step), text: entry?.text, strokes: entry?.key ? kv.get(entry.key) : undefined
+        kind: phase(step), text: entry?.text, strokes: entry?.key ? visibleStrokes(kv.get(entry.key)) : undefined
       };
     });
     return {
@@ -54,8 +54,9 @@ export function telephoneView(room, id, kv) {
     phase: mode, round: game.round, rounds: game.rounds, deadline: game.deadline,
     done: game.done.includes(id), ready: game.done.length, players: game.players.length,
     prompt: mode === 'draw' ? previous?.text : undefined,
-    reference: mode === 'guess' && previous?.key ? kv.get(previous.key) : undefined,
-    draft: mode === 'draw' ? kv.get(draftKey(game.round, id)) ?? [] : undefined,
+    reference: mode === 'guess' && previous?.key ? visibleStrokes(kv.get(previous.key)) : undefined,
+    draft: mode === 'draw' ? visibleStrokes(kv.get(draftKey(game.round, id))) : undefined,
+    history: mode === 'draw' ? drawingHistory(kv.get(draftKey(game.round, id)) ?? [], id) : undefined,
     version: mode === 'draw' ? game.versions[draftKey(game.round, id)] ?? 0 : undefined
   };
 }
@@ -95,15 +96,25 @@ export function telephoneInput(room, member, msg, kv, now, fail, reply) {
     reply({ type: 'draw-reset', version });
     return true;
   }
-  if (mode === 'draw' && msg.type === 'draw-stroke') {
+  if (mode === 'draw' && ['draw-stroke', 'draw-undo', 'draw-redo'].includes(msg.type)) {
     if (msg.version !== (game.versions[key] ?? 0)) return;
     const strokes = kv.get(key) ?? [];
-    if (strokes.length >= 2100) return fail('El dibujo alcanzó el límite. Puedes entregarlo o limpiar el lienzo.');
+    if (msg.type !== 'draw-stroke') {
+      if (!changeDrawingHistory(strokes, member.id, msg.type)) return;
+      kv.put(key, strokes);
+      reply({ type: 'draw-history', version: msg.version, strokes: visibleStrokes(strokes),
+        ...drawingHistory(strokes, member.id) });
+      return;
+    }
+    if (strokes.length >= 2100 && !strokes.some(stroke => stroke.undone)) {
+      return fail('El dibujo alcanzó el límite. Puedes entregarlo o limpiar el lienzo.');
+    }
     const stroke = validatedStroke(msg);
     if (!stroke) return;
-    strokes.push(stroke);
+    appendStroke(strokes, member.id, msg, stroke);
     kv.put(key, strokes);
-    reply({ type: 'draw-stroke', version: msg.version, stroke, strokeId: strokeId(msg.strokeId) });
+    reply({ type: 'draw-stroke', version: msg.version, stroke, strokeId: strokeId(msg.strokeId),
+      ...drawingHistory(strokes, member.id) });
     return;
   }
   if (msg.type !== 'telephone-submit') return;
@@ -118,7 +129,7 @@ function saveTurn(game, id, mode, text, kv) {
   const book = game.books[bookIndex(game, id)];
   if (mode === 'draw') {
     const key = draftKey(game.round, id);
-    if (!kv.get(key)?.length) return false;
+    if (!visibleStrokes(kv.get(key)).length) return false;
     book[game.round] = { key };
   } else {
     const value = typeof text === 'string' ? text.trim() : '';

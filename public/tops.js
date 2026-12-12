@@ -13,6 +13,8 @@ let cinemaError;
 let cinemaMuted = false;
 let reportedDuration;
 let reportedError;
+let topSeeking = false;
+let cinemaAnchor;
 
 function watchUrl(video) {
   return 'https://www.youtube.com/watch?v=' + video;
@@ -122,6 +124,20 @@ $('top-form').onsubmit = event => {
 
 $('top-edit').onclick = () => send('top-edit');
 $('top-start').onclick = () => send('top-start');
+$('top-playback').onclick = () => {
+  const active = state.top.active;
+  if (active) send('top-playback', { key: active.key, playing: active.playing === false });
+};
+$('top-seek').oninput = () => {
+  topSeeking = true;
+  $('top-time').textContent = rankTime(Number($('top-seek').value));
+};
+$('top-seek').onchange = () => {
+  topSeeking = false;
+  const active = state.top.active;
+  if (active) send('top-playback', { key: active.key, position: Number($('top-seek').value) });
+};
+$('top-seek').onblur = () => { topSeeking = false; };
 $('top-skip').onclick = () => send('top-skip', { key: state.top.active?.key });
 $('top-fullscreen').onclick = () => {
   if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
@@ -135,7 +151,7 @@ $('top-sound').onclick = () => {
   const active = state.top.active;
   if (cinemaStarted && active.key === cinemaKey && !active.blocked && !cinemaError) {
     cinemaPlayer.seekTo((active.offset ?? 0) + cinemaPosition(active), true);
-    cinemaPlayer.playVideo();
+    if (active.playing !== false) cinemaPlayer.playVideo();
   }
   $('top-sound').hidden = true;
 };
@@ -163,7 +179,7 @@ function renderTop() {
   $('top-reveals').hidden = !top.started;
   $('top-start').hidden = top.started || !host();
   $('top-start').disabled = online.length < 2 || readyCount !== online.length;
-  $('top-wait').textContent = top.started ? '' : online.length < 2 ? 'Invita a otra persona para empezar.' :
+  $('top-wait').textContent = top.started ? '' : online.length < 2 ? 'Espera a que se una otra persona para empezar.' :
     readyCount + ' de ' + online.length + ' listas confirmadas.';
   if (!top.started) {
     ensureTopFields(top.size);
@@ -181,6 +197,7 @@ function renderTop() {
   $('top-turn').textContent = active ? 'Selección de ' + active.name : 'Todos los puestos se revelaron';
   $('top-player-wrap').hidden = !active;
   $('top-skip').hidden = !host() || !active;
+  $('top-playback').hidden = !host() || !active;
   if (active) $('top-external').href = watchUrl(active.video);
   syncCinema();
   if (top.revealed.length === shownReveals) return;
@@ -215,7 +232,7 @@ function loadTopPlayer() {
           syncCinema();
         },
         onAutoplayBlocked: () => {
-          if (!cinemaStarted || cinemaProbing || cinemaError) return;
+          if (!cinemaStarted || cinemaProbing || cinemaError || state?.top?.active?.playing === false) return;
           if (!cinemaMuted) {
             cinemaMuted = true;
             cinemaPlayer.mute();
@@ -245,6 +262,7 @@ function stopCinemaPlayback() {
 function suspendTopPlayer() {
   stopCinemaPlayback();
   cinemaKey = null;
+  cinemaAnchor = null;
 }
 
 function reportCinemaDuration(active) {
@@ -258,7 +276,11 @@ function reportCinemaDuration(active) {
 }
 
 function cinemaPosition(active) {
-  return Math.max(0, (Date.now() + clockOffset - active.startsAt) / 1000);
+  return (active.position ?? 0) + (active.playing === false ? 0 : Math.max(0, (Date.now() + clockOffset - active.startsAt) / 1000));
+}
+
+function rankTime(seconds) {
+  return Math.floor(seconds / 60) + ':' + String(Math.floor(seconds % 60)).padStart(2, '0');
 }
 
 function syncCinema() {
@@ -278,8 +300,20 @@ function syncCinema() {
   const now = Date.now() + clockOffset;
   const elapsed = cinemaPosition(active);
   const preparing = active.offset === null;
-  const ended = now >= active.endsAt;
-  const progress = preparing ? 0 : Math.min(1, elapsed * 1000 / Math.max(1, active.endsAt - active.startsAt));
+  const paused = active.playing === false;
+  const ended = active.endsAt != null && now >= active.endsAt;
+  const duration = active.duration ?? (preparing ? 0 : 45);
+  const progress = preparing ? 0 : Math.min(1, elapsed / Math.max(1, duration));
+  const seek = $('top-seek');
+  seek.max = duration;
+  seek.disabled = !host() || preparing || ended || Boolean(active.blocked);
+  const toggle = $('top-playback');
+  toggle.disabled = seek.disabled;
+  toggle.textContent = paused ? 'Reproducir' : 'Pausar';
+  if (!topSeeking) {
+    seek.value = Math.min(elapsed, duration);
+    $('top-time').textContent = rankTime(Math.min(elapsed, duration));
+  }
   $('top-progress').firstElementChild.style.width = progress * 100 + '%';
   const failed = cinemaError === active.key || active.blocked;
   const waiting = preparing || now < active.startsAt || !cinemaReady || ended;
@@ -323,18 +357,32 @@ function syncCinema() {
   if (waiting) return;
   const offset = active.offset ?? 0;
   const current = offset + elapsed;
+  const anchor = [active.startsAt, active.position, active.playing].join(':');
   if (!cinemaStarted) {
     cinemaStarted = true;
+    cinemaAnchor = anchor;
     const args = { videoId: active.video, startSeconds: current };
     if (clip) args.endSeconds = offset + (active.duration ?? 30);
-    cinemaPlayer.loadVideoById(args);
+    if (paused) cinemaPlayer.cueVideoById(args);
+    else cinemaPlayer.loadVideoById(args);
     return;
   }
-  if (cinemaPlayer.getPlayerState() !== 1 || cinemaPlayer.getVideoData()?.video_id !== active.video) return;
-  reportCinemaDuration(active);
-  if (Math.abs(cinemaPlayer.getCurrentTime() - current) > 1.5) {
+  if (cinemaPlayer.getVideoData()?.video_id !== active.video) return;
+  const playerState = cinemaPlayer.getPlayerState();
+  if (cinemaAnchor !== anchor) {
+    cinemaAnchor = anchor;
     cinemaPlayer.seekTo(current, true);
+    if (paused) cinemaPlayer.pauseVideo();
+    else cinemaPlayer.playVideo();
+    return;
   }
+  if (paused) {
+    if (playerState === 1) cinemaPlayer.pauseVideo();
+    return;
+  }
+  if (playerState !== 1) return;
+  reportCinemaDuration(active);
+  if (Math.abs(cinemaPlayer.getCurrentTime() - current) > 1.25) cinemaPlayer.seekTo(current, true);
 }
 
 setInterval(syncCinema, 350);

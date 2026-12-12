@@ -2,7 +2,7 @@ import { DurableObject } from 'cloudflare:workers';
 import { atelierOrigin, discordIdentity, discordMode, discordRoute } from './discord.js';
 import { camiRoute } from './cami.js';
 import { homepageRoute } from './homepage.js';
-import { directory, drawInput, games, matchesPassword, passwordHash, roomCode, roomSummary } from './game-rooms.js';
+import { directory, drawInput, drawingHistory, games, matchesPassword, passwordHash, roomCode, roomSummary, visibleStrokes } from './game-rooms.js';
 import { advanceTelephone, roundTimes, telephoneInput, telephoneView } from './telephone.js';
 export { AtelierHomepage } from './homepage.js';
 
@@ -99,7 +99,7 @@ function revealNext(room, now) {
   top.cursor++;
   const startsAt = now + 1800;
   top.active = {
-    ...entry, key: crypto.randomUUID(), startsAt,
+    ...entry, key: crypto.randomUUID(), startsAt, position: 0, playing: true,
     offset: top.clip ? null : 0,
     endsAt: top.clip ? now + 20000 : startsAt + 45000
   };
@@ -142,7 +142,24 @@ function handleTop(room, member, msg, fail, broadcast) {
       } else {
         active.duration = top.clip ? Math.min(msg.seconds, 30) : msg.seconds;
       }
-      active.endsAt = Math.max(Date.now() + 500, active.startsAt + active.duration * 1000);
+      active.endsAt = active.playing === false ? null :
+        Math.max(Date.now() + 500, active.startsAt + (active.duration - (active.position ?? 0)) * 1000);
+      break;
+    }
+    case 'top-playback': {
+      const active = top.active;
+      if (room.host !== member.id || !active || active.key !== msg.key ||
+          active.offset === null || active.blocked) return;
+      const now = Date.now();
+      if (active.endsAt != null && now >= active.endsAt) return;
+      const playing = active.playing !== false;
+      const duration = active.duration ?? 45;
+      const elapsed = (active.position ?? 0) + (playing ? Math.max(0, (now - active.startsAt) / 1000) : 0);
+      if (typeof msg.playing !== 'boolean' && !Number.isFinite(msg.position)) return;
+      active.position = Math.max(0, Math.min(duration, Number.isFinite(msg.position) ? msg.position : elapsed));
+      active.playing = typeof msg.playing === 'boolean' ? msg.playing : playing;
+      active.startsAt = now + (active.playing ? 350 : 0);
+      active.endsAt = active.playing ? active.startsAt + (duration - active.position) * 1000 : null;
       break;
     }
     case 'top-error': {
@@ -225,7 +242,7 @@ export class KaraokeRoom extends DurableObject {
     this.ctx.storage.kv.put('room', room);
     this.syncDirectory(room.code, roomSummary(room));
     const deadlines = [...room.members.values()].map(member => member.disconnectedUntil).filter(Boolean);
-    if (room.top?.active) deadlines.push(room.top.active.endsAt);
+    if (Number.isFinite(room.top?.active?.endsAt)) deadlines.push(room.top.active.endsAt);
     if (room.drawing?.telephone?.deadline) deadlines.push(room.drawing.telephone.deadline);
     if (deadlines.length) await this.ctx.storage.setAlarm(Math.max(Date.now(), Math.min(...deadlines)));
     else await this.ctx.storage.deleteAlarm();
@@ -379,6 +396,9 @@ export class KaraokeRoom extends DurableObject {
       this.welcome(socket, room, member);
       return broadcast(room);
     }
+    if (msg.type === 'clock' && Number.isFinite(msg.sent)) {
+      return send(socket, { type: 'clock', sent: msg.sent, now: Date.now() });
+    }
     if (msg.type === 'chat-send') return this.addChatMessage(socket, room, member, msg, now);
     if (room.drawing?.mode === 'normal') {
       const reply = update => send(socket, update);
@@ -390,6 +410,8 @@ export class KaraokeRoom extends DurableObject {
       if (update) {
         this.ctx.storage.kv.put('room', room);
         this.sendToRoom(room, update);
+        if (msg.type !== 'draw-stroke') this.sendDrawingHistory(room);
+        else send(socket, { type: 'draw-controls', ...drawingHistory(room.drawing.strokes, member.id) });
       }
       return;
     }
@@ -429,11 +451,21 @@ export class KaraokeRoom extends DurableObject {
     return broadcast(room);
   }
 
+  sendDrawingHistory(room) {
+    for (const peer of this.ctx.getWebSockets()) {
+      const id = peer.deserializeAttachment()?.id;
+      if (room.members.has(id)) send(peer, { type: 'draw-controls', ...drawingHistory(room.drawing.strokes, id) });
+    }
+  }
+
   welcome(socket, room, member) {
     send(socket, {
       type: 'welcome', id: member.id, code: room.code, token: member.token,
       picks: member.picks, chat: room.chat ?? [], iceServers: room.top || room.drawing ? [] : this.iceServers(),
-      drawing: room.drawing?.mode === 'normal' ? { mode: 'normal' } : room.drawing, mode: room.top ? 'tops' : room.drawing ? 'draw' : 'karaoke'
+      drawing: room.drawing?.mode === 'normal' ? { mode: 'normal' } : room.drawing && {
+        ...room.drawing, strokes: visibleStrokes(room.drawing.strokes),
+        history: drawingHistory(room.drawing.strokes, member.id)
+      }, mode: room.top ? 'tops' : room.drawing ? 'draw' : 'karaoke'
     });
   }
 
@@ -468,7 +500,7 @@ export class KaraokeRoom extends DurableObject {
       room.host = ([...room.members.values()].find(person => !person.disconnectedUntil) ??
         room.members.values().next().value).id;
     }
-    if (room.top?.active?.endsAt <= now) revealNext(room, now);
+    if (Number.isFinite(room.top?.active?.endsAt) && room.top.active.endsAt <= now) revealNext(room, now);
     advanceTelephone(room, now, this.ctx.storage.kv);
     return this.broadcast(room);
   }

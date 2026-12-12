@@ -15,6 +15,8 @@ let ready = false;
 let loadedKey;
 let microphone;
 let clockOffset = 0;
+let clockSamples = [];
+let clockTimer;
 let noticeTimer;
 let rangeActive = false;
 let blocked = false;
@@ -84,6 +86,7 @@ function connect(resume) {
   $('enter').disabled = true;
   socket = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') +
     location.host + '/live' + (roomCode ? '?sala=' + encodeURIComponent(roomCode) : ''));
+  const connection = socket;
   socket.onopen = () => {
     if (resume) send('resume', { id: resume.id, token: resume.token });
     else send(roomCode ? 'join' : 'create', {
@@ -92,6 +95,7 @@ function connect(resume) {
     });
   };
   socket.onmessage = event => {
+    if (socket !== connection) return;
     const msg = JSON.parse(event.data);
     if (msg.type === 'resume-unavailable') {
       forgetSession(roomCode);
@@ -111,13 +115,19 @@ function connect(resume) {
           updatePasswordField();
           $('room-password').focus();
         }
-        socket.close(4000, 'Fallo al ingresar');
+        $('enter').disabled = false;
+        connection.close(4000, 'Fallo al ingresar');
       }
     }
     if (msg.type === 'welcome') {
       self = msg.id;
       iceServers = msg.iceServers;
       rememberSession(msg);
+      clockSamples = [];
+      clearInterval(clockTimer);
+      const probeClock = () => send('clock', { sent: Date.now() });
+      probeClock();
+      clockTimer = setInterval(probeClock, 6000);
       if (resume) notice('Volviste a la sala.');
       reconnectUntil = 0;
       $('lobby').hidden = true;
@@ -135,8 +145,16 @@ function connect(resume) {
         else if (msg.mode === 'karaoke') loadYouTube();
       }
     }
+    if (msg.type === 'clock') {
+      const now = Date.now();
+      const delay = now - msg.sent;
+      if (delay >= 0 && delay < 5000) {
+        clockSamples = [...clockSamples.slice(-4), { delay, offset: msg.now - (msg.sent + now) / 2 }];
+        clockOffset = clockSamples.reduce((best, sample) => sample.delay < best.delay ? sample : best).offset;
+      }
+    }
     if (msg.type === 'state') {
-      clockOffset = msg.now - Date.now();
+      if (!clockSamples.length) clockOffset = msg.now - Date.now();
       state = msg;
       if (state.top) return renderTop();
       if (state.drawing) return drawingBoard.renderRoom(state);
@@ -145,11 +163,13 @@ function connect(resume) {
       syncVideo();
     }
     if (msg.type === 'telephone') drawingBoard.telephone(msg);
-    if (msg.type === 'draw-stroke' || msg.type === 'draw-reset') drawingBoard.receive(msg);
+    if (['draw-stroke', 'draw-reset', 'draw-history', 'draw-controls'].includes(msg.type)) drawingBoard.receive(msg);
     if (msg.type === 'signal') handleSignal(msg.from, msg.data);
     if (msg.type === 'chat-message' || msg.type === 'chat-result') roomChat.receive(msg);
   };
   socket.onclose = event => {
+    if (socket !== connection) return;
+    clearInterval(clockTimer);
     roomChat.disconnect();
     drawingBoard.disconnect();
     $('enter').disabled = false;
