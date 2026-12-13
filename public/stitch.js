@@ -12,12 +12,14 @@ let stitchClock;
 let stitchWildCard;
 let stitchConnected = false;
 
+const stitchChoosesColor = face => face === 'wild' || face === 'draw4';
+
 function stitchCard(card, playable) {
   const [symbol, title] = stitchFaces[card.face] ?? [card.face, String(card.face)];
   const color = stitchColors[card.color];
   const element = document.createElement(playable === undefined ? 'div' : 'button');
   element.className = 'stitch-card';
-  element.dataset.color = card.color ?? 'wild';
+  element.dataset.color = stitchChoosesColor(card.face) ? 'wild' : card.color;
   element.dataset.card = card.id;
   element.dataset.face = card.face;
   element.setAttribute('aria-label', color ? title + ' · ' + color[0] : title);
@@ -32,16 +34,16 @@ function stitchCard(card, playable) {
   corner.setAttribute('aria-hidden', 'true');
   element.append(corner, center, patch);
   if (playable !== undefined) {
-    if (card.face === 'wild') element.setAttribute('aria-expanded', String(card.id === stitchWildCard));
+    if (stitchChoosesColor(card.face)) element.setAttribute('aria-expanded', String(card.id === stitchWildCard));
     element.type = 'button';
     element.disabled = !playable;
     element.onclick = () => {
-      if (card.face === 'wild') {
+      if (stitchChoosesColor(card.face)) {
         $('stitch-hand').querySelector('[aria-expanded="true"]')?.setAttribute('aria-expanded', 'false');
         stitchWildCard = card.id;
         element.setAttribute('aria-expanded', 'true');
         $('stitch-colors').hidden = false;
-        $('stitch-colors').querySelector('button').focus();
+        $('stitch-color-cards').querySelector('button').focus();
       } else {
         send('stitch-play', { card: card.id, turn: stitchTurn.turn });
       }
@@ -65,6 +67,8 @@ function disconnectStitch() {
   if (!stitchTurn) return;
   $('stitch-draw').disabled = true;
   $('stitch-start').disabled = true;
+  $('stitch-pass').hidden = true;
+  $('stitch-drawn-note').hidden = true;
   $('stitch-hand').querySelectorAll('button').forEach(button => { button.disabled = true; });
   $('stitch-colors').hidden = true;
   $('stitch-clock').hidden = true;
@@ -144,7 +148,7 @@ function animateStitchAction(view, playedFrom, previous) {
   const action = view.last;
   const discard = $('stitch-discard').firstElementChild;
   const deck = $('stitch-draw');
-  const played = !['draw', 'timeout'].includes(action.face);
+  const played = !['draw', 'timeout', 'pass'].includes(action.face);
   const center = stitchCenter(discard);
   const deckCenter = stitchCenter(deck) ?? center;
   if (played && view.top) {
@@ -184,7 +188,7 @@ function animateStitchAction(view, playedFrom, previous) {
       { transform: `rotate(${view.direction * 360}deg) scale(1)` }
     ], { duration: stitchDuration(), easing: 'ease-out' });
   }
-  if (action.face === 'timeout' || (action.face === 'skip' && action.target)) {
+  if (action.face === 'timeout' || (['skip', 'reverse'].includes(action.face) && action.target)) {
     const seat = stitchPlayerAnchor(action.target ?? action.player);
     seat?.animate([{ outline: '3px dashed #ffbfcd' }, { outline: '3px dashed transparent' }],
       { duration: 680, delay: stitchDuration() * .55, easing: 'ease-out' });
@@ -250,7 +254,7 @@ function renderStitchVictory(winner, animate) {
   if (panel.dataset.winner === winner.id && panel.firstChild && !animate) return;
   panel.dataset.winner = winner.id;
   const title = document.createElement('strong');
-  title.textContent = winner.name + ' ganó Puntada Final';
+  title.textContent = winner.name + ' ganó Unicarta';
   panel.replaceChildren(participantRow(winner, '').firstElementChild, title);
   if (animate) {
     panel.animate([{ opacity: 0 }, { opacity: 0, offset: .45 }, { opacity: 1 }],
@@ -307,7 +311,9 @@ function renderStitch(view) {
   $('stitch-start').disabled = present < 2;
   $('stitch-board').hidden = waiting;
   if (!waiting) renderStitchSeats(members, view);
-  $('stitch-draw').disabled = !view.canPlay;
+  $('stitch-draw').disabled = !(view.canDraw ?? view.canPlay);
+  $('stitch-pass').hidden = !view.canPlay;
+  $('stitch-drawn-note').hidden = !view.afterDraw;
   $('stitch-draw').hidden = finished;
   $('stitch-count').textContent = present + ' / 10';
   $('stitch-members').replaceChildren(...members.map(member => participantRow(member, [
@@ -323,15 +329,18 @@ function renderStitch(view) {
     const message = playerName(player) + (face === 'timeout'
       ? (view.last.count === 0 ? ' agotó su turno.' : ' agotó su turno y robó una carta.')
       : face === 'draw' ? (view.last.count === 0 ? ' pasó el turno. El mazo está vacío.' : ' robó una carta.')
-      : ' jugó ' + (stitchFaces[face]?.[0] ?? face) + '.');
+      : face === 'pass' ? ' saltó su turno.' : ' jugó ' + (stitchFaces[face]?.[0] ?? face) + '.');
     let detail = '';
     if (action.target && face === 'skip') detail = ' ' + playerName(action.target) + ' pierde el turno.';
     if (action.target && ['draw2', 'draw4'].includes(face)) {
       detail = action.count ? ' ' + playerName(action.target) + ' roba ' + stitchCountLabel(action.count) + '.' :
         ' El mazo está vacío.';
     }
-    if (face === 'reverse' && !finished) detail = ' Cambió el sentido de juego.';
-    if (['wild', 'draw4'].includes(face)) detail += ' Nuevo color: ' + stitchColors[view.color][0] + '.';
+    if (face === 'reverse' && !finished) {
+      detail = ' Cambió el sentido de juego.';
+      if (action.target) detail += ' ' + playerName(action.target) + ' pierde el turno.';
+    }
+    if (stitchChoosesColor(face)) detail += ' Nuevo color: ' + stitchColors[view.color][0] + '.';
     if (event.textContent !== message + detail) event.textContent = message + detail;
     event.dataset.face = face;
     event.dataset.symbol = face === 'timeout' ? '◷' : face === 'draw' ? '↥' : (stitchFaces[face]?.[0] ?? '');
@@ -350,10 +359,21 @@ function renderStitch(view) {
   $('stitch-hand-count').textContent = stitchCountLabel(view.hand.length);
   handTitle.classList.toggle('has-last-card', view.hand.length === 1);
   handTitle.classList.toggle('is-active', view.canPlay);
-  renderStitchVictory(finished && members.find(member => member.id === view.winner), canAnimate && previous?.phase === 'playing');
+  const winner = finished && (view.result?.[0] ?? members.find(member => member.id === view.winner));
+  renderStitchVictory(winner, canAnimate && previous?.phase === 'playing');
+  showGameResult('stitch-results', finished && view.result?.length ? view.result : null, 'cartas restantes', {
+    compact: (view.result?.length ?? 0) <= 3,
+    skippedMessage: view.playedOut === false ? 'La partida terminó por abandono.' : undefined,
+    heading: view.result?.length > 1 && view.result.length <= 3
+      ? view.result[0].name + ' le ganó a ' + new Intl.ListFormat('es').format(view.result.slice(1).map(player => player.name))
+      : view.result?.length > 3 ? 'Podio de Unicarta' : 'Resultado de Unicarta',
+    playerTotal: player => stitchCountLabel(player.cards) + (player.cards === 1 ? ' restante' : ' restantes')
+  });
   if (freshAction) {
     animateStitchAction(view, playedFrom, previous);
-    animateStitchTurn(view, action.player, ['draw', 'timeout'].includes(action.face) ? 0 : stitchDuration() * .7);
+    if (action.face !== 'draw' || view.active !== action.player) {
+      animateStitchTurn(view, action.player, ['draw', 'timeout', 'pass'].includes(action.face) ? 0 : stitchDuration() * .7);
+    }
   }
   if (canAnimate && previous?.phase === 'waiting' && view.phase === 'playing') {
     const order = view.order?.length ? view.order : members.map(member => member.id);
@@ -374,15 +394,32 @@ function renderStitch(view) {
 for (const [id, [name, symbol]] of Object.entries(stitchColors)) {
   const button = document.createElement('button');
   button.type = 'button';
-  button.className = 'secondary';
-  button.textContent = symbol + ' ' + name;
+  button.className = 'stitch-card stitch-color-option';
+  button.dataset.color = id;
+  const icon = document.createElement('strong');
+  icon.textContent = symbol;
+  icon.setAttribute('aria-hidden', 'true');
+  const label = document.createElement('span');
+  label.textContent = name;
+  const patch = document.createElement('span');
+  patch.className = 'stitch-patch';
+  patch.setAttribute('aria-hidden', 'true');
+  button.append(icon, patch, label);
   button.onclick = () => {
     if (stitchWildCard === undefined || !stitchTurn?.canPlay) return;
     send('stitch-play', { card: stitchWildCard, color: id, turn: stitchTurn.turn });
     stitchWildCard = undefined;
     $('stitch-colors').hidden = true;
   };
-  $('stitch-colors').append(button);
+  $('stitch-color-cards').append(button);
 }
 $('stitch-start').onclick = () => send('stitch-start');
 $('stitch-draw').onclick = () => send('stitch-draw', { turn: stitchTurn.turn });
+$('stitch-pass').onclick = () => send('stitch-pass', { turn: stitchTurn.turn });
+$('stitch-cancel-color').onclick = () => {
+  const card = $('stitch-hand').querySelector('[aria-expanded="true"]');
+  stitchWildCard = undefined;
+  $('stitch-colors').hidden = true;
+  card?.setAttribute('aria-expanded', 'false');
+  card?.focus();
+};

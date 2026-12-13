@@ -328,10 +328,16 @@ export class KaraokeRoom extends DurableObject {
 
   prepareRewards(room) {
     if (this.ctx.storage.kv.get('reward')) return;
-    const game = room.contest ? 'karaoke' : room.top ? 'tops' : 'draw';
-    const result = (room.contest?.scores ?? room.top?.scoring ?? room.drawing?.telephone?.scoring)?.result;
+    const game = room.stitch ? 'stitch' : room.contest ? 'karaoke' : room.top ? 'tops' : 'draw';
+    const result = room.stitch?.result ?? (room.contest?.scores ?? room.top?.scoring ?? room.drawing?.telephone?.scoring)?.result;
     if (!result) return;
-    const players = result.filter(player => player.discordId).map(player => ({ id: player.discordId, score: player.score }));
+    const players = result.filter(player => player.discordId).map(player => ({
+      id: player.discordId, score: game === 'stitch' ? Number(player.id === room.stitch.winner) : player.score
+    }));
+    if (game === 'stitch' && (!room.stitch.playedOut || !players.some(player => player.score === 1))) {
+      this.ctx.storage.kv.put('reward', { skipped: true });
+      return;
+    }
     this.ctx.storage.kv.put('reward', players.length >= 2 ?
       { game, code: room.code, players, next: Date.now(), attempts: 0 } : { skipped: true });
     return players.length >= 2;
@@ -341,7 +347,8 @@ export class KaraokeRoom extends DurableObject {
     const reward = this.ctx.storage.kv.get('reward');
     if (!reward) return;
     if (reward.payouts) {
-      const players = (room.contest?.scores ?? room.top?.scoring ?? room.drawing?.telephone?.scoring).players;
+      const players = room.stitch ? Object.fromEntries(room.stitch.result.map(player => [player.id, player])) :
+        (room.contest?.scores ?? room.top?.scoring ?? room.drawing?.telephone?.scoring).players;
       return { payouts: Object.fromEntries(Object.entries(players).map(([id, player]) => [id, reward.payouts[player.discordId] ?? 0])) };
     }
     return { status: reward.skipped ? 'skipped' : reward.failed ? 'failed' : reward.attempts ? 'retrying' : 'pending' };

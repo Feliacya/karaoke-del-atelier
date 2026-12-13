@@ -29,7 +29,7 @@ function restoreTopPicks(picks) {
   ownPicks = picks;
 }
 
-const gameNames = { karaoke: 'Karaoke', tops: 'Rankear', draw: 'Dibujar', stitch: 'Puntada Final' };
+const gameNames = { karaoke: 'Karaoke', tops: 'Rankear', draw: 'Dibujar', stitch: 'Unicarta' };
 
 function setMode(mode) {
   if (selectedMode !== mode) fadeGame($('entry'));

@@ -13,7 +13,7 @@ export function roomSummary(room) {
   if (!online.length && !hostReturnsBy) return null;
   const drawingMode = room.drawing ? room.drawing.mode ?? 'free' : undefined;
   const defaultTitle = drawingMode === 'normal' ? 'Dibujos del Atelier' :
-    drawingMode === 'free' ? 'Pizarra compartida' : room.stitch ? 'Puntada Final' : 'Sala de Karaoke';
+    drawingMode === 'free' ? 'Pizarra compartida' : room.stitch ? 'Unicarta' : 'Sala de Karaoke';
   return {
     code: room.code, visibility: room.visibility ?? 'public',
     owner: room.visibility === 'friends' ? room.owner : undefined, mode: room.top ? 'tops' : room.drawing ? 'draw' : room.stitch ? 'stitch' : 'karaoke',

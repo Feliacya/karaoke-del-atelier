@@ -45,7 +45,7 @@
 </button>
 <button class="game-card" id="mode-stitch" type="button" aria-pressed="false">
 <span class="game-icon stitch-icon" aria-hidden="true">✿</span>
-<span class="game-copy"><strong>Puntada Final</strong><span>Combina cartas y sé la primera persona en quedarte sin ninguna.</span></span>
+<span class="game-copy"><strong>Unicarta</strong><span>Combina cartas y sé la primera persona en quedarte sin ninguna.</span></span>
 <span class="game-select" aria-hidden="true"></span>
 </button>
 <a class="game-card" id="mode-roblox" href="https://www.roblox.com/es/games/118284977239117/Atelier-de-Peluches" target="_blank" rel="noopener noreferrer">
@@ -260,20 +260,16 @@
 </div>
 </section>
 <section id="stitch" hidden>
-<div class="room-head"><h1>Puntada Final</h1><a href="/juegos" class="secondary">Salir</a></div>
+<div class="room-head"><h1>Unicarta</h1><a href="/juegos" class="secondary">Salir</a></div>
 <div class="grid">
-<section class="card rail stitch-table" aria-label="Mesa de Puntada Final">
+<section class="card rail stitch-table" aria-label="Mesa de Unicarta">
 <div class="section-title"><h2 id="stitch-status" aria-live="polite">Esperando jugadores</h2><span id="stitch-clock" class="count" role="timer" hidden></span></div>
 <p id="stitch-event" class="stitch-event" role="status" hidden></p>
 <ul id="stitch-waiting-players" class="waiting-players" aria-label="Participantes en espera" hidden></ul>
-<details class="stitch-rules">
-<summary>Cómo jugar</summary>
-<p>Empiezas con seis cartas. Juega una carta del mismo color, con el mismo número o con el mismo símbolo que la carta de la mesa. Si robas una carta, termina tu turno. Gana quien se quede primero sin cartas.</p>
-<p>Reversa invierte el sentido, Salto omite un turno y Cambio de color te deja elegir el siguiente color. +2 y +4 hacen que la persona siguiente robe esa cantidad y luego pueda jugar su turno.</p>
-</details>
 <button id="stitch-start" class="primary" type="button" hidden>Iniciar partida</button>
 <div id="stitch-board" hidden>
 <div id="stitch-victory" class="stitch-victory" hidden></div>
+<div id="stitch-results" hidden></div>
 <div class="stitch-felt">
 <ul id="stitch-seats" class="stitch-seats" aria-label="Jugadores en la mesa"></ul>
 <div class="stitch-center">
@@ -284,7 +280,14 @@
 <div class="stitch-indicators"><span id="stitch-color"></span><span id="stitch-direction"></span></div>
 </div>
 </div>
-<fieldset id="stitch-colors" hidden><legend>Elige el siguiente color</legend></fieldset>
+<fieldset id="stitch-colors" hidden><legend>Elige el siguiente color</legend>
+<div id="stitch-color-cards"></div>
+<button id="stitch-cancel-color" class="secondary" type="button">Cancelar</button>
+</fieldset>
+<div class="stitch-turn-controls">
+<p id="stitch-drawn-note" hidden>Puedes jugar la carta que robaste o saltar el turno.</p>
+<button id="stitch-pass" class="secondary" type="button" hidden>Saltar turno</button>
+</div>
 <h3 id="stitch-hand-title">Tu mano <span class="stitch-seat-count" id="stitch-hand-count"></span></h3>
 <div id="stitch-hand" class="stitch-hand"></div>
 </div>
@@ -292,6 +295,11 @@
 <aside>
 <section class="card rail people"><div class="section-title"><h2>Participantes</h2><span id="stitch-count" class="count"></span></div><ul id="stitch-members"></ul></section>
 <div id="stitch-chat"></div>
+<details class="card rail stitch-rules">
+<summary>Cómo jugar</summary>
+<p>Empiezas con seis cartas. Puedes jugar por color, número o símbolo. Si robas una carta compatible, puedes jugar esa carta o saltar el turno. Gana quien se quede sin cartas.</p>
+<p>Salto omite el turno siguiente. Con dos jugadores, Reversa también lo omite. Cambio de color y +4 permiten elegir el color. +2 y +4 hacen que la siguiente persona robe esa cantidad.</p>
+</details>
 </aside>
 </div>
 </section>

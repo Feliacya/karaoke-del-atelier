@@ -12,8 +12,8 @@ function shuffle(cards) {
 function makeDeck() {
   const numbers = Array.from({ length: 8 }, (_, index) => index + 1);
   const cards = colors.flatMap(color =>
-    [...numbers, ...numbers, 'draw2', 'draw4', 'reverse', 'skip'].map(face => ({ face, color })));
-  for (let index = 0; index < 4; index++) cards.push({ face: 'wild', color: null });
+    [...numbers, ...numbers, 'draw2', 'reverse', 'skip'].map(face => ({ face, color })));
+  for (let index = 0; index < 4; index++) cards.push({ face: 'wild', color: null }, { face: 'draw4', color: null });
   return cards.map((card, id) => ({ ...card, id }));
 }
 
@@ -39,22 +39,34 @@ function drawCards(game, id, count) {
   return game.hands[id].length - before;
 }
 
+const choosesColor = card => card.face === 'wild' || card.face === 'draw4';
+
 function fits(game, card) {
   const previous = game.pile.at(-1);
-  return card.face === 'wild' || card.color === game.color || card.face === previous.face;
+  return choosesColor(card) || card.color === game.color || card.face === previous.face;
 }
 
 function changeTurn(game, id, now) {
   game.active = id;
+  delete game.drawn;
   game.deadline = now + turnMs;
   game.turn++;
 }
 
-function finish(game, winner) {
+function finish(room, winner, playedOut = false) {
+  const game = room.stitch;
   game.phase = 'finished';
   game.winner = winner;
   game.deadline = null;
   game.active = null;
+  game.playedOut = playedOut;
+  game.result = winner ? game.order.flatMap(id => {
+    const member = room.members.get(id);
+    if (!member || !game.hands[id]) return [];
+    const cards = game.hands[id].length;
+    return [{ id, name: member.name, avatar: member.avatar, discordId: member.discordId,
+      cards, score: id === winner ? 100 : 99 - cards }];
+  }).sort((a, b) => b.score - a.score) : [];
 }
 
 export function advanceStitch(room, now) {
@@ -69,7 +81,7 @@ export function advanceStitch(room, now) {
     }
   }
   if (remaining.length < 2) {
-    finish(game, remaining[0]);
+    finish(room, remaining[0]);
     return true;
   }
   const present = remaining.filter(id => online(room, id));
@@ -84,11 +96,13 @@ export function advanceStitch(room, now) {
     return true;
   }
   if (!game.deadline) {
+    const drawn = game.drawn;
     changeTurn(game, game.active, now);
+    if (drawn !== undefined) game.drawn = drawn;
     return true;
   }
   if (now < game.deadline) return false;
-  const count = drawCards(game, game.active, 1);
+  const count = game.drawn === undefined ? drawCards(game, game.active, 1) : 0;
   game.last = { player: game.active, face: 'timeout', count, at: now, turn: game.turn };
   changeTurn(game, neighbor(game, present, game.active), now);
   return true;
@@ -114,23 +128,34 @@ export function stitchInput(room, member, message, now) {
   if (advanceStitch(room, now)) return true;
   if (game.phase !== 'playing' || !game.deadline || game.active !== member.id || message.turn !== game.turn) return false;
   const present = game.order.filter(id => online(room, id));
-  if (message.type === 'stitch-draw') {
-    const count = drawCards(game, member.id, 1);
-    game.last = { player: member.id, face: 'draw', count, at: now, turn: game.turn };
+  if (message.type === 'stitch-pass') {
+    game.last = { player: member.id, face: 'pass', at: now, turn: game.turn };
     changeTurn(game, neighbor(game, present, member.id), now);
+    return true;
+  }
+  if (message.type === 'stitch-draw') {
+    if (game.drawn !== undefined) return false;
+    const count = drawCards(game, member.id, 1);
+    const drawn = count && game.hands[member.id].at(-1);
+    game.last = { player: member.id, face: 'draw', count, at: now, turn: game.turn };
+    if (drawn && fits(game, drawn)) {
+      changeTurn(game, member.id, now);
+      game.drawn = drawn.id;
+    } else changeTurn(game, neighbor(game, present, member.id), now);
     return true;
   }
   if (message.type !== 'stitch-play') return false;
   const hand = game.hands[member.id];
   const index = hand.findIndex(card => card.id === message.card);
   const card = hand[index];
-  if (!card || !fits(game, card) || (card.face === 'wild' && !colors.includes(message.color))) return false;
+  if (!card || (game.drawn !== undefined && card.id !== game.drawn) || !fits(game, card)
+      || (choosesColor(card) && !colors.includes(message.color))) return false;
   hand.splice(index, 1);
   game.pile.push(card);
-  game.color = card.color ?? message.color;
+  game.color = choosesColor(card) ? message.color : card.color;
   game.last = { player: member.id, face: card.face, at: now, turn: game.turn };
   if (!hand.length) {
-    finish(game, member.id);
+    finish(room, member.id, true);
     return true;
   }
   if (card.face === 'reverse') game.direction *= -1;
@@ -139,7 +164,7 @@ export function stitchInput(room, member, message, now) {
     game.last.target = next;
     game.last.count = drawCards(game, next, card.face === 'draw2' ? 2 : 4);
   }
-  if (card.face === 'skip') {
+  if (card.face === 'skip' || (card.face === 'reverse' && present.length === 2)) {
     game.last.target = next;
     next = neighbor(game, present, next);
   }
@@ -154,8 +179,12 @@ export function stitchView(room, id) {
   const canPlay = phase === 'playing' && active === id && Boolean(deadline);
   return {
     phase, active, color, direction, turn, deadline, winner, last, canPlay,
+    canDraw: canPlay && game.drawn === undefined,
+    afterDraw: canPlay && game.drawn !== undefined,
+    playedOut: game.playedOut,
+    result: game.result?.map(({ discordId, ...player }) => player),
     top: game.pile?.at(-1), order: game.order ?? [],
     counts: Object.fromEntries(Object.entries(game.hands ?? {}).map(([player, cards]) => [player, cards.length])),
-    hand: hand.map(card => ({ ...card, playable: canPlay && fits(game, card) }))
+    hand: hand.map(card => ({ ...card, playable: canPlay && (game.drawn === undefined || card.id === game.drawn) && fits(game, card) }))
   };
 }

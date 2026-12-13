@@ -1,19 +1,19 @@
 'use strict';
 
 let rewardBalanceLoaded = false;
-function showGameResult(target, result, unit) {
+function showGameResult(target, result, unit, { compact = false, heading: title, playerTotal, skippedMessage } = {}) {
   const mount = $(target);
   mount.hidden = !result;
   if (!result) return;
   const heading = document.createElement('h3');
   const rows = document.createElement('ol');
-  rows.className = 'game-podium';
+  rows.className = compact ? 'podium-others' : 'game-podium';
   const other = document.createElement('ol');
   other.className = 'podium-others';
   const best = result[0]?.score;
   const winners = best > 0 ? result.filter(player => player.score === best) : [];
-  heading.textContent = winners.length > 1 ? 'Empate en el primer puesto' :
-    winners.length === 1 ? '¡Ganó ' + winners[0].name + '!' : 'Resultados de la partida';
+  heading.textContent = title ?? (winners.length > 1 ? 'Empate en el primer puesto' :
+    winners.length === 1 ? '¡Ganó ' + winners[0].name + '!' : 'Resultados de la partida');
   const reward = state?.rewards;
   if (reward?.payouts?.[self] && !rewardBalanceLoaded) {
     rewardBalanceLoaded = true;
@@ -30,8 +30,11 @@ function showGameResult(target, result, unit) {
     name.textContent = player.name;
     const totals = document.createElement('span');
     totals.className = 'podium-score';
-    totals.textContent = player.score + ' ' + (player.score === 1 ? (unit === 'likes' ? 'like' : 'punto') : unit);
-    if (index < 3) {
+    totals.textContent = playerTotal?.(player) ?? (player.score + ' ' + (player.score === 1 ? (unit === 'likes' ? 'like' : 'punto') : unit));
+    if (compact) {
+      row.append(name, totals);
+      rows.append(row);
+    } else if (index < 3) {
       const avatar = document.createElement('span');
       avatar.className = 'avatar';
       avatar.setAttribute('aria-hidden', 'true');
@@ -60,7 +63,7 @@ function showGameResult(target, result, unit) {
   if (reward?.status === 'pending') status.textContent = 'Abonando los botones…';
   if (reward?.status === 'retrying') status.textContent = 'Abono pendiente. Se reintentará automáticamente.';
   if (reward?.status === 'failed') status.textContent = 'No se pudo registrar el premio.';
-  if (reward?.status === 'skipped') status.textContent = 'Se necesitan al menos dos participantes elegibles con Discord para abonar botones.';
+  if (reward?.status === 'skipped') status.textContent = skippedMessage ?? 'Se necesitan al menos dos participantes elegibles con Discord para abonar botones.';
   mount.replaceChildren(heading);
   if (target === 'drawing-results' && result.length && !winners.length) {
     const noVotes = document.createElement('p');

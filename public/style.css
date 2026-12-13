@@ -501,8 +501,9 @@ ul.waiting-players, .rail ul.waiting-players {
   background: radial-gradient(ellipse at 50% 26%, #fff8e8b0, transparent 70%), var(--cloth);
   box-shadow: inset 0 0 0 3px #fff3d9;
 }
-.stitch-card[data-face="wild"] {
-  background: radial-gradient(ellipse at center, #fff3d9, #edb9d4);
+.stitch-card[data-face][data-color="wild"] {
+  background: radial-gradient(ellipse at center, #fff3d9, transparent),
+    linear-gradient(135deg, #f6a8be, #ffcf72, #9bd5c1, #d6b1ed);
 }
 .stitch-card .stitch-corner {
   position: absolute;
@@ -652,3 +653,27 @@ ul.waiting-players, .rail ul.waiting-players {
     .stitch-hand .stitch-card:enabled:hover { translate: 0 -3px; }
   }
 }
+
+.stitch-center { width: 100%; }
+@container (min-width: 551px) {
+  .stitch-felt { padding-block: 62px 42px; }
+}
+.stitch-center .stitch-pile { justify-content: center; align-items: center; }
+.stitch-turn-controls { display: grid; justify-items: center; gap: 6px; margin-top: 12px; text-align: center; }
+.stitch-turn-controls p { margin: 0; }
+#stitch-colors:not([hidden]) {
+  display: grid;
+  justify-items: center;
+  margin: 12px auto;
+  max-width: 420px;
+  text-align: center;
+}
+#stitch-color-cards {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+  width: 100%;
+}
+.stitch-color-option { width: 100%; min-width: 0; padding-inline: 4px; }
+.stitch-color-option span { font-size: clamp(.65rem, 2.7vw, .85rem); }
+#stitch-results:not([hidden]) { margin-block: 12px; text-align: center; }
