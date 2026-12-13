@@ -435,6 +435,9 @@ $('private-room-link').onclick = async () => {
 
 $('room-lock').onchange = updatePasswordField;
 $('refresh-rooms').onclick = refreshRooms;
+window.addEventListener('pageshow', event => {
+  if (event.persisted) $('room-directory').open = false;
+});
 $('room-directory').addEventListener('toggle', () => {
   if ($('room-directory').open) refreshRooms();
 });
@@ -445,8 +448,8 @@ $('back-to-rooms').onclick = () => {
   $('room-password').value = '';
   history.replaceState(null, '', '/juegos');
   setMode(selectedMode);
-  $('room-directory').open = true;
-  $('room-directory').scrollIntoView({ block: 'nearest' });
+  $('room-directory').open = false;
+  $('room-directory').querySelector('summary').focus();
 };
 
 function parseVideo(value) {
