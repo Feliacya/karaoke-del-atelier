@@ -48,7 +48,7 @@ export function gameRewardState(room, storage) {
 
 function jobs(storage) {
   const previous = storage.get('reward');
-  const current = storage.list({ prefix });
+  const current = new Map(storage.list({ prefix }));
   if (previous) current.set('reward', previous);
   return current;
 }

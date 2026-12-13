@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Plató 2D · Thinkie</title>
-<link rel="stylesheet" href="/thinkie-escenario.css?v=logo-thinkie">
-<script src="/thinkie-escenario.js?v=cartel-aire" defer></script>
-<script src="/thinkie-sala.js?v=abonos" defer></script>
+<link rel="stylesheet" href="/thinkie-escenario.css?v=salas-reales">
+<script src="/thinkie-escenario.js?v=salas-reales" defer></script>
+<script src="/thinkie-sala.js?v=salas-reales" defer></script>
 <link rel="preload" as="image" href="/atelier/thinkie/ui/ui_countdown_3.webp">
 <link rel="preload" as="image" href="/atelier/thinkie/ui/ui_countdown_2.webp">
 <link rel="preload" as="image" href="/atelier/thinkie/ui/ui_countdown_1.webp">
@@ -16,8 +16,8 @@
 <main class="stage" aria-label="Prototipo del plató de Thinkie">
   <header class="stage-header">
     <h1><img src="/atelier/thinkie/emblema.webp" alt="Thinkie" width="72" height="72">Plató 2D</h1>
-    <button type="button" id="play">Probar partida</button>
-    <div class="view-switch" role="group" aria-label="Vista del plató">
+    <button type="button" id="play" hidden>Probar partida</button>
+    <div class="view-switch" hidden role="group" aria-label="Vista del plató">
       <button type="button" data-scene="round" aria-pressed="true">20 atriles</button>
       <button type="button" data-scene="final" aria-pressed="false">Podio final</button>
     </div>
@@ -81,12 +81,13 @@
         <image class="neon-color" href="/atelier/thinkie/plato.webp" width="1672" height="941"/>
       </g>
     </svg>
-    <ul id="desks" class="desks" tabindex="0" aria-label="Participantes de muestra"></ul>
+    <ul id="desks" class="desks" tabindex="0" aria-label="Participantes"></ul>
   </section>
   <aside id="contest-status" hidden aria-label="Estado de la partida">
     <span>Tú · <strong id="current-score">0</strong> pts</span>
     <span id="answered">0/1 respondieron</span>
   </aside>
+  <p id="thinkie-connection" class="screen" role="status" hidden>Conectando con la sala…</p>
   <section id="thinkie-lobby" hidden aria-labelledby="thinkie-lobby-title">
     <img class="thinkie-wordmark" src="/atelier/thinkie/wordmark.svg" alt="Thinkie" width="1305" height="450">
     <h2 id="thinkie-lobby-title">Sala de espera</h2>
@@ -110,7 +111,7 @@
   <section id="round-winner" hidden aria-labelledby="round-winner-title">
     <h2 id="round-winner-title"></h2>
     <div class="winner-card">
-      <img id="round-winner-avatar" src="/atelier/thinkie/avatar-1.webp" alt="" width="112" height="112">
+      <span id="round-winner-avatar"></span>
       <div><strong id="round-winner-name"></strong><p><span id="round-winner-points"></span> <b id="round-winner-bonus"></b></p></div>
     </div>
     <div class="round-cards">
@@ -122,10 +123,10 @@
     <div class="positions-heading"><h2 id="positions-title">Posiciones</h2><p id="board-progress"></p></div>
     <table>
       <thead><tr><th scope="col">#</th><th scope="col">Jugador</th><th scope="col">Pts</th><th scope="col">Tiempo</th><th scope="col">Aciertos</th></tr></thead>
-      <tbody><tr><td><b class="place">1</b></td><th scope="row"><img class="ranking-avatar" src="/atelier/thinkie/avatar-1.webp" alt="" width="24" height="24"> Tú</th><td id="board-score"></td><td id="board-time"></td><td id="board-correct"></td></tr></tbody>
+      <tbody><tr><td><b class="place">1</b></td><th scope="row"> Tú</th><td id="board-score"></td><td id="board-time"></td><td id="board-correct"></td></tr></tbody>
     </table>
   </section>
-  <section id="question" class="screen" aria-labelledby="question-title">
+  <section id="question" class="screen" hidden aria-labelledby="question-title">
     <div class="question-panel">
     <div class="screen-top">
       <span class="category"><img src="/atelier/thinkie/ui/ui_category_cie_128.webp" alt="" width="36" height="36">Ciencia</span>
@@ -161,7 +162,7 @@
     <p id="final-score" hidden></p>
     <p id="thinkie-payout" role="status" hidden></p>
     <ol id="final-ranking" hidden aria-label="Clasificación final">
-      <li><b class="place">1</b><img class="ranking-avatar" src="/atelier/thinkie/avatar-1.webp" alt="" width="24" height="24"> Tú <strong id="final-ranking-score"></strong></li>
+      <li><b class="place">1</b> Tú <strong id="final-ranking-score"></strong></li>
     </ol>
   </section>
 </main>

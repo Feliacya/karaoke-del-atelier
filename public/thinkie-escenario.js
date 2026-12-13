@@ -1,3 +1,4 @@
+const thinkieRoomMode = new URLSearchParams(location.search).has('sala');
 const names = ['Maya', 'Fibi', 'Luna', 'Mar', 'Nico', 'Sol', 'Dani', 'Ari', 'Noa', 'Emma',
   'Iris', 'Teo', 'Vera', 'Álex', 'Sofi', 'Sam', 'Paz', 'Lía', 'Leo', 'Río'];
 const categoryColors = { ani: 337, anm: 76, art: 322, cie: 135, cin: 354, cul: 216, dep: 24, geo: 168, his: 27, mus: 273, tec: 194, vjg: 240 };
@@ -11,6 +12,21 @@ const rows = [
   { x: [408, 623, 836, 1054, 1261], y: 397 },
   { x: [338, 587, 837, 1086, 1337], y: 518 },
 ];
+
+function thinkieAvatar(player, className) {
+  const fallback = document.createElement('span');
+  fallback.className = className + ' avatar-initials';
+  fallback.setAttribute('aria-hidden', 'true');
+  fallback.textContent = player?.name?.trim().split(/\s+/).slice(0, 2)
+    .map(part => Array.from(part)[0]).join('').toLocaleUpperCase('es') || '–';
+  if (!player?.avatar) return fallback;
+  const image = document.createElement('img');
+  image.className = className;
+  image.alt = '';
+  image.addEventListener('error', () => image.replaceWith(fallback), { once: true });
+  image.src = player.avatar;
+  return image;
+}
 
 function renderScene(scene, playing = false, contestants) {
   const final = scene === 'final';
@@ -36,7 +52,9 @@ function renderScene(scene, playing = false, contestants) {
     rank.textContent = index + 1 + '.º';
     desk.classList.toggle('is-leader', index === 0);
     desk.classList.toggle('is-eliminated', Boolean(contestant && contestant.eliminated < rounds));
-    desk.querySelector('.avatar').src = contestant?.avatar || '/atelier/thinkie/avatar-' + (index % 8 + 1) + '.webp';
+    const avatar = desk.querySelector('.avatar');
+    if (contestant) avatar.replaceWith(thinkieAvatar(contestant, 'avatar'));
+    else avatar.src = '/atelier/thinkie/avatar-' + (index % 8 + 1) + '.webp';
     desk.querySelector('strong').textContent = contestant?.name ?? (playing ? 'Tú' : names[index]);
     desk.querySelector('small').textContent = (contestant?.score ?? (playing ? game.score : 168 - index * 4)) + ' pts';
     return desk;
@@ -44,8 +62,6 @@ function renderScene(scene, playing = false, contestants) {
   desks.scrollLeft = 0;
 }
 
-for (const button of buttons) button.addEventListener('click', () => renderScene(button.dataset.scene));
-renderScene('round');
 
 const stage = document.querySelector('.stage');
 const play = document.getElementById('play');
@@ -73,6 +89,20 @@ const roundSize = 5;
 let game;
 let deadlineTimer;
 let clockFrame;
+
+if (thinkieRoomMode) {
+  stage.classList.add('room-mode');
+  const connection = document.getElementById('thinkie-connection');
+  connection.hidden = false;
+  if (parent === window) connection.textContent = 'Abre la sala desde Juegos del Atelier.';
+} else {
+  play.hidden = false;
+  document.querySelector('.view-switch').hidden = false;
+  for (const button of buttons) button.addEventListener('click', () => renderScene(button.dataset.scene));
+  document.getElementById('round-winner-avatar').append(
+    thinkieAvatar({ avatar: '/atelier/thinkie/avatar-1.webp' }, 'winner-avatar'));
+  renderScene('round');
+}
 
 function shuffle(items) {
   const shuffled = [...items];
@@ -175,6 +205,7 @@ async function finishQuestion(index) {
 }
 
 play.addEventListener('click', async () => {
+  if (thinkieRoomMode) return;
   play.disabled = true;
   try {
     const response = await fetch('/atelier/thinkie/preguntas-demo.json?v=salas');

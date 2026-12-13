@@ -175,7 +175,8 @@ function connect(resume) {
       clearInterval(lobbyTimer);
       if (msg.mode === 'draw') drawingBoard.open(msg.drawing);
       if (msg.mode === 'thinkie') {
-        if (!thinkieFrame.hasAttribute('src')) thinkieFrame.src = '/thinkie-escenario?sala=1';
+        latestThinkie = undefined;
+        if (!thinkieFrame.hasAttribute('src')) thinkieFrame.src = '/thinkie-escenario?sala=1&v=salas-reales';
       } else roomChat.open(msg.mode, msg.chat ?? []);
       if (msg.mode === 'tops') restoreTopPicks(msg.picks);
       if (!initialised) {
@@ -305,6 +306,7 @@ async function prepareGameAccount() {
       $('game-account').hidden = false;
     }
     $('entry').hidden = false;
+    $('room-directory').open = false;
     $('room-directory').hidden = false;
     refreshRooms();
     lobbyTimer = setInterval(refreshRooms, 9000);

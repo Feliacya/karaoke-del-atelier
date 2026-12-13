@@ -1,6 +1,7 @@
 'use strict';
 
-if (new URLSearchParams(location.search).has('sala') && parent !== window) {
+if (thinkieRoomMode && parent !== window) {
+  const connection = document.getElementById('thinkie-connection');
   const lobby = document.getElementById('thinkie-lobby');
   const lobbyStatus = document.getElementById('thinkie-lobby-status');
   const roster = document.getElementById('thinkie-roster');
@@ -19,20 +20,9 @@ if (new URLSearchParams(location.search).has('sala') && parent !== window) {
   let connected = false;
   let pendingAnswer = false;
 
-  stage.classList.add('room-mode');
-  play.hidden = true;
-  questionPanel.hidden = true;
 
   function dispatch(type, fields = {}) {
     parent.postMessage({ type, ...fields }, location.origin);
-  }
-
-  function picture(player, className = 'ranking-avatar') {
-    const image = new Image(24, 24);
-    image.src = player.avatar || '/atelier/thinkie/avatar-1.webp';
-    image.alt = '';
-    image.className = className;
-    return image;
   }
 
   function textElement(tag, text, className) {
@@ -45,7 +35,7 @@ if (new URLSearchParams(location.search).has('sala') && parent !== window) {
   function drawRankList(target, players, points, payouts) {
     target.replaceChildren(...players.map((player, index) => {
       const row = document.createElement('li');
-      row.append(textElement('b', index + 1, 'place'), picture(player),
+      row.append(textElement('b', index + 1, 'place'), thinkieAvatar(player, 'ranking-avatar'),
         textElement('span', player.name), textElement('strong', points(player) + ' pts'));
       if (payouts?.[player.id]) row.append(textElement('small', '+' + payouts[player.id].toLocaleString('es') + ' botones'));
       return row;
@@ -61,7 +51,7 @@ if (new URLSearchParams(location.search).has('sala') && parent !== window) {
     roster.replaceChildren(...members.map(member => {
       const row = document.createElement('li');
       const label = !member.online ? 'Desconectado' : member.id === host ? 'Anfitrión' : '';
-      row.append(picture(member), textElement('span', member.name), textElement('small', label));
+      row.append(thinkieAvatar(member, 'ranking-avatar'), textElement('span', member.name), textElement('small', label));
       return row;
     }));
     start.hidden = host !== view.self;
@@ -87,7 +77,9 @@ if (new URLSearchParams(location.search).has('sala') && parent !== window) {
     const { winner, top, eliminated } = summary;
     document.getElementById('round-winner-title').textContent = winner ?
       'Ganador de la ronda ' + round : 'Ronda ' + round + ' sin ganador';
-    document.getElementById('round-winner-avatar').src = winner?.avatar || '/atelier/thinkie/avatar-1.webp';
+    const winnerAvatar = document.getElementById('round-winner-avatar');
+    winnerAvatar.hidden = !winner;
+    winnerAvatar.replaceChildren(...(winner ? [thinkieAvatar(winner, 'winner-avatar')] : []));
     document.getElementById('round-winner-name').textContent = winner?.name || 'Sin aciertos';
     document.getElementById('round-winner-points').textContent = winner ? winner.points + ' pts en esta ronda' : '';
     document.getElementById('round-winner-bonus').textContent = winner ? '+5 de bonificación' : '';
@@ -104,7 +96,7 @@ if (new URLSearchParams(location.search).has('sala') && parent !== window) {
       place.append(textElement('b', index + 1, 'place'));
       const name = document.createElement('th');
       name.scope = 'row';
-      name.append(picture(player), document.createTextNode(' ' + player.name));
+      name.append(thinkieAvatar(player, 'ranking-avatar'), document.createTextNode(' ' + player.name));
       row.classList.toggle('is-self', player.id === view.self);
       row.append(place, name, textElement('td', player.score),
         textElement('td', (player.time / 1000).toLocaleString('es', { maximumFractionDigits: 1 }) + ' s'),
@@ -171,6 +163,8 @@ if (new URLSearchParams(location.search).has('sala') && parent !== window) {
 
   function renderRoom({ view, members, host, visibility, offset: serverOffset, rewards }) {
     connected = true;
+    clearInterval(readyTimer);
+    connection.hidden = true;
     offset = serverOffset;
     snapshot = view;
     pendingAnswer = false;
@@ -274,8 +268,8 @@ if (new URLSearchParams(location.search).has('sala') && parent !== window) {
       connected = false;
       cancelAnimationFrame(frame);
       for (const control of [...answerButtons, ...helpButtons, start, play]) control.disabled = true;
-      lobbyStatus.textContent = 'Reconectando…';
-      if (!questionPanel.hidden) say('Reconectando…');
+      connection.hidden = false;
+      connection.textContent = 'Reconectando con la sala…';
     }
     if (event.data?.type === 'thinkie-link') {
       shareLink.value = event.data.link;
@@ -293,5 +287,6 @@ if (new URLSearchParams(location.search).has('sala') && parent !== window) {
   wrapper.className = 'table-scroll';
   positions.querySelector('table').before(wrapper);
   wrapper.append(positions.querySelector('table'));
+  const readyTimer = setInterval(() => dispatch('thinkie-ready'), 1000);
   dispatch('thinkie-ready');
 }
