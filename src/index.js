@@ -21,7 +21,7 @@ export default {
       return env.ASSETS.fetch(new Request(url, request));
     }
     if (url.pathname === '/api/juegos/estado-premios' && request.method === 'GET') {
-      const key = new Request(url.origin + url.pathname);
+      const key = new Request(url.origin + url.pathname + '?v=2');
       const cached = await caches.default.match(key);
       if (cached) return cached;
       const response = Response.json(await rewardHealth(env), { headers: { 'Cache-Control': 'public, max-age=60' } });

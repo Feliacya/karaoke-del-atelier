@@ -1,6 +1,7 @@
 const rewardTimeoutMs = 10000;
 const retentionMs = 7 * 24 * 60 * 60 * 1000;
 const prefix = 'reward-job:';
+const transportVersion = 2;
 
 function rewardMatch(room) {
   if (room.thinkie) return room.thinkie.result && {
@@ -23,6 +24,10 @@ export function prepareGameReward(room, storage, now) {
   const key = keyFor(match);
   const existing = storage.get(key);
   // Older terminal failures dropped the request. Recover it from the saved final standings.
+  if (existing?.next && existing.transport !== transportVersion) {
+    storage.put(key, { ...existing, transport: transportVersion, next: now });
+    return;
+  }
   if (existing && (!existing.failed || existing.players)) return;
   const players = match.result.filter(player => /^[0-9]{17,20}$/.test(player.discordId ?? '')).map(player => ({
     id: player.discordId, score: match.winner ? Number(player.id === match.winner) : player.score
@@ -31,7 +36,7 @@ export function prepareGameReward(room, storage, now) {
     storage.put(key, { skipped: true });
     return;
   }
-  storage.put(key, { game: match.game, code: match.code, players, queued: now, next: now, attempts: 0 });
+  storage.put(key, { game: match.game, code: match.code, players, queued: now, next: now, attempts: 0, transport: transportVersion });
 }
 
 export function gameRewardState(room, storage) {
@@ -73,7 +78,7 @@ async function rewardRequest(job, env) {
     method: 'POST',
     headers: { Authorization: 'Bearer ' + env.ATELIER_WEB_TOKEN, 'Content-Type': 'application/json' },
     body: JSON.stringify({ game: job.game, code: job.code, players: job.players }),
-    redirect: 'error', signal: AbortSignal.timeout(rewardTimeoutMs)
+    redirect: 'manual', signal: AbortSignal.timeout(rewardTimeoutMs)
   });
 }
 
@@ -81,7 +86,8 @@ export async function rewardHealth(env) {
   try {
     // The bot rejects an empty roster before opening a balance transaction.
     const response = await rewardRequest({ game: 'thinkie', code: 'HealthCheck0', players: [] }, env);
-    const valid = response.status === 400 && typeof (await response.json()).error === 'string';
+    const body = response.status === 400 ? await response.json().catch(() => null) : null;
+    const valid = typeof body?.error === 'string';
     return { reachable: valid, ...(valid ? {} : { status: response.status }) };
   } catch {
     return { reachable: false };
@@ -110,6 +116,7 @@ export async function settleGameRewards(ctx, env) {
     const now = Date.now();
     if (!job?.next || job.next > now) continue;
     job.queued ??= now;
+    job.transport = transportVersion;
     job.next = now + rewardTimeoutMs + 2000;
     storage.put(key, job);
     // Persist a wake-up before the request, without replacing an earlier game alarm.
