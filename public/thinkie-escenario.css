@@ -329,11 +329,11 @@ button:disabled { cursor: default; }
 #phase[data-kind="countdown"], #phase[data-kind="on-air"] { background: transparent; border-color: transparent; box-shadow: none; top: 31%; }
 #phase[data-kind="countdown"] #phase-art { width: clamp(84px, 22vh, 210px); }
 #phase[data-kind="on-air"] #phase-art { width: min(100%, 420px); }
-#phase[data-kind="countdown"] h2, #phase[data-kind="on-air"] h2,
+#phase[data-kind="countdown"] h2,
 .answers button > span {
   color: transparent;
 }
-#phase[data-kind="countdown"] h2, #phase[data-kind="on-air"] h2 {
+#phase[data-kind="countdown"] h2 {
   position: absolute;
   width: 1px;
   height: 1px;
@@ -533,7 +533,20 @@ button:disabled { cursor: default; }
   color: #fff;
 }
 #phase[data-kind="countdown"] #phase-label { background: #35d684; color: var(--ink); }
-#phase[data-kind="on-air"] #phase-art { width: min(88%, 360px); filter: drop-shadow(0 0 18px #fb493c60); }
+#phase[data-kind="on-air"] #phase-sign { position: relative; width: min(100%, 360px); margin-inline: auto; }
+#phase[data-kind="on-air"] #phase-art { width: 100%; margin: 0; filter: drop-shadow(0 0 18px #fb493c60); }
+#phase[data-kind="on-air"] #phase-title {
+  position: absolute;
+  inset: 50% auto auto 50%;
+  transform: translate(-50%, -50%);
+  margin: 0;
+  color: #fff5f4;
+  font-size: clamp(1.15rem, 4.2vw, 2.2rem);
+  line-height: 1;
+  text-transform: uppercase;
+  white-space: nowrap;
+  text-shadow: 0 2px 2px #650a1d;
+}
 #thinkie-lobby {
   grid-row: 2;
   align-self: center;

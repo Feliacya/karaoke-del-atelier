@@ -75,9 +75,9 @@ if (new URLSearchParams(location.search).has('sala') && parent !== window) {
     document.getElementById('phase-title').textContent = title;
     document.getElementById('phase-detail').textContent = detail;
     phase.hidden = false;
-    for (const animation of phaseArt.getAnimations()) animation.cancel();
+    for (const animation of phaseSign.getAnimations()) animation.cancel();
     if (!reducedMotion.matches && (kind === 'countdown' || kind === 'on-air')) {
-      phaseArt.animate([{ opacity: 0, scale: '.62' }, { opacity: 1, scale: '1.08', offset: .67 },
+      phaseSign.animate([{ opacity: 0, scale: '.62' }, { opacity: 1, scale: '1.08', offset: .67 },
         { opacity: 1, scale: '1' }], { duration: 340, easing: 'ease-out' });
     }
   }

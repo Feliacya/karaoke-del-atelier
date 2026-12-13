@@ -52,6 +52,7 @@ const play = document.getElementById('play');
 const questionPanel = document.getElementById('question');
 const phase = document.getElementById('phase');
 const phaseArt = document.getElementById('phase-art');
+const phaseSign = document.getElementById('phase-sign');
 const artRoot = '/atelier/thinkie/ui/';
 const positions = document.getElementById('positions');
 const callCard = document.getElementById('call-card');
@@ -238,7 +239,7 @@ for (const button of helpButtons) {
 
 async function showPhase(label, title, detail, duration, art = '', kind = 'summary') {
   phase.dataset.kind = kind;
-  for (const animation of phaseArt.getAnimations()) animation.cancel();
+  for (const animation of phaseSign.getAnimations()) animation.cancel();
   phaseArt.hidden = !art;
   if (art) phaseArt.src = artRoot + art + '.webp';
   questionPanel.hidden = true;
@@ -247,7 +248,7 @@ async function showPhase(label, title, detail, duration, art = '', kind = 'summa
   document.getElementById('phase-detail').textContent = detail;
   phase.hidden = false;
   if (!reducedMotion.matches && (kind === 'countdown' || kind === 'on-air')) {
-    phaseArt.animate([
+    phaseSign.animate([
       { transform: 'scale(.62) rotate(-7deg)', opacity: 0, offset: 0 },
       { transform: 'scale(1.1) rotate(2deg)', opacity: 1, offset: .66 },
       { transform: 'scale(1) rotate(0)', opacity: 1 },

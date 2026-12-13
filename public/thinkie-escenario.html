@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Plató 2D · Thinkie</title>
-<link rel="stylesheet" href="/thinkie-escenario.css?v=salas">
-<script src="/thinkie-escenario.js?v=salas" defer></script>
-<script src="/thinkie-sala.js?v=salas" defer></script>
+<link rel="stylesheet" href="/thinkie-escenario.css?v=cartel-aire">
+<script src="/thinkie-escenario.js?v=cartel-aire" defer></script>
+<script src="/thinkie-sala.js?v=cartel-aire" defer></script>
 <link rel="preload" as="image" href="/atelier/thinkie/ui/ui_countdown_3.webp">
 <link rel="preload" as="image" href="/atelier/thinkie/ui/ui_countdown_2.webp">
 <link rel="preload" as="image" href="/atelier/thinkie/ui/ui_countdown_1.webp">
@@ -99,8 +99,10 @@
   </section>
   <section id="phase" hidden aria-live="polite">
     <p id="phase-label"></p>
-    <img id="phase-art" alt="" hidden>
-    <h2 id="phase-title"></h2>
+    <div id="phase-sign">
+      <img id="phase-art" alt="" hidden>
+      <h2 id="phase-title"></h2>
+    </div>
     <p id="phase-detail"></p>
   </section>
   <section id="round-winner" hidden aria-labelledby="round-winner-title">
