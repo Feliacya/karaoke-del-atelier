@@ -425,7 +425,7 @@ button:disabled { cursor: default; }
   --stage-accent: #ffd75a;
   background: radial-gradient(ellipse at center, #3a1f45, #160620 80%);
 }
-.grand-final .contestants::before,
+.grand-final .contestants::before { filter: hue-rotate(66deg); }
 .grand-final .logo-backdrop { filter: url(#backdrop-feather) hue-rotate(66deg); }
 .neon-tint { flood-color: var(--stage-accent, #00dfef); transition: flood-color 420ms ease-out; }
 @media (prefers-reduced-motion: reduce) { .neon-tint { transition: none; } }
