@@ -1,954 +1,122 @@
 [
-  {
-    "category": "Ciencia y naturaleza",
-    "text": "¿Cuál es el planeta más cercano al Sol?",
-    "answers": [
-      "Mercurio",
-      "Venus",
-      "Marte",
-      "La Tierra"
-    ],
-    "correct": 0,
-    "seconds": 12,
-    "categoryCode": "cie",
-    "categoryDescription": "Química, espacio y cuerpo humano"
-  },
-  {
-    "category": "Ciencia y naturaleza",
-    "text": "¿Qué gas toman las plantas del aire para hacer la fotosíntesis?",
-    "answers": [
-      "Oxígeno",
-      "Nitrógeno",
-      "Helio",
-      "Dióxido de carbono"
-    ],
-    "correct": 3,
-    "seconds": 12,
-    "categoryCode": "cie",
-    "categoryDescription": "Química, espacio y cuerpo humano"
-  },
-  {
-    "category": "Ciencia y naturaleza",
-    "text": "¿Cuántos huesos tiene aproximadamente el cuerpo de un adulto?",
-    "answers": [
-      "180",
-      "250",
-      "206",
-      "312"
-    ],
-    "correct": 2,
-    "seconds": 12,
-    "categoryCode": "cie",
-    "categoryDescription": "Química, espacio y cuerpo humano"
-  },
-  {
-    "category": "Ciencia y naturaleza",
-    "text": "¿Cuál es el órgano más grande del cuerpo humano?",
-    "answers": [
-      "El hígado",
-      "La piel",
-      "Los pulmones",
-      "El intestino delgado"
-    ],
-    "correct": 1,
-    "seconds": 12,
-    "categoryCode": "cie",
-    "categoryDescription": "Química, espacio y cuerpo humano"
-  },
-  {
-    "category": "Ciencia y naturaleza",
-    "text": "¿A qué temperatura hierve el agua a nivel del mar?",
-    "answers": [
-      "100 °C",
-      "90 °C",
-      "120 °C",
-      "80 °C"
-    ],
-    "correct": 0,
-    "seconds": 12,
-    "categoryCode": "cie",
-    "categoryDescription": "Química, espacio y cuerpo humano"
-  },
-  {
-    "category": "Ciencia y naturaleza",
-    "text": "¿Cuál es el planeta más grande del sistema solar?",
-    "answers": [
-      "Saturno",
-      "Neptuno",
-      "Urano",
-      "Júpiter"
-    ],
-    "correct": 3,
-    "seconds": 12,
-    "categoryCode": "cie",
-    "categoryDescription": "Química, espacio y cuerpo humano"
-  },
-  {
-    "category": "Ciencia y naturaleza",
-    "text": "¿Qué células de la sangre transportan el oxígeno?",
-    "answers": [
-      "Los glóbulos blancos",
-      "Las plaquetas",
-      "Los glóbulos rojos",
-      "Las neuronas"
-    ],
-    "correct": 2,
-    "seconds": 12,
-    "categoryCode": "cie",
-    "categoryDescription": "Química, espacio y cuerpo humano"
-  },
-  {
-    "category": "Ciencia y naturaleza",
-    "text": "¿Cuál es la fórmula química del agua?",
-    "answers": [
-      "CO2",
-      "H2O",
-      "O2",
-      "H2O2"
-    ],
-    "correct": 1,
-    "seconds": 12,
-    "categoryCode": "cie",
-    "categoryDescription": "Química, espacio y cuerpo humano"
-  },
-  {
-    "category": "Historia",
-    "text": "¿Qué civilización construyó las pirámides de Guiza?",
-    "answers": [
-      "La egipcia",
-      "La maya",
-      "La romana",
-      "La persa"
-    ],
-    "correct": 0,
-    "seconds": 12,
-    "categoryCode": "his",
-    "categoryDescription": "Épocas, imperios y sucesos"
-  },
-  {
-    "category": "Historia",
-    "text": "¿En qué año llegó Cristóbal Colón a América?",
-    "answers": [
-      "1498",
-      "1517",
-      "1453",
-      "1492"
-    ],
-    "correct": 3,
-    "seconds": 12,
-    "categoryCode": "his",
-    "categoryDescription": "Épocas, imperios y sucesos"
-  },
-  {
-    "category": "Historia",
-    "text": "¿Qué civilización construyó Machu Picchu?",
-    "answers": [
-      "La azteca",
-      "La maya",
-      "La inca",
-      "La olmeca"
-    ],
-    "correct": 2,
-    "seconds": 12,
-    "categoryCode": "his",
-    "categoryDescription": "Épocas, imperios y sucesos"
-  },
-  {
-    "category": "Historia",
-    "text": "¿Cuál era la capital del Imperio azteca?",
-    "answers": [
-      "Cuzco",
-      "Tenochtitlan",
-      "Chichén Itzá",
-      "Teotihuacán"
-    ],
-    "correct": 1,
-    "seconds": 12,
-    "categoryCode": "his",
-    "categoryDescription": "Épocas, imperios y sucesos"
-  },
-  {
-    "category": "Historia",
-    "text": "¿Qué imperio construyó el Coliseo?",
-    "answers": [
-      "El romano",
-      "El griego",
-      "El otomano",
-      "El bizantino"
-    ],
-    "correct": 0,
-    "seconds": 12,
-    "categoryCode": "his",
-    "categoryDescription": "Épocas, imperios y sucesos"
-  },
-  {
-    "category": "Historia",
-    "text": "¿Quién fue el primer ser humano en pisar la Luna?",
-    "answers": [
-      "Buzz Aldrin",
-      "Yuri Gagarin",
-      "Michael Collins",
-      "Neil Armstrong"
-    ],
-    "correct": 3,
-    "seconds": 12,
-    "categoryCode": "his",
-    "categoryDescription": "Épocas, imperios y sucesos"
-  },
-  {
-    "category": "Historia",
-    "text": "¿En qué siglo empezó la Revolución francesa?",
-    "answers": [
-      "XVII",
-      "XIX",
-      "XVIII",
-      "XVI"
-    ],
-    "correct": 2,
-    "seconds": 12,
-    "categoryCode": "his",
-    "categoryDescription": "Épocas, imperios y sucesos"
-  },
-  {
-    "category": "Historia",
-    "text": "¿Qué muro cayó en 1989?",
-    "answers": [
-      "El de Adriano",
-      "El de Berlín",
-      "La Gran Muralla",
-      "El de los Lamentos"
-    ],
-    "correct": 1,
-    "seconds": 12,
-    "categoryCode": "his",
-    "categoryDescription": "Épocas, imperios y sucesos"
-  },
-  {
-    "category": "Geografía",
-    "text": "¿Cuál es el océano más grande del mundo?",
-    "answers": [
-      "Pacífico",
-      "Atlántico",
-      "Índico",
-      "Ártico"
-    ],
-    "correct": 0,
-    "seconds": 12,
-    "categoryCode": "geo",
-    "categoryDescription": "Países, capitales y mapas"
-  },
-  {
-    "category": "Geografía",
-    "text": "¿Cuál es el río más caudaloso del mundo?",
-    "answers": [
-      "Nilo",
-      "Misisipi",
-      "Yangtsé",
-      "Amazonas"
-    ],
-    "correct": 3,
-    "seconds": 12,
-    "categoryCode": "geo",
-    "categoryDescription": "Países, capitales y mapas"
-  },
-  {
-    "category": "Geografía",
-    "text": "¿Cuál es la capital de Canadá?",
-    "answers": [
-      "Toronto",
-      "Montreal",
-      "Ottawa",
-      "Vancouver"
-    ],
-    "correct": 2,
-    "seconds": 12,
-    "categoryCode": "geo",
-    "categoryDescription": "Países, capitales y mapas"
-  },
-  {
-    "category": "Geografía",
-    "text": "¿Cuál es la capital de Australia?",
-    "answers": [
-      "Sídney",
-      "Canberra",
-      "Melbourne",
-      "Perth"
-    ],
-    "correct": 1,
-    "seconds": 12,
-    "categoryCode": "geo",
-    "categoryDescription": "Países, capitales y mapas"
-  },
-  {
-    "category": "Geografía",
-    "text": "¿Cuál es el país más grande del mundo por superficie?",
-    "answers": [
-      "Rusia",
-      "Canadá",
-      "China",
-      "Estados Unidos"
-    ],
-    "correct": 0,
-    "seconds": 12,
-    "categoryCode": "geo",
-    "categoryDescription": "Países, capitales y mapas"
-  },
-  {
-    "category": "Geografía",
-    "text": "¿Qué línea imaginaria divide la Tierra en hemisferio norte y hemisferio sur?",
-    "answers": [
-      "El meridiano de Greenwich",
-      "El trópico de Cáncer",
-      "El círculo polar ártico",
-      "El ecuador"
-    ],
-    "correct": 3,
-    "seconds": 12,
-    "categoryCode": "geo",
-    "categoryDescription": "Países, capitales y mapas"
-  },
-  {
-    "category": "Geografía",
-    "text": "¿Cuál es la montaña más alta del mundo?",
-    "answers": [
-      "K2",
-      "Aconcagua",
-      "Everest",
-      "Kilimanjaro"
-    ],
-    "correct": 2,
-    "seconds": 12,
-    "categoryCode": "geo",
-    "categoryDescription": "Países, capitales y mapas"
-  },
-  {
-    "category": "Geografía",
-    "text": "¿Cuál es el desierto cálido más grande del mundo?",
-    "answers": [
-      "Gobi",
-      "Sahara",
-      "Atacama",
-      "Kalahari"
-    ],
-    "correct": 1,
-    "seconds": 12,
-    "categoryCode": "geo",
-    "categoryDescription": "Países, capitales y mapas"
-  },
-  {
-    "category": "Arte y literatura",
-    "text": "¿Quién escribió «Don Quijote de la Mancha»?",
-    "answers": [
-      "Miguel de Cervantes",
-      "Lope de Vega",
-      "Francisco de Quevedo",
-      "Luis de Góngora"
-    ],
-    "correct": 0,
-    "seconds": 12,
-    "categoryCode": "art",
-    "categoryDescription": "Libros, autores y pintores"
-  },
-  {
-    "category": "Arte y literatura",
-    "text": "¿Quién pintó «La Gioconda» (la Mona Lisa)?",
-    "answers": [
-      "Miguel Ángel",
-      "Rafael",
-      "Sandro Botticelli",
-      "Leonardo da Vinci"
-    ],
-    "correct": 3,
-    "seconds": 12,
-    "categoryCode": "art",
-    "categoryDescription": "Libros, autores y pintores"
-  },
-  {
-    "category": "Arte y literatura",
-    "text": "¿Quién escribió «Cien años de soledad»?",
-    "answers": [
-      "Mario Vargas Llosa",
-      "Julio Cortázar",
-      "Gabriel García Márquez",
-      "Jorge Luis Borges"
-    ],
-    "correct": 2,
-    "seconds": 12,
-    "categoryCode": "art",
-    "categoryDescription": "Libros, autores y pintores"
-  },
-  {
-    "category": "Arte y literatura",
-    "text": "¿Quién escribió «Romeo y Julieta»?",
-    "answers": [
-      "Christopher Marlowe",
-      "William Shakespeare",
-      "Molière",
-      "Dante Alighieri"
-    ],
-    "correct": 1,
-    "seconds": 12,
-    "categoryCode": "art",
-    "categoryDescription": "Libros, autores y pintores"
-  },
-  {
-    "category": "Arte y literatura",
-    "text": "¿Quién escribió «El principito»?",
-    "answers": [
-      "Antoine de Saint-Exupéry",
-      "Julio Verne",
-      "Victor Hugo",
-      "Alejandro Dumas"
-    ],
-    "correct": 0,
-    "seconds": 12,
-    "categoryCode": "art",
-    "categoryDescription": "Libros, autores y pintores"
-  },
-  {
-    "category": "Arte y literatura",
-    "text": "¿Qué pintor se cortó parte de una oreja?",
-    "answers": [
-      "Paul Gauguin",
-      "Claude Monet",
-      "Pablo Picasso",
-      "Vincent van Gogh"
-    ],
-    "correct": 3,
-    "seconds": 12,
-    "categoryCode": "art",
-    "categoryDescription": "Libros, autores y pintores"
-  },
-  {
-    "category": "Arte y literatura",
-    "text": "¿Cómo se llama el escudero de don Quijote?",
-    "answers": [
-      "Sansón Carrasco",
-      "Rocinante",
-      "Sancho Panza",
-      "Dulcinea"
-    ],
-    "correct": 2,
-    "seconds": 12,
-    "categoryCode": "art",
-    "categoryDescription": "Libros, autores y pintores"
-  },
-  {
-    "category": "Arte y literatura",
-    "text": "¿Quién pintó el techo de la Capilla Sixtina?",
-    "answers": [
-      "Leonardo da Vinci",
-      "Miguel Ángel",
-      "Rafael",
-      "Tiziano"
-    ],
-    "correct": 1,
-    "seconds": 12,
-    "categoryCode": "art",
-    "categoryDescription": "Libros, autores y pintores"
-  },
-  {
-    "category": "Música",
-    "text": "¿Cuántas cuerdas tiene una guitarra clásica?",
-    "answers": [
-      "6",
-      "4",
-      "5",
-      "8"
-    ],
-    "correct": 0,
-    "seconds": 12,
-    "categoryCode": "mus",
-    "categoryDescription": "Canciones, artistas e instrumentos"
-  },
-  {
-    "category": "Música",
-    "text": "¿De qué ciudad inglesa eran los Beatles?",
-    "answers": [
-      "Londres",
-      "Mánchester",
-      "Birmingham",
-      "Liverpool"
-    ],
-    "correct": 3,
-    "seconds": 12,
-    "categoryCode": "mus",
-    "categoryDescription": "Canciones, artistas e instrumentos"
-  },
-  {
-    "category": "Música",
-    "text": "¿A qué cantante llaman «el Rey del Pop»?",
-    "answers": [
-      "Elvis Presley",
-      "Prince",
-      "Michael Jackson",
-      "Freddie Mercury"
-    ],
-    "correct": 2,
-    "seconds": 12,
-    "categoryCode": "mus",
-    "categoryDescription": "Canciones, artistas e instrumentos"
-  },
-  {
-    "category": "Música",
-    "text": "¿A qué cantante llaman «el Rey del Rock and Roll»?",
-    "answers": [
-      "Chuck Berry",
-      "Elvis Presley",
-      "Little Richard",
-      "Jerry Lee Lewis"
-    ],
-    "correct": 1,
-    "seconds": 12,
-    "categoryCode": "mus",
-    "categoryDescription": "Canciones, artistas e instrumentos"
-  },
-  {
-    "category": "Música",
-    "text": "¿Cuál de estos instrumentos se toca frotando las cuerdas con un arco?",
-    "answers": [
-      "El violín",
-      "La guitarra",
-      "El arpa",
-      "El banjo"
-    ],
-    "correct": 0,
-    "seconds": 12,
-    "categoryCode": "mus",
-    "categoryDescription": "Canciones, artistas e instrumentos"
-  },
-  {
-    "category": "Música",
-    "text": "¿De qué país es la cantante Shakira?",
-    "answers": [
-      "Venezuela",
-      "México",
-      "Argentina",
-      "Colombia"
-    ],
-    "correct": 3,
-    "seconds": 12,
-    "categoryCode": "mus",
-    "categoryDescription": "Canciones, artistas e instrumentos"
-  },
-  {
-    "category": "Música",
-    "text": "¿Cuántas notas tiene la escala do-re-mi-fa-sol-la-si?",
-    "answers": [
-      "5",
-      "8",
-      "7",
-      "12"
-    ],
-    "correct": 2,
-    "seconds": 12,
-    "categoryCode": "mus",
-    "categoryDescription": "Canciones, artistas e instrumentos"
-  },
-  {
-    "category": "Música",
-    "text": "¿Qué instrumento tiene teclas blancas y negras?",
-    "answers": [
-      "El arpa",
-      "El piano",
-      "El violín",
-      "La flauta"
-    ],
-    "correct": 1,
-    "seconds": 12,
-    "categoryCode": "mus",
-    "categoryDescription": "Canciones, artistas e instrumentos"
-  },
-  {
-    "category": "Cine y series",
-    "text": "¿Qué animal es el agente Perry en «Phineas y Ferb»?",
-    "answers": [
-      "Ornitorrinco",
-      "Castor",
-      "Nutria",
-      "Mapache"
-    ],
-    "correct": 0,
-    "seconds": 12,
-    "categoryCode": "cin",
-    "categoryDescription": "Películas, series y actores"
-  },
-  {
-    "category": "Cine y series",
-    "text": "¿En qué ciudad viven Los Simpson?",
-    "answers": [
-      "Shelbyville",
-      "Capital City",
-      "Ogdenville",
-      "Springfield"
-    ],
-    "correct": 3,
-    "seconds": 12,
-    "categoryCode": "cin",
-    "categoryDescription": "Películas, series y actores"
-  },
-  {
-    "category": "Cine y series",
-    "text": "¿En qué restaurante trabaja Bob Esponja?",
-    "answers": [
-      "El Balde de Carnada",
-      "La Ostra Feliz",
-      "El Crustáceo Cascarudo",
-      "El Ancla Oxidada"
-    ],
-    "correct": 2,
-    "seconds": 12,
-    "categoryCode": "cin",
-    "categoryDescription": "Películas, series y actores"
-  },
-  {
-    "category": "Cine y series",
-    "text": "¿Cómo se llama la princesa que se casa con Shrek?",
-    "answers": [
-      "Aurora",
-      "Fiona",
-      "Rapunzel",
-      "Ariel"
-    ],
-    "correct": 1,
-    "seconds": 12,
-    "categoryCode": "cin",
-    "categoryDescription": "Películas, series y actores"
-  },
-  {
-    "category": "Videojuegos",
-    "text": "¿Cuál es el oficio de Mario?",
-    "answers": [
-      "Fontanero",
-      "Carpintero",
-      "Bombero",
-      "Cocinero"
-    ],
-    "correct": 0,
-    "seconds": 12,
-    "categoryCode": "vjg",
-    "categoryDescription": "Juegos, consolas y personajes"
-  },
-  {
-    "category": "Videojuegos",
-    "text": "¿En qué juego hay que sobrevivir a los creepers construyendo con bloques?",
-    "answers": [
-      "Terraria",
-      "Roblox",
-      "Fortnite",
-      "Minecraft"
-    ],
-    "correct": 3,
-    "seconds": 12,
-    "categoryCode": "vjg",
-    "categoryDescription": "Juegos, consolas y personajes"
-  },
-  {
-    "category": "Videojuegos",
-    "text": "¿De qué color es Sonic?",
-    "answers": [
-      "Rojo",
-      "Verde",
-      "Azul",
-      "Amarillo"
-    ],
-    "correct": 2,
-    "seconds": 12,
-    "categoryCode": "vjg",
-    "categoryDescription": "Juegos, consolas y personajes"
-  },
-  {
-    "category": "Videojuegos",
-    "text": "¿Qué empresa creó la consola PlayStation?",
-    "answers": [
-      "Nintendo",
-      "Sony",
-      "Microsoft",
-      "Sega"
-    ],
-    "correct": 1,
-    "seconds": 12,
-    "categoryCode": "vjg",
-    "categoryDescription": "Juegos, consolas y personajes"
-  },
-  {
-    "category": "Deportes",
-    "text": "¿Cuántos jugadores tiene en el campo un equipo de fútbol?",
-    "answers": [
-      "11",
-      "10",
-      "12",
-      "9"
-    ],
-    "correct": 0,
-    "seconds": 12,
-    "categoryCode": "dep",
-    "categoryDescription": "Equipos, récords y campeones"
-  },
-  {
-    "category": "Deportes",
-    "text": "¿Qué selección ha ganado más Mundiales de fútbol masculino?",
-    "answers": [
-      "Alemania",
-      "Italia",
-      "Argentina",
-      "Brasil"
-    ],
-    "correct": 3,
-    "seconds": 12,
-    "categoryCode": "dep",
-    "categoryDescription": "Equipos, récords y campeones"
-  },
-  {
-    "category": "Deportes",
-    "text": "¿En qué país se jugó el primer Mundial de fútbol en 1930?",
-    "answers": [
-      "Brasil",
-      "Italia",
-      "Uruguay",
-      "Francia"
-    ],
-    "correct": 2,
-    "seconds": 12,
-    "categoryCode": "dep",
-    "categoryDescription": "Equipos, récords y campeones"
-  },
-  {
-    "category": "Deportes",
-    "text": "¿Cuánto dura un partido de fútbol sin contar la prórroga?",
-    "answers": [
-      "80 minutos",
-      "90 minutos",
-      "100 minutos",
-      "120 minutos"
-    ],
-    "correct": 1,
-    "seconds": 12,
-    "categoryCode": "dep",
-    "categoryDescription": "Equipos, récords y campeones"
-  },
-  {
-    "category": "Cultura general",
-    "text": "¿Cuántas casillas tiene un tablero de ajedrez?",
-    "answers": [
-      "64",
-      "49",
-      "81",
-      "100"
-    ],
-    "correct": 0,
-    "seconds": 12,
-    "categoryCode": "cul",
-    "categoryDescription": "Un poco de todo"
-  },
-  {
-    "category": "Cultura general",
-    "text": "¿Qué pieza de ajedrez solo puede moverse en diagonal?",
-    "answers": [
-      "La torre",
-      "El caballo",
-      "El rey",
-      "El alfil"
-    ],
-    "correct": 3,
-    "seconds": 12,
-    "categoryCode": "cul",
-    "categoryDescription": "Un poco de todo"
-  },
-  {
-    "category": "Cultura general",
-    "text": "¿Qué color sale al mezclar pintura roja y azul?",
-    "answers": [
-      "Verde",
-      "Naranja",
-      "Morado",
-      "Marrón"
-    ],
-    "correct": 2,
-    "seconds": 12,
-    "categoryCode": "cul",
-    "categoryDescription": "Un poco de todo"
-  },
-  {
-    "category": "Cultura general",
-    "text": "¿Cuántos días tiene un año bisiesto?",
-    "answers": [
-      "365",
-      "366",
-      "364",
-      "367"
-    ],
-    "correct": 1,
-    "seconds": 12,
-    "categoryCode": "cul",
-    "categoryDescription": "Un poco de todo"
-  },
-  {
-    "category": "Tecnología e internet",
-    "text": "¿Qué significan las siglas WWW?",
-    "answers": [
-      "World Wide Web",
-      "World Web Wide",
-      "Wide World Web",
-      "Web World Wide"
-    ],
-    "correct": 0,
-    "seconds": 12,
-    "categoryCode": "tec",
-    "categoryDescription": "Inventos, apps y redes"
-  },
-  {
-    "category": "Tecnología e internet",
-    "text": "¿Qué empresa desarrolla el sistema operativo Android?",
-    "answers": [
-      "Samsung",
-      "Apple",
-      "Microsoft",
-      "Google"
-    ],
-    "correct": 3,
-    "seconds": 12,
-    "categoryCode": "tec",
-    "categoryDescription": "Inventos, apps y redes"
-  },
-  {
-    "category": "Tecnología e internet",
-    "text": "¿Qué red social tenía un pajarito azul en su logo?",
-    "answers": [
-      "Facebook",
-      "Telegram",
-      "Twitter",
-      "Tumblr"
-    ],
-    "correct": 2,
-    "seconds": 12,
-    "categoryCode": "tec",
-    "categoryDescription": "Inventos, apps y redes"
-  },
-  {
-    "category": "Tecnología e internet",
-    "text": "En la mayoría de las computadoras, ¿qué combinación de teclas sirve para copiar?",
-    "answers": [
-      "Ctrl + V",
-      "Ctrl + C",
-      "Ctrl + X",
-      "Ctrl + Z"
-    ],
-    "correct": 1,
-    "seconds": 12,
-    "categoryCode": "tec",
-    "categoryDescription": "Inventos, apps y redes"
-  },
-  {
-    "category": "Anime",
-    "text": "¿Cuál de estos Pokémon iniciales de Kanto es de tipo planta?",
-    "answers": [
-      "Bulbasaur",
-      "Charmander",
-      "Squirtle",
-      "Oddish"
-    ],
-    "correct": 0,
-    "seconds": 12,
-    "categoryCode": "ani",
-    "categoryDescription": "Series, mangas y personajes"
-  },
-  {
-    "category": "Anime",
-    "text": "¿Cuál es la comida favorita de Naruto?",
-    "answers": [
-      "Sushi",
-      "Ramen",
-      "Dango",
-      "Onigiri"
-    ],
-    "correct": 1,
-    "seconds": 12,
-    "categoryCode": "ani",
-    "categoryDescription": "Series, mangas y personajes"
-  },
-  {
-    "category": "Anime",
-    "text": "¿En qué película de Studio Ghibli aparece el Gatobús?",
-    "answers": [
-      "El viaje de Chihiro",
-      "Ponyo y el secreto de la sirenita",
-      "Kiki: Entregas a domicilio",
-      "Mi vecino Totoro"
-    ],
-    "correct": 3,
-    "seconds": 12,
-    "categoryCode": "ani",
-    "categoryDescription": "Series, mangas y personajes"
-  },
-  {
-    "category": "Anime",
-    "text": "¿Cómo se llama el niño al que ayuda Doraemon?",
-    "answers": [
-      "Gigante",
-      "Suneo",
-      "Nobita",
-      "Dekisugi"
-    ],
-    "correct": 2,
-    "seconds": 12,
-    "categoryCode": "ani",
-    "categoryDescription": "Series, mangas y personajes"
-  },
-  {
-    "category": "Animales",
-    "text": "¿Cuántos brazos tiene un pulpo?",
-    "answers": [
-      "Ocho",
-      "Seis",
-      "Diez",
-      "Doce"
-    ],
-    "correct": 0,
-    "seconds": 12,
-    "categoryCode": "anm",
-    "categoryDescription": "Especies, hábitats y curiosidades"
-  },
-  {
-    "category": "Animales",
-    "text": "¿Cuál es el animal terrestre más rápido?",
-    "answers": [
-      "León",
-      "Gacela",
-      "Caballo",
-      "Guepardo"
-    ],
-    "correct": 3,
-    "seconds": 12,
-    "categoryCode": "anm",
-    "categoryDescription": "Especies, hábitats y curiosidades"
-  },
-  {
-    "category": "Animales",
-    "text": "¿Cuál es el animal más grande que existe hoy en el planeta?",
-    "answers": [
-      "Tiburón ballena",
-      "Elefante africano",
-      "Ballena azul",
-      "Cachalote"
-    ],
-    "correct": 2,
-    "seconds": 12,
-    "categoryCode": "anm",
-    "categoryDescription": "Especies, hábitats y curiosidades"
-  },
-  {
-    "category": "Animales",
-    "text": "¿Cómo se llama la cría de la vaca?",
-    "answers": [
-      "Potro",
-      "Ternero",
-      "Cabrito",
-      "Cordero"
-    ],
-    "correct": 1,
-    "seconds": 12,
-    "categoryCode": "anm",
-    "categoryDescription": "Especies, hábitats y curiosidades"
-  }
+  {"category":"Anime","categoryCode":"ani","categoryDescription":"Series, mangas y personajes","text":"¿Cuál de estos Pokémon iniciales de Kanto es de tipo planta?","answers":["Bulbasaur","Charmander","Squirtle","Oddish"],"correct":0,"seconds":12,"difficulty":1},
+  {"category":"Anime","categoryCode":"ani","categoryDescription":"Series, mangas y personajes","text":"¿Cuál es la comida favorita de Naruto?","answers":["Sushi","Ramen","Dango","Onigiri"],"correct":1,"seconds":12,"difficulty":1},
+  {"category":"Animales","categoryCode":"anm","categoryDescription":"Especies, hábitats y curiosidades","text":"¿Cuántos brazos tiene un pulpo?","answers":["Ocho","Seis","Diez","Doce"],"correct":0,"seconds":12,"difficulty":1},
+  {"category":"Animales","categoryCode":"anm","categoryDescription":"Especies, hábitats y curiosidades","text":"¿Cuál es el animal terrestre más rápido?","answers":["León","Gacela","Caballo","Guepardo"],"correct":3,"seconds":12,"difficulty":1},
+  {"category":"Arte y literatura","categoryCode":"art","categoryDescription":"Libros, autores y pintores","text":"¿Quién escribió «Don Quijote de la Mancha»?","answers":["Miguel de Cervantes","Lope de Vega","Francisco de Quevedo","Luis de Góngora"],"correct":0,"seconds":12,"difficulty":1},
+  {"category":"Arte y literatura","categoryCode":"art","categoryDescription":"Libros, autores y pintores","text":"¿Quién pintó «La Gioconda» (la Mona Lisa)?","answers":["Miguel Ángel","Rafael","Sandro Botticelli","Leonardo da Vinci"],"correct":3,"seconds":12,"difficulty":1},
+  {"category":"Ciencia y naturaleza","categoryCode":"cie","categoryDescription":"Química, espacio y cuerpo humano","text":"¿Cuál es el planeta más cercano al Sol?","answers":["Mercurio","Venus","Marte","La Tierra"],"correct":0,"seconds":12,"difficulty":1},
+  {"category":"Ciencia y naturaleza","categoryCode":"cie","categoryDescription":"Química, espacio y cuerpo humano","text":"¿Qué gas toman las plantas del aire para hacer la fotosíntesis?","answers":["Oxígeno","Nitrógeno","Helio","Dióxido de carbono"],"correct":3,"seconds":12,"difficulty":1},
+  {"category":"Cine y series","categoryCode":"cin","categoryDescription":"Películas, series y actores","text":"¿Qué animal es el agente Perry en «Phineas y Ferb»?","answers":["Ornitorrinco","Castor","Nutria","Mapache"],"correct":0,"seconds":12,"difficulty":1},
+  {"category":"Cine y series","categoryCode":"cin","categoryDescription":"Películas, series y actores","text":"¿En qué ciudad viven Los Simpson?","answers":["Shelbyville","Capital City","Ogdenville","Springfield"],"correct":3,"seconds":12,"difficulty":1},
+  {"category":"Cultura general","categoryCode":"cul","categoryDescription":"Un poco de todo","text":"¿Cuántas casillas tiene un tablero de ajedrez?","answers":["64","49","81","100"],"correct":0,"seconds":12,"difficulty":1},
+  {"category":"Cultura general","categoryCode":"cul","categoryDescription":"Un poco de todo","text":"¿Qué pieza de ajedrez solo puede moverse en diagonal?","answers":["La torre","El caballo","El rey","El alfil"],"correct":3,"seconds":12,"difficulty":1},
+  {"category":"Deportes","categoryCode":"dep","categoryDescription":"Equipos, récords y campeones","text":"¿Cuántos jugadores tiene en el campo un equipo de fútbol?","answers":["11","10","12","9"],"correct":0,"seconds":12,"difficulty":1},
+  {"category":"Deportes","categoryCode":"dep","categoryDescription":"Equipos, récords y campeones","text":"¿Qué selección ha ganado más Mundiales de fútbol masculino?","answers":["Alemania","Italia","Argentina","Brasil"],"correct":3,"seconds":12,"difficulty":1},
+  {"category":"Geografía","categoryCode":"geo","categoryDescription":"Países, capitales y mapas","text":"¿Cuál es el océano más grande del mundo?","answers":["Pacífico","Atlántico","Índico","Ártico"],"correct":0,"seconds":12,"difficulty":1},
+  {"category":"Geografía","categoryCode":"geo","categoryDescription":"Países, capitales y mapas","text":"¿Cuál es el río más caudaloso del mundo?","answers":["Nilo","Misisipi","Yangtsé","Amazonas"],"correct":3,"seconds":12,"difficulty":1},
+  {"category":"Historia","categoryCode":"his","categoryDescription":"Épocas, imperios y sucesos","text":"¿Qué civilización construyó las pirámides de Guiza?","answers":["La egipcia","La maya","La romana","La persa"],"correct":0,"seconds":12,"difficulty":1},
+  {"category":"Historia","categoryCode":"his","categoryDescription":"Épocas, imperios y sucesos","text":"¿En qué año llegó Cristóbal Colón a América?","answers":["1498","1517","1453","1492"],"correct":3,"seconds":12,"difficulty":1},
+  {"category":"Música","categoryCode":"mus","categoryDescription":"Canciones, artistas e instrumentos","text":"¿Cuántas cuerdas tiene una guitarra clásica?","answers":["6","4","5","8"],"correct":0,"seconds":12,"difficulty":1},
+  {"category":"Música","categoryCode":"mus","categoryDescription":"Canciones, artistas e instrumentos","text":"¿De qué ciudad inglesa eran los Beatles?","answers":["Londres","Mánchester","Birmingham","Liverpool"],"correct":3,"seconds":12,"difficulty":1},
+  {"category":"Tecnología e internet","categoryCode":"tec","categoryDescription":"Inventos, apps y redes","text":"¿Qué significan las siglas WWW?","answers":["World Wide Web","World Web Wide","Wide World Web","Web World Wide"],"correct":0,"seconds":12,"difficulty":1},
+  {"category":"Tecnología e internet","categoryCode":"tec","categoryDescription":"Inventos, apps y redes","text":"¿Qué empresa desarrolla el sistema operativo Android?","answers":["Samsung","Apple","Microsoft","Google"],"correct":3,"seconds":12,"difficulty":1},
+  {"category":"Videojuegos","categoryCode":"vjg","categoryDescription":"Juegos, consolas y personajes","text":"¿Cuál es el oficio de Mario?","answers":["Fontanero","Carpintero","Bombero","Cocinero"],"correct":0,"seconds":12,"difficulty":1},
+  {"category":"Videojuegos","categoryCode":"vjg","categoryDescription":"Juegos, consolas y personajes","text":"¿En qué juego hay que sobrevivir a los creepers construyendo con bloques?","answers":["Terraria","Roblox","Fortnite","Minecraft"],"correct":3,"seconds":12,"difficulty":1},
+  {"category":"Anime","categoryCode":"ani","categoryDescription":"Series, mangas y personajes","text":"¿Cómo se llama el gato negro de Kiki?","answers":["Luna","Kuro","Totoro","Jiji"],"correct":3,"seconds":12,"difficulty":2},
+  {"category":"Anime","categoryCode":"ani","categoryDescription":"Series, mangas y personajes","text":"¿Cómo se llama el espíritu enmascarado de «El viaje de Chihiro»?","answers":["Haku","Kamaji","Sin Cara","Bou"],"correct":2,"seconds":12,"difficulty":2},
+  {"category":"Animales","categoryCode":"anm","categoryDescription":"Especies, hábitats y curiosidades","text":"¿En qué isla viven los lémures en estado salvaje?","answers":["Borneo","Madagascar","Sumatra","Nueva Guinea"],"correct":1,"seconds":12,"difficulty":2},
+  {"category":"Animales","categoryCode":"anm","categoryDescription":"Especies, hábitats y curiosidades","text":"¿Qué ave es capaz de volar hacia atrás?","answers":["Colibrí","Golondrina","Vencejo","Martín pescador"],"correct":0,"seconds":12,"difficulty":2},
+  {"category":"Arte y literatura","categoryCode":"art","categoryDescription":"Libros, autores y pintores","text":"¿Quién escribió «Veinte poemas de amor y una canción desesperada»?","answers":["Gabriela Mistral","Pablo Neruda","Mario Benedetti","Octavio Paz"],"correct":1,"seconds":12,"difficulty":2},
+  {"category":"Arte y literatura","categoryCode":"art","categoryDescription":"Libros, autores y pintores","text":"¿Quién pintó «Las meninas»?","answers":["Diego Velázquez","Francisco de Goya","El Greco","Bartolomé Esteban Murillo"],"correct":0,"seconds":12,"difficulty":2},
+  {"category":"Ciencia y naturaleza","categoryCode":"cie","categoryDescription":"Química, espacio y cuerpo humano","text":"¿Cuál es el símbolo químico del oro?","answers":["Ag","Au","Or","Go"],"correct":1,"seconds":12,"difficulty":2},
+  {"category":"Ciencia y naturaleza","categoryCode":"cie","categoryDescription":"Química, espacio y cuerpo humano","text":"¿Cuál es el símbolo químico del sodio?","answers":["Na","So","Sd","S"],"correct":0,"seconds":12,"difficulty":2},
+  {"category":"Cine y series","categoryCode":"cin","categoryDescription":"Películas, series y actores","text":"¿Cómo se llama la escuela de magia de Harry Potter?","answers":["Durmstrang","Hogwarts","Beauxbatons","Ilvermorny"],"correct":1,"seconds":12,"difficulty":2},
+  {"category":"Cine y series","categoryCode":"cin","categoryDescription":"Películas, series y actores","text":"¿Qué superhéroe es Peter Parker?","answers":["Spider-Man","Iron Man","Ant-Man","Daredevil"],"correct":0,"seconds":12,"difficulty":2},
+  {"category":"Cultura general","categoryCode":"cul","categoryDescription":"Un poco de todo","text":"¿Qué letra tiene el alfabeto español que no tiene el inglés?","answers":["K","Ñ","W","Y"],"correct":1,"seconds":12,"difficulty":2},
+  {"category":"Cultura general","categoryCode":"cul","categoryDescription":"Un poco de todo","text":"¿Qué es un palíndromo?","answers":["Una palabra o frase que se lee igual al revés","Una palabra con todas las vocales","Una palabra que imita un sonido","Una palabra con dos significados"],"correct":0,"seconds":12,"difficulty":2},
+  {"category":"Deportes","categoryCode":"dep","categoryDescription":"Equipos, récords y campeones","text":"¿Qué club ha ganado más veces la Champions League?","answers":["AC Milan","Real Madrid","Bayern de Múnich","Liverpool"],"correct":1,"seconds":12,"difficulty":2},
+  {"category":"Deportes","categoryCode":"dep","categoryDescription":"Equipos, récords y campeones","text":"¿Qué selección ganó el Mundial de Sudáfrica 2010?","answers":["España","Países Bajos","Alemania","Brasil"],"correct":0,"seconds":12,"difficulty":2},
+  {"category":"Geografía","categoryCode":"geo","categoryDescription":"Países, capitales y mapas","text":"¿Entre qué dos países está el lago Titicaca?","answers":["Bolivia y Chile","Perú y Bolivia","Perú y Ecuador","Argentina y Bolivia"],"correct":1,"seconds":12,"difficulty":2},
+  {"category":"Geografía","categoryCode":"geo","categoryDescription":"Países, capitales y mapas","text":"¿Cuál es la capital de Turquía?","answers":["Ankara","Estambul","Esmirna","Antalya"],"correct":0,"seconds":12,"difficulty":2},
+  {"category":"Historia","categoryCode":"his","categoryDescription":"Épocas, imperios y sucesos","text":"¿En qué año terminó la Primera Guerra Mundial?","answers":["1916","1918","1919","1920"],"correct":1,"seconds":12,"difficulty":2},
+  {"category":"Historia","categoryCode":"his","categoryDescription":"Épocas, imperios y sucesos","text":"¿Qué emperador francés fue derrotado en Waterloo?","answers":["Napoleón Bonaparte","Luis XIV","Napoleón III","Carlomagno"],"correct":0,"seconds":12,"difficulty":2},
+  {"category":"Música","categoryCode":"mus","categoryDescription":"Canciones, artistas e instrumentos","text":"¿Cuántas teclas tiene un piano estándar?","answers":["76","88","64","100"],"correct":1,"seconds":12,"difficulty":2},
+  {"category":"Música","categoryCode":"mus","categoryDescription":"Canciones, artistas e instrumentos","text":"¿Quién compuso «Las cuatro estaciones»?","answers":["Antonio Vivaldi","Johann Sebastian Bach","Georg Friedrich Händel","Arcangelo Corelli"],"correct":0,"seconds":12,"difficulty":2},
+  {"category":"Tecnología e internet","categoryCode":"tec","categoryDescription":"Inventos, apps y redes","text":"¿Qué significan las siglas USB?","answers":["Universal System Bus","Universal Serial Bus","Unified Serial Board","Ultra Speed Bus"],"correct":1,"seconds":12,"difficulty":2},
+  {"category":"Tecnología e internet","categoryCode":"tec","categoryDescription":"Inventos, apps y redes","text":"¿Quién fundó Microsoft junto a Bill Gates?","answers":["Paul Allen","Steve Wozniak","Steve Ballmer","Larry Ellison"],"correct":0,"seconds":12,"difficulty":2},
+  {"category":"Videojuegos","categoryCode":"vjg","categoryDescription":"Juegos, consolas y personajes","text":"¿En qué saga el protagonista es Kratos?","answers":["Devil May Cry","God of War","Dark Souls","Bayonetta"],"correct":1,"seconds":12,"difficulty":2},
+  {"category":"Videojuegos","categoryCode":"vjg","categoryDescription":"Juegos, consolas y personajes","text":"¿En qué ciudad empieza la historia de «GTA San Andreas»?","answers":["Los Santos","San Fierro","Vice City","Liberty City"],"correct":0,"seconds":12,"difficulty":2},
+  {"category":"Anime","categoryCode":"ani","categoryDescription":"Series, mangas y personajes","text":"¿Dónde trabaja Maomao al comienzo de «Los diarios de la boticaria»?","answers":["En el ejército imperial","En el palacio interior","En un templo","En una biblioteca"],"correct":1,"seconds":12,"difficulty":3},
+  {"category":"Anime","categoryCode":"ani","categoryDescription":"Series, mangas y personajes","text":"¿Cómo se llama el héroe con el que viajó Frieren?","answers":["Heiter","Eisen","Stark","Himmel"],"correct":3,"seconds":12,"difficulty":3},
+  {"category":"Animales","categoryCode":"anm","categoryDescription":"Especies, hábitats y curiosidades","text":"¿Cada cuánto baja aproximadamente el perezoso de tres dedos del árbol para hacer sus necesidades?","answers":["Todos los días","Una vez al mes","Una vez a la semana","Tres veces al día"],"correct":2,"seconds":12,"difficulty":3},
+  {"category":"Animales","categoryCode":"anm","categoryDescription":"Especies, hábitats y curiosidades","text":"¿Qué animal tiene huellas dactilares casi imposibles de distinguir de las humanas?","answers":["Chimpancé","Koala","Gorila","Mapache"],"correct":1,"seconds":12,"difficulty":3},
+  {"category":"Arte y literatura","categoryCode":"art","categoryDescription":"Libros, autores y pintores","text":"¿Quién escribió «Pedro Páramo»?","answers":["Carlos Fuentes","Octavio Paz","Juan Rulfo","Juan José Arreola"],"correct":2,"seconds":12,"difficulty":3},
+  {"category":"Arte y literatura","categoryCode":"art","categoryDescription":"Libros, autores y pintores","text":"¿Quién escribió «La ciudad y los perros»?","answers":["Gabriel García Márquez","Mario Vargas Llosa","Juan Carlos Onetti","José Donoso"],"correct":1,"seconds":12,"difficulty":3},
+  {"category":"Ciencia y naturaleza","categoryCode":"cie","categoryDescription":"Química, espacio y cuerpo humano","text":"¿Cuál es el número atómico del carbono?","answers":["12","8","6","14"],"correct":2,"seconds":12,"difficulty":3},
+  {"category":"Ciencia y naturaleza","categoryCode":"cie","categoryDescription":"Química, espacio y cuerpo humano","text":"¿Qué científico propuso un modelo de átomo con los electrones en órbitas fijas?","answers":["John Dalton","Niels Bohr","J. J. Thomson","Ernest Rutherford"],"correct":1,"seconds":12,"difficulty":3},
+  {"category":"Cine y series","categoryCode":"cin","categoryDescription":"Películas, series y actores","text":"¿Qué actor interpreta a Walter White en «Breaking Bad»?","answers":["Aaron Paul","Bob Odenkirk","Bryan Cranston","Giancarlo Esposito"],"correct":2,"seconds":12,"difficulty":3},
+  {"category":"Cine y series","categoryCode":"cin","categoryDescription":"Películas, series y actores","text":"¿En qué ciudad transcurre «Breaking Bad»?","answers":["Phoenix","Albuquerque","El Paso","Las Vegas"],"correct":1,"seconds":12,"difficulty":3},
+  {"category":"Cultura general","categoryCode":"cul","categoryDescription":"Un poco de todo","text":"¿Qué significa literalmente la palabra «filosofía»?","answers":["Estudio del pensamiento","Ciencia de la verdad","Amor por la sabiduría","Arte de razonar"],"correct":2,"seconds":12,"difficulty":3},
+  {"category":"Cultura general","categoryCode":"cul","categoryDescription":"Un poco de todo","text":"¿Qué idioma tiene más hablantes nativos en el mundo?","answers":["Español","Chino mandarín","Inglés","Hindi"],"correct":1,"seconds":12,"difficulty":3},
+  {"category":"Deportes","categoryCode":"dep","categoryDescription":"Equipos, récords y campeones","text":"¿Quién ganó el Balón de Oro 2018 y cortó la racha de Messi y Cristiano Ronaldo?","answers":["Antoine Griezmann","Kylian Mbappé","Luka Modrić","Mohamed Salah"],"correct":2,"seconds":12,"difficulty":3},
+  {"category":"Deportes","categoryCode":"dep","categoryDescription":"Equipos, récords y campeones","text":"¿Qué selección ganó el Mundial de 1998?","answers":["Brasil","Francia","Italia","Croacia"],"correct":1,"seconds":12,"difficulty":3},
+  {"category":"Geografía","categoryCode":"geo","categoryDescription":"Países, capitales y mapas","text":"¿Cuál es el punto más bajo de la tierra firme del planeta?","answers":["El Valle de la Muerte","La depresión de Qattara","La orilla del mar Muerto","La laguna del Carbón"],"correct":2,"seconds":12,"difficulty":3},
+  {"category":"Geografía","categoryCode":"geo","categoryDescription":"Países, capitales y mapas","text":"¿Cuál es la capital de Kazajistán?","answers":["Almaty","Astaná","Biskek","Taskent"],"correct":1,"seconds":12,"difficulty":3},
+  {"category":"Historia","categoryCode":"his","categoryDescription":"Épocas, imperios y sucesos","text":"¿Qué tratado de 1494 repartió las tierras descubiertas entre España y Portugal?","answers":["Versalles","Utrecht","Tordesillas","Westfalia"],"correct":2,"seconds":12,"difficulty":3},
+  {"category":"Historia","categoryCode":"his","categoryDescription":"Épocas, imperios y sucesos","text":"¿Qué batalla naval de 1805 dio a Gran Bretaña el control del mar frente a Napoleón?","answers":["Waterloo","Trafalgar","Austerlitz","Lepanto"],"correct":1,"seconds":12,"difficulty":3},
+  {"category":"Música","categoryCode":"mus","categoryDescription":"Canciones, artistas e instrumentos","text":"¿Quién compuso la ópera «La flauta mágica»?","answers":["Joseph Haydn","Giuseppe Verdi","Wolfgang Amadeus Mozart","Richard Wagner"],"correct":2,"seconds":12,"difficulty":3},
+  {"category":"Música","categoryCode":"mus","categoryDescription":"Canciones, artistas e instrumentos","text":"¿Quién compuso los «Conciertos de Brandeburgo»?","answers":["Georg Friedrich Händel","Johann Sebastian Bach","Georg Philipp Telemann","Joseph Haydn"],"correct":1,"seconds":12,"difficulty":3},
+  {"category":"Tecnología e internet","categoryCode":"tec","categoryDescription":"Inventos, apps y redes","text":"¿Quién creó la World Wide Web?","answers":["Vint Cerf","Alan Turing","Tim Berners-Lee","Linus Torvalds"],"correct":2,"seconds":12,"difficulty":3},
+  {"category":"Tecnología e internet","categoryCode":"tec","categoryDescription":"Inventos, apps y redes","text":"¿En qué año se fundó Google?","answers":["1996","1998","2001","2004"],"correct":1,"seconds":12,"difficulty":3},
+  {"category":"Videojuegos","categoryCode":"vjg","categoryDescription":"Juegos, consolas y personajes","text":"¿Qué estudio creó la saga «Persona»?","answers":["Square Enix","Bandai Namco","Atlus","Nihon Falcom"],"correct":2,"seconds":12,"difficulty":3},
+  {"category":"Videojuegos","categoryCode":"vjg","categoryDescription":"Juegos, consolas y personajes","text":"¿Cómo se llama el grupo protagonista de «Persona 5»?","answers":["El Equipo de Investigación","Los Ladrones Fantasma","SEES","Los Caballeros de Shujin"],"correct":1,"seconds":12,"difficulty":3},
+  {"category":"Anime","categoryCode":"ani","categoryDescription":"Series, mangas y personajes","text":"¿Quién supervisa el palacio interior en «Los diarios de la boticaria»?","answers":["Gaoshun","Lihaku","Luomen","Jinshi"],"correct":3,"seconds":12,"difficulty":4},
+  {"category":"Anime","categoryCode":"ani","categoryDescription":"Series, mangas y personajes","text":"¿Cuántos años duró el viaje del grupo del héroe en «Frieren»?","answers":["10","5","50","80"],"correct":0,"seconds":12,"difficulty":4},
+  {"category":"Animales","categoryCode":"anm","categoryDescription":"Especies, hábitats y curiosidades","text":"¿Cuántas cavidades tiene el corazón de un cocodrilo?","answers":["Tres","Dos","Cinco","Cuatro"],"correct":3,"seconds":12,"difficulty":4},
+  {"category":"Animales","categoryCode":"anm","categoryDescription":"Especies, hábitats y curiosidades","text":"¿Qué vertebrado es el más longevo conocido, con individuos de varios siglos de edad?","answers":["Tortuga gigante de Aldabra","Ballena de Groenlandia","Tiburón de Groenlandia","Esturión"],"correct":2,"seconds":12,"difficulty":4},
+  {"category":"Arte y literatura","categoryCode":"art","categoryDescription":"Libros, autores y pintores","text":"¿Quién escribió «Ficciones»?","answers":["Julio Cortázar","Adolfo Bioy Casares","Roberto Arlt","Jorge Luis Borges"],"correct":3,"seconds":12,"difficulty":4},
+  {"category":"Arte y literatura","categoryCode":"art","categoryDescription":"Libros, autores y pintores","text":"¿Quién escribió «La casa de los espíritus»?","answers":["Laura Esquivel","Elena Poniatowska","Isabel Allende","Marcela Serrano"],"correct":2,"seconds":12,"difficulty":4},
+  {"category":"Ciencia y naturaleza","categoryCode":"cie","categoryDescription":"Química, espacio y cuerpo humano","text":"¿Qué elemento químico tiene el símbolo W?","answers":["Vanadio","Xenón","Itrio","Wolframio"],"correct":3,"seconds":12,"difficulty":4},
+  {"category":"Ciencia y naturaleza","categoryCode":"cie","categoryDescription":"Química, espacio y cuerpo humano","text":"¿Qué elemento químico tiene el símbolo K?","answers":["Kriptón","Calcio","Potasio","Cobalto"],"correct":2,"seconds":12,"difficulty":4},
+  {"category":"Cine y series","categoryCode":"cin","categoryDescription":"Películas, series y actores","text":"¿Cuál fue la primera película de habla no inglesa en ganar el Óscar a mejor película?","answers":["Roma","El laberinto del fauno","La vida es bella","Parásitos"],"correct":3,"seconds":12,"difficulty":4},
+  {"category":"Cine y series","categoryCode":"cin","categoryDescription":"Películas, series y actores","text":"¿En qué saga de libros se basa «Juego de tronos»?","answers":["La rueda del tiempo","Crónicas de la Dragonlance","Canción de hielo y fuego","El archivo de las tormentas"],"correct":2,"seconds":12,"difficulty":4},
+  {"category":"Cultura general","categoryCode":"cul","categoryDescription":"Un poco de todo","text":"¿Cuántas estrellas tiene la bandera de Brasil?","answers":["26","22","24","27"],"correct":3,"seconds":12,"difficulty":4},
+  {"category":"Cultura general","categoryCode":"cul","categoryDescription":"Un poco de todo","text":"¿Qué lema aparece en la bandera de Brasil?","answers":["Libertad o muerte","Unión y libertad","Orden y progreso","Dios, patria y libertad"],"correct":2,"seconds":12,"difficulty":4},
+  {"category":"Deportes","categoryCode":"dep","categoryDescription":"Equipos, récords y campeones","text":"¿Quién marcó el gol de España en la final del Mundial 2010?","answers":["Xavi Hernández","David Villa","Fernando Torres","Andrés Iniesta"],"correct":3,"seconds":12,"difficulty":4},
+  {"category":"Deportes","categoryCode":"dep","categoryDescription":"Equipos, récords y campeones","text":"¿Quién marcó el gol de Alemania en la final del Mundial 2014?","answers":["Thomas Müller","Miroslav Klose","Mario Götze","André Schürrle"],"correct":2,"seconds":12,"difficulty":4},
+  {"category":"Geografía","categoryCode":"geo","categoryDescription":"Países, capitales y mapas","text":"¿Qué país tiene más husos horarios si se cuentan todos sus territorios?","answers":["Rusia","Estados Unidos","Reino Unido","Francia"],"correct":3,"seconds":12,"difficulty":4},
+  {"category":"Geografía","categoryCode":"geo","categoryDescription":"Países, capitales y mapas","text":"¿Cuál es la capital de Myanmar?","answers":["Rangún","Mandalay","Naipyidó","Bagan"],"correct":2,"seconds":12,"difficulty":4},
+  {"category":"Historia","categoryCode":"his","categoryDescription":"Épocas, imperios y sucesos","text":"¿En qué año fue la batalla de Hastings?","answers":["1099","1215","966","1066"],"correct":3,"seconds":12,"difficulty":4},
+  {"category":"Historia","categoryCode":"his","categoryDescription":"Épocas, imperios y sucesos","text":"¿Qué tratado de 1648 terminó la guerra de los Treinta Años?","answers":["El Tratado de Utrecht","La Paz de los Pirineos","La Paz de Westfalia","La Paz de Augsburgo"],"correct":2,"seconds":12,"difficulty":4},
+  {"category":"Música","categoryCode":"mus","categoryDescription":"Canciones, artistas e instrumentos","text":"¿Quién compuso el vals «El Danubio azul»?","answers":["Wolfgang Amadeus Mozart","Joseph Haydn","Franz Schubert","Johann Strauss hijo"],"correct":3,"seconds":12,"difficulty":4},
+  {"category":"Música","categoryCode":"mus","categoryDescription":"Canciones, artistas e instrumentos","text":"¿Quién compuso la «Sinfonía del Nuevo Mundo»?","answers":["Bedřich Smetana","Gustav Mahler","Antonín Dvořák","Johannes Brahms"],"correct":2,"seconds":12,"difficulty":4},
+  {"category":"Tecnología e internet","categoryCode":"tec","categoryDescription":"Inventos, apps y redes","text":"¿Quién envió el primer correo electrónico entre computadoras, en 1971?","answers":["Vint Cerf","Tim Berners-Lee","Bob Kahn","Ray Tomlinson"],"correct":3,"seconds":12,"difficulty":4},
+  {"category":"Tecnología e internet","categoryCode":"tec","categoryDescription":"Inventos, apps y redes","text":"¿Quiénes crearon el protocolo TCP/IP?","answers":["Larry Page y Sergey Brin","Steve Jobs y Steve Wozniak","Vint Cerf y Bob Kahn","Dennis Ritchie y Ken Thompson"],"correct":2,"seconds":12,"difficulty":4},
+  {"category":"Videojuegos","categoryCode":"vjg","categoryDescription":"Juegos, consolas y personajes","text":"¿Qué entrega de Persona transcurre en el pueblo de Inaba?","answers":["Persona 3","Persona 5","Persona 2","Persona 4"],"correct":3,"seconds":12,"difficulty":4},
+  {"category":"Videojuegos","categoryCode":"vjg","categoryDescription":"Juegos, consolas y personajes","text":"¿Qué juego ganó el premio a Juego del Año en The Game Awards 2024?","answers":["Final Fantasy VII Rebirth","Black Myth: Wukong","Astro Bot","Metaphor: ReFantazio"],"correct":2,"seconds":12,"difficulty":4},
+  {"category":"Anime","categoryCode":"ani","categoryDescription":"Series, mangas y personajes","text":"¿Cómo se llama el padre adoptivo de Maomao en «Los diarios de la boticaria»?","answers":["Luomen","Gaoshun","Lihaku","Basen"],"correct":0,"seconds":12,"difficulty":5},
+  {"category":"Anime","categoryCode":"ani","categoryDescription":"Series, mangas y personajes","text":"¿Cómo se llama el sacerdote del grupo del héroe en «Frieren»?","answers":["Eisen","Himmel","Sein","Heiter"],"correct":3,"seconds":12,"difficulty":5},
+  {"category":"Animales","categoryCode":"anm","categoryDescription":"Especies, hábitats y curiosidades","text":"¿Cuál es el nombre científico del lobo gris?","answers":["Canis lupus","Canis latrans","Vulpes vulpes","Canis aureus"],"correct":0,"seconds":12,"difficulty":5},
+  {"category":"Animales","categoryCode":"anm","categoryDescription":"Especies, hábitats y curiosidades","text":"¿Cómo se llama el orden de mamíferos al que pertenecen los murciélagos?","answers":["Roedores","Dermópteros","Insectívoros","Quirópteros"],"correct":3,"seconds":12,"difficulty":5},
+  {"category":"Arte y literatura","categoryCode":"art","categoryDescription":"Libros, autores y pintores","text":"¿Cuál era el nombre real de Rubén Darío?","answers":["Félix Rubén García Sarmiento","Ricardo Neftalí Reyes","José Julián Martí Pérez","Lucila Godoy Alcayaga"],"correct":0,"seconds":12,"difficulty":5},
+  {"category":"Arte y literatura","categoryCode":"art","categoryDescription":"Libros, autores y pintores","text":"¿Cuál era el nombre real de Gabriela Mistral?","answers":["Juana de Ibarbourou","Alfonsina Storni","Delmira Agustini","Lucila Godoy Alcayaga"],"correct":3,"seconds":12,"difficulty":5},
+  {"category":"Ciencia y naturaleza","categoryCode":"cie","categoryDescription":"Química, espacio y cuerpo humano","text":"¿Qué elemento tiene el número atómico 79?","answers":["Oro","Plata","Platino","Mercurio"],"correct":0,"seconds":12,"difficulty":5},
+  {"category":"Ciencia y naturaleza","categoryCode":"cie","categoryDescription":"Química, espacio y cuerpo humano","text":"¿Cuál es el elemento más electronegativo?","answers":["Oxígeno","Cloro","Nitrógeno","Flúor"],"correct":3,"seconds":12,"difficulty":5},
+  {"category":"Cine y series","categoryCode":"cin","categoryDescription":"Películas, series y actores","text":"¿Cuántas temporadas tuvo «Friends»?","answers":["10","8","9","12"],"correct":0,"seconds":12,"difficulty":5},
+  {"category":"Cine y series","categoryCode":"cin","categoryDescription":"Películas, series y actores","text":"¿En qué programa aparecieron por primera vez Los Simpson?","answers":["Saturday Night Live","The Late Show","The Carol Burnett Show","The Tracey Ullman Show"],"correct":3,"seconds":12,"difficulty":5},
+  {"category":"Cultura general","categoryCode":"cul","categoryDescription":"Un poco de todo","text":"¿Qué país tiene en su bandera el templo de Angkor Wat?","answers":["Camboya","Tailandia","Laos","Myanmar"],"correct":0,"seconds":12,"difficulty":5},
+  {"category":"Cultura general","categoryCode":"cul","categoryDescription":"Un poco de todo","text":"¿Qué país tiene un dragón en el centro de su bandera?","answers":["Nepal","Mongolia","Sri Lanka","Bután"],"correct":3,"seconds":12,"difficulty":5},
+  {"category":"Deportes","categoryCode":"dep","categoryDescription":"Equipos, récords y campeones","text":"¿Quién fue el máximo goleador del Mundial de 1930?","answers":["Guillermo Stábile","Pedro Cea","Héctor Scarone","Bert Patenaude"],"correct":0,"seconds":12,"difficulty":5},
+  {"category":"Deportes","categoryCode":"dep","categoryDescription":"Equipos, récords y campeones","text":"¿Quién marcó el primer gol de la historia de los Mundiales?","answers":["Guillermo Stábile","Pedro Cea","Bert Patenaude","Lucien Laurent"],"correct":3,"seconds":12,"difficulty":5},
+  {"category":"Geografía","categoryCode":"geo","categoryDescription":"Países, capitales y mapas","text":"¿Cuál es la capital administrativa de Sri Lanka?","answers":["Sri Jayawardenepura Kotte","Colombo","Kandy","Galle"],"correct":0,"seconds":12,"difficulty":5},
+  {"category":"Geografía","categoryCode":"geo","categoryDescription":"Países, capitales y mapas","text":"¿Cuál es la capital de Kirguistán?","answers":["Dusambé","Asjabad","Taskent","Biskek"],"correct":3,"seconds":12,"difficulty":5},
+  {"category":"Historia","categoryCode":"his","categoryDescription":"Épocas, imperios y sucesos","text":"¿Qué emperador romano repartió el poder en una tetrarquía?","answers":["Diocleciano","Constantino","Trajano","Teodosio"],"correct":0,"seconds":12,"difficulty":5},
+  {"category":"Historia","categoryCode":"his","categoryDescription":"Épocas, imperios y sucesos","text":"¿Qué emperador bizantino mandó construir la basílica de Santa Sofía?","answers":["Constantino I","Teodosio I","Basilio II","Justiniano I"],"correct":3,"seconds":12,"difficulty":5},
+  {"category":"Música","categoryCode":"mus","categoryDescription":"Canciones, artistas e instrumentos","text":"¿Qué compositor dejó inconclusa su Sinfonía n.º 8?","answers":["Franz Schubert","Anton Bruckner","Gustav Mahler","Ludwig van Beethoven"],"correct":0,"seconds":12,"difficulty":5},
+  {"category":"Música","categoryCode":"mus","categoryDescription":"Canciones, artistas e instrumentos","text":"¿Quién compuso el oratorio «La creación»?","answers":["Georg Friedrich Händel","Johann Sebastian Bach","Felix Mendelssohn","Joseph Haydn"],"correct":3,"seconds":12,"difficulty":5},
+  {"category":"Tecnología e internet","categoryCode":"tec","categoryDescription":"Inventos, apps y redes","text":"¿Cuál fue el primer dominio .com registrado, en 1985?","answers":["symbolics.com","ibm.com","apple.com","xerox.com"],"correct":0,"seconds":12,"difficulty":5},
+  {"category":"Tecnología e internet","categoryCode":"tec","categoryDescription":"Inventos, apps y redes","text":"¿Qué palabra se intentó enviar en el primer mensaje de ARPANET, que se cortó a las dos letras?","answers":["HELLO","TEST","START","LOGIN"],"correct":3,"seconds":12,"difficulty":5},
+  {"category":"Videojuegos","categoryCode":"vjg","categoryDescription":"Juegos, consolas y personajes","text":"¿Qué juego ganó el premio a Juego del Año en The Game Awards 2025?","answers":["Clair Obscur: Expedition 33","Death Stranding 2","Hollow Knight: Silksong","Kingdom Come: Deliverance II"],"correct":0,"seconds":12,"difficulty":5},
+  {"category":"Videojuegos","categoryCode":"vjg","categoryDescription":"Juegos, consolas y personajes","text":"¿En qué año se celebró el primer E3?","answers":["1991","1998","2001","1995"],"correct":3,"seconds":12,"difficulty":5}
 ]

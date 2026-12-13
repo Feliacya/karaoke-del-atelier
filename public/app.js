@@ -85,6 +85,32 @@ let resumeSession;
 let preferredName;
 let gameAccount;
 
+let latestThinkie;
+const thinkieFrame = $('thinkie-frame');
+
+function sendThinkieView() {
+  if (!latestThinkie || !state?.thinkie) return;
+  thinkieFrame.contentWindow?.postMessage({ type: 'thinkie-view', view: latestThinkie,
+    members: state.members, host: state.host, offset: clockOffset, visibility: state.visibility }, location.origin);
+}
+
+thinkieFrame.addEventListener('load', sendThinkieView);
+window.addEventListener('message', event => {
+  if (!state?.thinkie || event.origin !== location.origin || event.source !== thinkieFrame.contentWindow) return;
+  const { type, choice, help, token } = event.data ?? {};
+  if (type === 'thinkie-ready') sendThinkieView();
+  if (['thinkie-start', 'thinkie-replay', 'thinkie-answer', 'thinkie-help'].includes(type)) {
+    send(type, { choice, help, token });
+  }
+  if (type === 'thinkie-share') {
+    thinkieFrame.contentWindow.postMessage({ type: 'thinkie-link', link: location.href }, location.origin);
+  }
+  if (type === 'thinkie-exit') {
+    forgetSession(roomCode);
+    location.assign('/juegos');
+  }
+});
+
 function connect(resume) {
   resumeSession = resume;
   $('enter').disabled = true;
@@ -141,7 +167,9 @@ function connect(resume) {
       $('room-password').value = '';
       clearInterval(lobbyTimer);
       if (msg.mode === 'draw') drawingBoard.open(msg.drawing);
-      roomChat.open(msg.mode, msg.chat ?? []);
+      if (msg.mode === 'thinkie') {
+        if (!thinkieFrame.hasAttribute('src')) thinkieFrame.src = '/thinkie-escenario?sala=1';
+      } else roomChat.open(msg.mode, msg.chat ?? []);
       if (msg.mode === 'tops') restoreTopPicks(msg.picks);
       if (!initialised) {
         initialised = true;
@@ -161,7 +189,7 @@ function connect(resume) {
       if (!clockSamples.length) clockOffset = msg.now - Date.now();
       state = msg;
       $('private-room-tools').hidden = msg.visibility !== 'private';
-      if (state.stitch) return;
+      if (state.stitch || state.thinkie) return;
       if (state.top) return renderTop();
       if (state.drawing) return drawingBoard.renderRoom(state);
       syncPeers();
@@ -171,6 +199,7 @@ function connect(resume) {
     if (msg.type === 'karaoke-contest') renderKaraokeContest(msg);
     if (msg.type === 'karaoke-reaction') showKaraokeReaction(msg);
     if (msg.type === 'stitch-turn') renderStitch(msg);
+    if (msg.type === 'thinkie-state') { latestThinkie = msg; sendThinkieView(); }
     if (msg.type === 'top-score') renderTopVotes(msg);
     if (msg.type === 'telephone') drawingBoard.telephone(msg);
     if (['draw-stroke', 'draw-reset', 'draw-history', 'draw-controls'].includes(msg.type)) drawingBoard.receive(msg);
@@ -182,6 +211,9 @@ function connect(resume) {
     clearInterval(clockTimer);
     clearInterval(contestTicker);
     disconnectStitch();
+    if (state?.thinkie) {
+      thinkieFrame.contentWindow?.postMessage({ type: 'thinkie-disconnected' }, location.origin);
+    }
     roomChat.disconnect();
     drawingBoard.disconnect();
     $('enter').disabled = false;
@@ -206,7 +238,7 @@ function connect(resume) {
       notice('No se pudo conectar con la sala.');
       return;
     }
-    reconnectUntil ||= Date.now() + (state?.originalHost === self ? 295000 : 115000);
+    reconnectUntil ||= Date.now() + (state?.thinkie && state.host === self ? 59000 : state?.originalHost === self ? 295000 : 115000);
     if (Date.now() < reconnectUntil) {
       notice('Se perdió la conexión. Intentando volver a la sala…');
       setTimeout(() => connect(previous), 1600);
@@ -348,7 +380,7 @@ async function refreshRooms() {
       const name = document.createElement('strong');
       name.textContent = room.title;
       const caption = document.createElement('small');
-      caption.textContent = gameNames[room.mode] + ' · ' + room.host + ' · ' + room.count + '/10' +
+      caption.textContent = gameNames[room.mode] + ' · ' + room.host + ' · ' + room.count + '/' + (room.capacity ?? 10) +
         (room.karaokeMode ? ' · Por puntos' : '') +
         (room.hostReturnsBy ? ' · Esperando al anfitrión' : '') +
         (room.drawingMode ? ' · ' + (room.drawingMode === 'normal' ? 'Normal' : 'Libre') : '') +
@@ -628,7 +660,7 @@ function updateTimeline() {
   $('time').textContent = Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0');
 }
 setInterval(() => {
-  if (!state || state.top || state.drawing || state.stitch) return;
+  if (!state || state.top || state.drawing || state.stitch || state.thinkie) return;
   syncVideo();
   updateTimeline();
 }, 500);

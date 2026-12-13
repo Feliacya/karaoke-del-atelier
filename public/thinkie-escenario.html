@@ -4,8 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Plató 2D · Thinkie</title>
-<link rel="stylesheet" href="/thinkie-escenario.css?v=podio2">
-<script src="/thinkie-escenario.js?v=podio2" defer></script>
+<link rel="stylesheet" href="/thinkie-escenario.css?v=salas">
+<script src="/thinkie-escenario.js?v=salas" defer></script>
+<script src="/thinkie-sala.js?v=salas" defer></script>
 <link rel="preload" as="image" href="/atelier/thinkie/ui/ui_countdown_3.webp">
 <link rel="preload" as="image" href="/atelier/thinkie/ui/ui_countdown_2.webp">
 <link rel="preload" as="image" href="/atelier/thinkie/ui/ui_countdown_1.webp">
@@ -20,7 +21,7 @@
       <button type="button" data-scene="round" aria-pressed="true">20 atriles</button>
       <button type="button" data-scene="final" aria-pressed="false">Podio final</button>
     </div>
-    <a class="exit-link" href="/">Salir al Atelier</a>
+    <a class="exit-link" href="/juegos">Salir al Atelier</a>
   </header>
   <section class="contestants" aria-label="Atriles de los participantes">
     <img class="stage-logo" src="/atelier/thinkie/emblema.webp" alt="" width="160" height="160">
@@ -37,8 +38,14 @@
         <filter id="neon-only" color-interpolation-filters="sRGB">
           <feColorMatrix type="matrix" values="0 0 0 0 0  0 0 0 0 1  0 0 0 0 1  -6 6 0 0 -3"/>
         </filter>
+        <filter id="neutral-stage-neon" color-interpolation-filters="sRGB">
+          <feColorMatrix result="lit" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  -2.1 3.1 -1 0 0"/>
+          <feFlood flood-color="#10182d" result="neutral"/>
+          <feComposite in="neutral" in2="lit" operator="in" result="neutralized"/>
+          <feComposite in="neutralized" in2="SourceGraphic" operator="over"/>
+        </filter>
         <filter id="neon-tinted" color-interpolation-filters="sRGB">
-          <feColorMatrix result="light" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  -6 6 0 0 -3"/>
+          <feColorMatrix result="light" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  -1.8 2.7 -0.9 0 -.18"/>
           <feFlood class="neon-tint" result="tint"/>
           <feComposite in="tint" in2="light" operator="in"/>
         </filter>
@@ -80,6 +87,16 @@
     <span>Tú · <strong id="current-score">0</strong> pts</span>
     <span id="answered">0/1 respondieron</span>
   </aside>
+  <section id="thinkie-lobby" hidden aria-labelledby="thinkie-lobby-title">
+    <h2 id="thinkie-lobby-title">Sala de espera</h2>
+    <p id="thinkie-lobby-status" role="status"></p>
+    <ul id="thinkie-roster"></ul>
+    <div class="thinkie-lobby-actions">
+      <button id="thinkie-start" type="button" hidden>Iniciar partida</button>
+      <button id="thinkie-share" type="button">Copiar enlace</button>
+    </div>
+    <input id="thinkie-share-link" hidden readonly aria-label="Enlace a la sala">
+  </section>
   <section id="phase" hidden aria-live="polite">
     <p id="phase-label"></p>
     <img id="phase-art" alt="" hidden>
@@ -89,12 +106,12 @@
   <section id="round-winner" hidden aria-labelledby="round-winner-title">
     <h2 id="round-winner-title"></h2>
     <div class="winner-card">
-      <img src="/atelier/thinkie/avatar-1.webp" alt="" width="112" height="112">
+      <img id="round-winner-avatar" src="/atelier/thinkie/avatar-1.webp" alt="" width="112" height="112">
       <div><strong id="round-winner-name"></strong><p><span id="round-winner-points"></span> <b id="round-winner-bonus"></b></p></div>
     </div>
     <div class="round-cards">
-      <section><h3>Clasificación de la ronda</h3><p><b>1</b> Tú <strong id="round-ranking-score"></strong></p></section>
-      <section><h3>Eliminaciones</h3><p>Sin eliminaciones</p></section>
+      <section><h3>Clasificación de la ronda</h3><ol id="round-ranking"><li><b>1</b> Tú <strong id="round-ranking-score"></strong></li></ol></section>
+      <section><h3>Eliminaciones</h3><p id="round-eliminated">Sin eliminaciones</p></section>
     </div>
   </section>
   <section id="positions" hidden aria-labelledby="positions-title">

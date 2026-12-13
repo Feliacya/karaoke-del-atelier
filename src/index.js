@@ -6,6 +6,7 @@ import { directory, drawInput, drawingHistory, games, matchesPassword, passwordH
 import { advanceTelephone, roundTimes, telephoneInput, telephoneView } from './telephone.js';
 import { countLikes, createKaraokeContest, expireKaraoke, finishScore, karaokeInput, karaokeMicAllowed, karaokeView, publicResult, scoring, vote } from './scoring.js';
 import { advanceStitch, stitchInput, stitchView } from './stitch.js';
+import { advanceThinkie, thinkieCapacity, thinkieHostGrace, thinkieInput, thinkieView } from './thinkie.js';
 import { isTopImage, isTopImageUrl, topImage } from './top-images.js';
 export { AtelierHomepage } from './homepage.js';
 
@@ -96,6 +97,7 @@ function publicState(room) {
     members: [...members.values()].map(({ id, name, username, avatar, mic, disconnectedUntil, generation }) => ({ id, name, username, avatar, mic, online: !disconnectedUntil, generation }))
   };
   if (room.stitch) state.stitch = true;
+  if (room.thinkie) state.thinkie = true;
   if (room.top) {
     const { title, size, clip, turns, revealed, active } = room.top;
     state.top = { title, size, clip, volume: room.top.volume ?? 100, revealed, started: Boolean(turns), active: active ?? null };
@@ -281,6 +283,7 @@ export class KaraokeRoom extends DurableObject {
   async broadcast(room) {
     const now = Date.now();
     advanceStitch(room, now);
+    advanceThinkie(room, now);
     expireKaraoke(room, now);
     this.ctx.storage.kv.put('room', room);
     this.syncDirectory(room.code, roomSummary(room));
@@ -290,6 +293,7 @@ export class KaraokeRoom extends DurableObject {
     if (room.drawing?.telephone?.deadline) deadlines.push(room.drawing.telephone.deadline);
     if (room.contest?.deadline) deadlines.push(room.contest.deadline);
     if (room.stitch?.deadline) deadlines.push(room.stitch.deadline);
+    if (room.thinkie?.deadline) deadlines.push(room.thinkie.deadline);
     const reward = this.ctx.storage.kv.get('reward');
     if (reward?.next) deadlines.push(newReward ? reward.next + rewardTimeoutMs + 2000 : reward.next);
     if (deadlines.length) await this.ctx.storage.setAlarm(Math.max(Date.now(), Math.min(...deadlines)));
@@ -298,11 +302,12 @@ export class KaraokeRoom extends DurableObject {
     room = this.ctx.storage.kv.get('room');
     if (!room) return;
     this.sendToRoom(room, { ...publicState(room), rewards: this.rewardState(room) });
-    if (room.contest || room.top?.scoring || room.stitch) {
+    if (room.contest || room.top?.scoring || room.stitch || room.thinkie) {
       for (const peer of this.ctx.getWebSockets()) {
         const id = peer.deserializeAttachment()?.id;
         if (!room.members.has(id)) continue;
         if (room.stitch) send(peer, { type: 'stitch-turn', ...stitchView(room, id) });
+        if (room.thinkie) send(peer, thinkieView(room, id, Date.now()));
         if (room.contest) send(peer, { type: 'karaoke-contest', ...karaokeView(room, id) });
         if (room.top?.scoring) {
           const { active, scoring } = room.top;
@@ -471,7 +476,8 @@ export class KaraokeRoom extends DurableObject {
           restored.username = session.identity.username;
         }
         restored.mic = false;
-        if (room.originalHost === restored.id || room.members.get(room.host)?.disconnectedUntil) room.host = restored.id;
+        if (room.thinkie ? !room.members.has(room.host) :
+          room.originalHost === restored.id || room.members.get(room.host)?.disconnectedUntil) room.host = restored.id;
         restored.generation = (restored.generation || 0) + 1;
         session.id = restored.id;
         socket.serializeAttachment(session);
@@ -505,7 +511,9 @@ export class KaraokeRoom extends DurableObject {
           return fail('Ya tienes una sesión en esta sala. Vuelve desde el navegador donde entraste.');
         }
         if (this.hostExpired(room, Date.now())) return fail('La sala se cerró porque el anfitrión no volvió.');
-        if (room.members.size >= 10) return fail('La sala está llena (10 personas).');
+        const capacity = room.thinkie ? thinkieCapacity : 10;
+        if (room.members.size >= capacity) return fail('La sala está llena (' + capacity + ' personas).');
+        if (room.thinkie && room.thinkie.phase !== 'waiting') return fail('La partida ya empezó. Puedes entrar cuando vuelvan a la sala de espera.');
         if (room.top?.turns || room.drawing?.telephone || (room.stitch && room.stitch.phase !== 'waiting') || (room.contest && room.contest.phase !== 'songs')) return fail('La partida ya empezó. Puedes entrar en una nueva sala.');
       } else {
         if (session.joining || room) return fail('No se pudo crear la sala.');
@@ -526,6 +534,7 @@ export class KaraokeRoom extends DurableObject {
           room.password = { salt: [...salt], hash: [...new Uint8Array(hash)] };
         }
         if (msg.mode === 'stitch') room.stitch = { phase: 'waiting' };
+        if (msg.mode === 'thinkie') room.thinkie = { phase: 'waiting' };
         if (msg.mode === 'karaoke' && msg.karaokeMode === 'points') room.contest = createKaraokeContest();
         if (msg.mode === 'draw') {
           if (msg.drawingMode === 'normal') {
@@ -549,7 +558,7 @@ export class KaraokeRoom extends DurableObject {
       socket.serializeAttachment(session);
       room.originalHost ??= room.host ?? member.id;
       room.members.set(member.id, member);
-      if (!room.host || room.members.get(room.host)?.disconnectedUntil) room.host = member.id;
+      if (!room.host || (!room.thinkie && room.members.get(room.host)?.disconnectedUntil)) room.host = member.id;
       this.welcome(socket, room, member);
       return broadcast(room);
     }
@@ -571,6 +580,11 @@ export class KaraokeRoom extends DurableObject {
         else send(socket, { type: 'draw-controls', ...drawingHistory(room.drawing.strokes, member.id) });
       }
       return;
+    }
+    if (room.thinkie) {
+      advanceThinkie(room, now);
+      thinkieInput(room, member, msg, now);
+      return broadcast(room);
     }
     if (room.stitch) {
       if (stitchInput(room, member, msg, now)) return broadcast(room);
@@ -639,11 +653,11 @@ export class KaraokeRoom extends DurableObject {
   welcome(socket, room, member) {
     send(socket, {
       type: 'welcome', karaokeMode: room.contest ? 'points' : undefined, id: member.id, code: room.code, token: member.token,
-      picks: member.picks, chat: room.chat ?? [], iceServers: room.top || room.drawing || room.stitch ? [] : this.iceServers(),
+      picks: member.picks, chat: room.chat ?? [], iceServers: room.top || room.drawing || room.stitch || room.thinkie ? [] : this.iceServers(),
       drawing: room.drawing?.mode === 'normal' ? { mode: 'normal' } : room.drawing && {
         ...room.drawing, strokes: visibleStrokes(room.drawing.strokes),
         history: drawingHistory(room.drawing.strokes, member.id)
-      }, mode: room.top ? 'tops' : room.drawing ? 'draw' : room.stitch ? 'stitch' : 'karaoke'
+      }, mode: room.top ? 'tops' : room.drawing ? 'draw' : room.stitch ? 'stitch' : room.thinkie ? 'thinkie' : 'karaoke'
     });
   }
 
@@ -654,15 +668,18 @@ export class KaraokeRoom extends DurableObject {
     const member = room?.members.get(id);
     if (!member || member.disconnectedUntil) return;
     room.originalHost ??= room.host;
-    member.disconnectedUntil = Date.now() + (id === room.originalHost ? hostReconnectMs : reconnectMs);
+    const grace = room.thinkie ? (id === room.host ? thinkieHostGrace : reconnectMs) :
+      (id === room.originalHost ? hostReconnectMs : reconnectMs);
+    member.disconnectedUntil = Date.now() + grace;
     member.mic = false;
-    if (room.host === id) {
+    if (!room.thinkie && room.host === id) {
       room.host = [...room.members.values()].find(person => !person.disconnectedUntil)?.id ?? id;
     }
     return this.broadcast(room);
   }
 
   hostExpired(room, now) {
+    if (room.thinkie) return false;
     const deadline = room.members.get(room.originalHost)?.disconnectedUntil;
     return Boolean(deadline && deadline <= now);
   }
@@ -705,6 +722,7 @@ export class KaraokeRoom extends DurableObject {
       room.host = ([...room.members.values()].find(person => !person.disconnectedUntil) ??
         room.members.values().next().value).id;
     }
+    if (room.thinkie) room.originalHost = room.host;
     if (Number.isFinite(room.top?.active?.endsAt) && room.top.active.endsAt <= now) revealNext(room, now);
     advanceTelephone(room, now, this.ctx.storage.kv);
     expireKaraoke(room, now);

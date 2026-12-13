@@ -9,9 +9,9 @@
 <link rel="stylesheet" href="/style.css">
 <link rel="stylesheet" href="/portal.css">
 <script src="/portal.js" defer></script>
-<script src="/app.js" defer></script>
+<script src="/app.js?v=thinkie" defer></script>
 <script src="/chat.js" defer></script>
-<script src="/tops.js" defer></script>
+<script src="/tops.js?v=thinkie" defer></script>
 <script src="/drawing.js" defer></script>
 <script src="/scoring.js" defer></script>
 <script src="/stitch.js" defer></script>
@@ -46,6 +46,11 @@
 <button class="game-card" id="mode-stitch" type="button" aria-pressed="false">
 <span class="game-icon stitch-icon" aria-hidden="true">✿</span>
 <span class="game-copy"><strong>Unicarta</strong><span>Combina cartas y sé la primera persona en quedarte sin ninguna.</span></span>
+<span class="game-select" aria-hidden="true"></span>
+</button>
+<button class="game-card" id="mode-thinkie" type="button" aria-pressed="false">
+<img class="game-icon" src="/atelier/thinkie/emblema.webp" alt="" width="32" height="32">
+<span class="game-copy"><strong>Thinkie</strong><span>Compitan en cinco rondas de preguntas.</span></span>
 <span class="game-select" aria-hidden="true"></span>
 </button>
 <a class="game-card" id="mode-roblox" href="https://www.roblox.com/es/games/118284977239117/Atelier-de-Peluches" target="_blank" rel="noopener noreferrer">
@@ -268,6 +273,9 @@
 <div id="draw-chat"></div>
 <section class="card rail drawing-likes" id="drawing-likes" hidden><h2>Me gusta del dibujo</h2><ul id="drawing-likes-log" role="log" aria-label="Actividad de likes"></ul></section></aside>
 </div>
+</section>
+<section id="thinkie" hidden>
+<iframe id="thinkie-frame" title="Plató de Thinkie" style="position:fixed;inset:0;width:100%;height:100%;border:0;z-index:1000"></iframe>
 </section>
 <section id="stitch" hidden>
 <div class="room-head">
