@@ -154,7 +154,7 @@ export function stitchView(room, id) {
   const canPlay = phase === 'playing' && active === id && Boolean(deadline);
   return {
     phase, active, color, direction, turn, deadline, winner, last, canPlay,
-    top: game.pile?.at(-1),
+    top: game.pile?.at(-1), order: game.order ?? [],
     counts: Object.fromEntries(Object.entries(game.hands ?? {}).map(([player, cards]) => [player, cards.length])),
     hand: hand.map(card => ({ ...card, playable: canPlay && fits(game, card) }))
   };

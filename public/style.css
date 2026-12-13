@@ -545,3 +545,110 @@ ul.waiting-players, .rail ul.waiting-players {
   overflow-wrap: anywhere;
   font: 600 clamp(1.05rem, 2.3vw, 1.35rem)/1.35 Fredoka, sans-serif;
 }
+
+#stitch-waiting-players .is-host .avatar {
+  position: relative;
+  outline: 2px solid #ffdf86;
+}
+#stitch-waiting-players .is-host .avatar::after {
+  content: "♛";
+  pointer-events: none;
+  position: absolute;
+  inset: auto -6px -5px auto;
+  padding: 2px 5px;
+  border-radius: 999px;
+  color: #35172e;
+  background: #ffdf86;
+}
+#stitch-waiting-players .is-away { opacity: .65; }
+
+.stitch-seat.has-last-card .stitch-seat-count,
+#stitch-hand-title.has-last-card .stitch-seat-count {
+  color: #ffdf86;
+  outline: 1px dashed #ffdf86;
+}
+#stitch-hand-title.is-active { color: #ffdf86; }
+#stitch-clock.is-urgent { background: #ffbacb; color: #57122d; }
+@media (prefers-reduced-motion: no-preference) {
+  #stitch-clock.is-urgent { animation: stitch-clock-pulse 1s ease-in-out infinite alternate; }
+}
+@keyframes stitch-clock-pulse {
+  to { box-shadow: 0 0 0 3px #ffbacb55; }
+}
+.stitch-turn-marker {
+  pointer-events: none;
+  position: fixed;
+  top: -6px;
+  left: -6px;
+  z-index: 51;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: #fff0b6;
+  box-shadow: 0 0 10px 4px #ffbe6d;
+}
+.stitch-color-wave {
+  position: absolute;
+  pointer-events: none;
+  inset: 0;
+  border: 9px solid var(--wave, #fff0b6);
+  border-radius: inherit;
+  box-shadow: inset 0 0 28px var(--wave, #fff0b6);
+}
+.stitch-color-wave[data-color=berry] { --wave: #f6a8be; }
+.stitch-color-wave[data-color=leaf] { --wave: #9bd5c1; }
+.stitch-color-wave[data-color=gold] { --wave: #ffcf72; }
+.stitch-color-wave[data-color=plum] { --wave: #d6b1ed; }
+.stitch-victory:not([hidden]) {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 12px;
+  overflow: hidden;
+  margin-bottom: 14px;
+  padding: 12px;
+  border: 1px dashed #ffdf86;
+  border-radius: 14px;
+  text-align: center;
+  color: #ffedc1;
+  background: #522244;
+  font: 600 clamp(1.08rem, 3vw, 1.55rem)/1.25 DynaPuff, Fredoka, sans-serif;
+}
+.stitch-victory .avatar { width: 46px; height: 46px; border: 2px solid #ffdf86; }
+.stitch-confetti {
+  position: absolute;
+  top: 0;
+  width: 5px;
+  height: 13px;
+  border-radius: 4px;
+  background: var(--thread-color);
+  pointer-events: none;
+}
+
+.stitch-event[data-symbol]:not([data-symbol=""])::before {
+  content: attr(data-symbol) / "";
+  display: inline-grid;
+  place-items: center;
+  min-width: 2em;
+  margin-inline-end: .55em;
+  padding: .1em .35em;
+  border: 1px dashed currentColor;
+  border-radius: .55em;
+  color: #3c1e33;
+  background: #ffe0a0;
+  vertical-align: baseline;
+}
+.stitch-event[data-face=timeout]::before,
+.stitch-event[data-face=skip]::before { background: #ffbacb; }
+.stitch-hand .stitch-card[aria-expanded=true] {
+  outline: 2px solid #ffdf86;
+  outline-offset: 2px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .stitch-hand .stitch-card:enabled { transition: translate 150ms ease-out; }
+  .stitch-hand .stitch-card:enabled:is(:focus-visible, [aria-expanded=true]) { translate: 0 -3px; }
+  @media (hover: hover) {
+    .stitch-hand .stitch-card:enabled:hover { translate: 0 -3px; }
+  }
+}
