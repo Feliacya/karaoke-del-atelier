@@ -58,13 +58,15 @@ const feedback = document.getElementById('feedback');
 const answerButtons = [...document.querySelectorAll('.answers button')];
 const helpButtons = [...document.querySelectorAll('[data-help]')];
 const clock = document.querySelector('.clock');
-const timeTrack = document.querySelector('.time-track');
+const timeFill = document.querySelector('.time-track span');
+const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 const finalTitle = document.getElementById('final-title');
 const finalScore = document.getElementById('final-score');
 const rounds = 5;
 const roundSize = 5;
 let game;
-let timer;
+let deadlineTimer;
+let clockFrame;
 
 function shuffle(items) {
   const shuffled = [...items];
@@ -81,9 +83,19 @@ function say(message) {
 }
 
 function updateClock(seconds) {
-  clock.firstChild.nodeValue = Math.ceil(seconds);
-  clock.setAttribute('aria-label', Math.ceil(seconds) + ' segundos');
-  timeTrack.style.setProperty('--remaining', (100 * seconds / game.seconds) + '%');
+  const wholeSeconds = String(Math.ceil(seconds));
+  if (clock.firstChild.nodeValue !== wholeSeconds) {
+    clock.firstChild.nodeValue = wholeSeconds;
+    clock.setAttribute('aria-label', wholeSeconds + ' segundos');
+  }
+  const fraction = (reducedMotion.matches ? Number(wholeSeconds) : seconds) / game.seconds;
+  timeFill.style.transform = 'scaleX(' + fraction + ')';
+  timeFill.classList.toggle('is-urgent', seconds <= 3);
+}
+
+function tickClock() {
+  updateClock(Math.max(0, (game.deadline - performance.now()) / 1000));
+  clockFrame = requestAnimationFrame(tickClock);
 }
 
 function showQuestion() {
@@ -113,11 +125,8 @@ function showQuestion() {
   feedback.hidden = true;
   callCard.hidden = true;
   updateClock(game.seconds);
-  timer = setInterval(() => {
-    const remaining = Math.max(0, (game.deadline - performance.now()) / 1000);
-    updateClock(remaining);
-    if (remaining === 0) finishQuestion(-1);
-  }, 100);
+  clockFrame = requestAnimationFrame(tickClock);
+  deadlineTimer = setTimeout(() => finishQuestion(-1), Math.max(0, game.deadline - performance.now()));
 }
 
 async function finishQuestion(index) {
@@ -125,7 +134,8 @@ async function finishQuestion(index) {
   const remaining = Math.max(0, (game.deadline - performance.now()) / 1000);
   if (remaining === 0) index = -1;
   game.open = false;
-  clearInterval(timer);
+  clearTimeout(deadlineTimer);
+  cancelAnimationFrame(clockFrame);
   updateClock(remaining);
   const question = game.questions[game.index];
   const correct = index === question.correct;
@@ -145,13 +155,13 @@ async function finishQuestion(index) {
   answerButtons[question.correct].parentElement.classList.add('is-correct');
   if (index >= 0 && !correct) answerButtons[index].parentElement.classList.add('is-wrong');
   say((correct ? '¡Correcto! +' + earned + ' pts.' : (index < 0 ? 'Se acabó el tiempo. ' : 'Incorrecto. ') + 'Respuesta: ' + question.answers[question.correct] + '.') + ' Total: ' + game.score + ' pts.');
-  await wait(3000);
+  await wait(1800);
   feedback.hidden = true;
   document.getElementById('board-score').textContent = game.score;
   document.getElementById('board-time').textContent = game.totalTime.toLocaleString('es', { maximumFractionDigits: 1 }) + ' s';
   document.getElementById('board-correct').textContent = game.correct + '/' + (game.index + 1);
   positions.hidden = false;
-  await wait(6000);
+  await wait(3200);
   positions.hidden = true;
   await advance();
 }
@@ -172,9 +182,9 @@ play.addEventListener('click', async () => {
     play.hidden = true;
     renderScene('round', true);
     for (const number of [3, 2, 1]) {
-      await showPhase('¡Todos listos!', number, '1 concursante', 1000, 'ui_countdown_' + number, 'countdown');
+      await showPhase('¡Todos listos!', number, '1 concursante', 800, 'ui_countdown_' + number, 'countdown');
     }
-    await showPhase('Thinkie', '¡Al aire!', '', 1500, 'ui_on_air_lightbox', 'on-air');
+    await showPhase('Thinkie', '¡Al aire!', '', 1000, 'ui_on_air_lightbox', 'on-air');
     await prepareQuestion();
   } catch {
     play.disabled = false;
@@ -219,6 +229,7 @@ for (const button of helpButtons) {
 
 async function showPhase(label, title, detail, duration, art = '', kind = 'summary') {
   phase.dataset.kind = kind;
+  for (const animation of phaseArt.getAnimations()) animation.cancel();
   phaseArt.hidden = !art;
   if (art) phaseArt.src = artRoot + art + '.webp';
   questionPanel.hidden = true;
@@ -226,6 +237,13 @@ async function showPhase(label, title, detail, duration, art = '', kind = 'summa
   document.getElementById('phase-title').textContent = title;
   document.getElementById('phase-detail').textContent = detail;
   phase.hidden = false;
+  if (!reducedMotion.matches && (kind === 'countdown' || kind === 'on-air')) {
+    phaseArt.animate([
+      { transform: 'scale(.62) rotate(-7deg)', opacity: 0, offset: 0 },
+      { transform: 'scale(1.1) rotate(2deg)', opacity: 1, offset: .66 },
+      { transform: 'scale(1) rotate(0)', opacity: 1 },
+    ], { duration: 340, easing: 'cubic-bezier(.2,.7,.2,1)' });
+  }
   await wait(duration);
   phase.hidden = true;
 }
@@ -235,7 +253,7 @@ async function prepareQuestion() {
   const position = 1 + game.index % roundSize;
   const question = game.questions[game.index];
   await showPhase('Ronda ' + round + ' · Pregunta ' + position + '/' + roundSize,
-    question.category, question.categoryDescription + ' · ¡Prepárate!', 3000,
+    question.category, question.categoryDescription + ' · ¡Prepárate!', 1700,
     'ui_category_' + question.categoryCode + '_128', 'category');
   showQuestion();
 }
@@ -249,7 +267,7 @@ async function advance() {
     game.roundStart = game.score;
     currentScore.textContent = game.score;
     await showPhase('Ronda ' + game.index / roundSize + '/' + rounds,
-      'Resumen de ronda', roundPoints + ' pts' + (bonus ? ' · +10 pts de bonificación' : ''), 12000);
+      'Resumen de ronda', roundPoints + ' pts' + (bonus ? ' · +10 pts de bonificación' : ''), 5900);
   }
   if (game.index < game.questions.length) {
     await prepareQuestion();

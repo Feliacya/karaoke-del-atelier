@@ -4,8 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Plató 2D · Thinkie</title>
-<link rel="stylesheet" href="/thinkie-escenario.css?v=arte-original">
-<script src="/thinkie-escenario.js?v=arte-original" defer></script>
+<link rel="stylesheet" href="/thinkie-escenario.css?v=ritmo">
+<script src="/thinkie-escenario.js?v=ritmo" defer></script>
+<link rel="preload" as="image" href="/atelier/thinkie/ui/ui_countdown_3.webp">
+<link rel="preload" as="image" href="/atelier/thinkie/ui/ui_countdown_2.webp">
+<link rel="preload" as="image" href="/atelier/thinkie/ui/ui_countdown_1.webp">
+<link rel="preload" as="image" href="/atelier/thinkie/ui/ui_on_air_lightbox.webp">
 </head>
 <body>
 <main class="stage" aria-label="Prototipo del plató de Thinkie">
@@ -60,7 +64,7 @@
     <h2 id="question-title">¿Qué planeta tiene el día más corto?</h2>
     <img class="host" src="/atelier/thinkie/thinkie.webp" alt="">
     </div>
-    <div class="time-track" aria-hidden="true"></div>
+    <div class="time-track" aria-hidden="true"><span></span></div>
     <div class="answer-controls">
     <ol class="answers">
       <li><button type="button" disabled><span>A</span> <strong>Tierra</strong> <kbd aria-hidden="true">1</kbd></button></li>
