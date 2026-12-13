@@ -4,13 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Plató 2D · Thinkie</title>
-<link rel="stylesheet" href="/thinkie-escenario.css?v=platopantalla">
-<script src="/thinkie-escenario.js?v=platopantalla" defer></script>
+<link rel="stylesheet" href="/thinkie-escenario.css?v=partida">
+<script src="/thinkie-escenario.js?v=partida" defer></script>
 </head>
 <body>
 <main class="stage" aria-label="Prototipo del plató de Thinkie">
   <header class="stage-header">
     <h1><img src="/atelier/thinkie/emblema.webp" alt="Thinkie" width="72" height="72">Plató 2D</h1>
+    <button type="button" id="play">Probar partida</button>
     <div class="view-switch" role="group" aria-label="Vista del plató">
       <button type="button" data-scene="round" aria-pressed="true">20 atriles</button>
       <button type="button" data-scene="final" aria-pressed="false">Podio final</button>
@@ -45,19 +46,23 @@
     <div class="time-track" aria-hidden="true"></div>
     <div class="answer-controls">
     <ol class="answers">
-      <li><span>A</span> Tierra <kbd aria-hidden="true">1</kbd></li><li><span>B</span> Marte <kbd aria-hidden="true">2</kbd></li>
-      <li><span>C</span> Júpiter <kbd aria-hidden="true">3</kbd></li><li><span>D</span> Neptuno <kbd aria-hidden="true">4</kbd></li>
+      <li><button type="button" disabled><span>A</span> <strong>Tierra</strong> <kbd aria-hidden="true">1</kbd></button></li>
+      <li><button type="button" disabled><span>B</span> <strong>Marte</strong> <kbd aria-hidden="true">2</kbd></button></li>
+      <li><button type="button" disabled><span>C</span> <strong>Júpiter</strong> <kbd aria-hidden="true">3</kbd></button></li>
+      <li><button type="button" disabled><span>D</span> <strong>Neptuno</strong> <kbd aria-hidden="true">4</kbd></button></li>
     </ol>
     <ul class="lifelines" aria-label="Comodines">
-      <li><img src="/atelier/thinkie/mitad.webp" alt="">50/50</li>
-      <li><img src="/atelier/thinkie/publico.webp" alt="">Público</li>
-      <li><img src="/atelier/thinkie/llamada.webp" alt="">Llamar</li>
+      <li><button data-help="half" type="button" disabled><img src="/atelier/thinkie/mitad.webp" alt="">50/50</button></li>
+      <li><button data-help="audience" type="button" disabled><img src="/atelier/thinkie/publico.webp" alt="">Público</button></li>
+      <li><button data-help="call" type="button" disabled><img src="/atelier/thinkie/llamada.webp" alt="">Llamar</button></li>
     </ul>
     </div>
+    <div id="feedback" hidden><p role="status"></p><button type="button" id="next" hidden>Siguiente</button></div>
   </section>
   <section id="final" class="screen final-screen" hidden aria-labelledby="final-title">
     <span>FINAL</span>
     <h2 id="final-title">¡Maya gana Thinkie!</h2>
+    <p id="final-score" hidden></p>
   </section>
 </main>
 <template id="desk-template">

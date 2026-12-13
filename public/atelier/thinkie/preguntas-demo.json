@@ -1,0 +1,222 @@
+[
+  {
+    "category": "Ciencia y naturaleza",
+    "text": "¿Cuál es el planeta más cercano al Sol?",
+    "answers": [
+      "Mercurio",
+      "Venus",
+      "Marte",
+      "La Tierra"
+    ],
+    "correct": 0
+  },
+  {
+    "category": "Ciencia y naturaleza",
+    "text": "¿Qué gas toman las plantas del aire para hacer la fotosíntesis?",
+    "answers": [
+      "Oxígeno",
+      "Nitrógeno",
+      "Helio",
+      "Dióxido de carbono"
+    ],
+    "correct": 3
+  },
+  {
+    "category": "Ciencia y naturaleza",
+    "text": "¿Cuántos huesos tiene aproximadamente el cuerpo de un adulto?",
+    "answers": [
+      "180",
+      "250",
+      "206",
+      "312"
+    ],
+    "correct": 2
+  },
+  {
+    "category": "Ciencia y naturaleza",
+    "text": "¿Cuál es el órgano más grande del cuerpo humano?",
+    "answers": [
+      "El hígado",
+      "La piel",
+      "Los pulmones",
+      "El intestino delgado"
+    ],
+    "correct": 1
+  },
+  {
+    "category": "Historia",
+    "text": "¿Qué civilización construyó las pirámides de Guiza?",
+    "answers": [
+      "La egipcia",
+      "La maya",
+      "La romana",
+      "La persa"
+    ],
+    "correct": 0
+  },
+  {
+    "category": "Historia",
+    "text": "¿En qué año llegó Cristóbal Colón a América?",
+    "answers": [
+      "1498",
+      "1517",
+      "1453",
+      "1492"
+    ],
+    "correct": 3
+  },
+  {
+    "category": "Historia",
+    "text": "¿Qué civilización construyó Machu Picchu?",
+    "answers": [
+      "La azteca",
+      "La maya",
+      "La inca",
+      "La olmeca"
+    ],
+    "correct": 2
+  },
+  {
+    "category": "Historia",
+    "text": "¿Cuál era la capital del Imperio azteca?",
+    "answers": [
+      "Cuzco",
+      "Tenochtitlan",
+      "Chichén Itzá",
+      "Teotihuacán"
+    ],
+    "correct": 1
+  },
+  {
+    "category": "Geografía",
+    "text": "¿Cuál es el océano más grande del mundo?",
+    "answers": [
+      "Pacífico",
+      "Atlántico",
+      "Índico",
+      "Ártico"
+    ],
+    "correct": 0
+  },
+  {
+    "category": "Geografía",
+    "text": "¿Cuál es el río más caudaloso del mundo?",
+    "answers": [
+      "Nilo",
+      "Misisipi",
+      "Yangtsé",
+      "Amazonas"
+    ],
+    "correct": 3
+  },
+  {
+    "category": "Geografía",
+    "text": "¿Cuál es la capital de Canadá?",
+    "answers": [
+      "Toronto",
+      "Montreal",
+      "Ottawa",
+      "Vancouver"
+    ],
+    "correct": 2
+  },
+  {
+    "category": "Geografía",
+    "text": "¿Cuál es la capital de Australia?",
+    "answers": [
+      "Sídney",
+      "Canberra",
+      "Melbourne",
+      "Perth"
+    ],
+    "correct": 1
+  },
+  {
+    "category": "Arte y literatura",
+    "text": "¿Quién escribió «Don Quijote de la Mancha»?",
+    "answers": [
+      "Miguel de Cervantes",
+      "Lope de Vega",
+      "Francisco de Quevedo",
+      "Luis de Góngora"
+    ],
+    "correct": 0
+  },
+  {
+    "category": "Arte y literatura",
+    "text": "¿Quién pintó «La Gioconda» (la Mona Lisa)?",
+    "answers": [
+      "Miguel Ángel",
+      "Rafael",
+      "Sandro Botticelli",
+      "Leonardo da Vinci"
+    ],
+    "correct": 3
+  },
+  {
+    "category": "Arte y literatura",
+    "text": "¿Quién escribió «Cien años de soledad»?",
+    "answers": [
+      "Mario Vargas Llosa",
+      "Julio Cortázar",
+      "Gabriel García Márquez",
+      "Jorge Luis Borges"
+    ],
+    "correct": 2
+  },
+  {
+    "category": "Arte y literatura",
+    "text": "¿Quién escribió «Romeo y Julieta»?",
+    "answers": [
+      "Christopher Marlowe",
+      "William Shakespeare",
+      "Molière",
+      "Dante Alighieri"
+    ],
+    "correct": 1
+  },
+  {
+    "category": "Música",
+    "text": "¿Cuántas cuerdas tiene una guitarra clásica?",
+    "answers": [
+      "6",
+      "4",
+      "5",
+      "8"
+    ],
+    "correct": 0
+  },
+  {
+    "category": "Música",
+    "text": "¿De qué ciudad inglesa eran los Beatles?",
+    "answers": [
+      "Londres",
+      "Mánchester",
+      "Birmingham",
+      "Liverpool"
+    ],
+    "correct": 3
+  },
+  {
+    "category": "Música",
+    "text": "¿A qué cantante llaman «el Rey del Pop»?",
+    "answers": [
+      "Elvis Presley",
+      "Prince",
+      "Michael Jackson",
+      "Freddie Mercury"
+    ],
+    "correct": 2
+  },
+  {
+    "category": "Música",
+    "text": "¿A qué cantante llaman «el Rey del Rock and Roll»?",
+    "answers": [
+      "Chuck Berry",
+      "Elvis Presley",
+      "Little Richard",
+      "Jerry Lee Lewis"
+    ],
+    "correct": 1
+  }
+]
