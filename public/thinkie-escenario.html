@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Plató 2D · Thinkie</title>
+<link rel="stylesheet" href="/thinkie-escenario.css">
+<script src="/thinkie-escenario.js" defer></script>
+</head>
+<body>
+<main class="stage" aria-label="Prototipo del plató de Thinkie">
+  <div class="lighting" aria-hidden="true"><i></i><i></i><i></i></div>
+  <header class="stage-header">
+    <h1><img src="/atelier/thinkie/emblema.webp" alt="Thinkie" width="72" height="72">Plató 2D</h1>
+    <div class="view-switch" role="group" aria-label="Vista del plató">
+      <button type="button" data-scene="round" aria-pressed="true">20 atriles</button>
+      <button type="button" data-scene="final" aria-pressed="false">Podio final</button>
+    </div>
+  </header>
+  <section id="question" class="screen" aria-labelledby="question-title">
+    <div class="screen-top">
+      <span class="category"><img src="/atelier/thinkie/ciencia.webp" alt="" width="36" height="36">Ciencia</span>
+      <span class="progress">Ronda 2 · Pregunta 3 de 5</span>
+      <span class="clock" aria-label="12 segundos">12<small>s</small></span>
+    </div>
+    <h2 id="question-title">¿Qué planeta tiene el día más corto?</h2>
+    <ol class="answers">
+      <li><span>A</span> Tierra</li><li><span>B</span> Marte</li>
+      <li><span>C</span> Júpiter</li><li><span>D</span> Neptuno</li>
+    </ol>
+    <ul class="lifelines" aria-label="Comodines">
+      <li><img src="/atelier/thinkie/mitad.webp" alt="">50/50</li>
+      <li><img src="/atelier/thinkie/publico.webp" alt="">Público</li>
+      <li><img src="/atelier/thinkie/llamada.webp" alt="">Llamar a Thinkie</li>
+    </ul>
+    <img class="host" src="/atelier/thinkie/thinkie.webp" alt="">
+  </section>
+  <section id="final" class="screen final-screen" hidden aria-labelledby="final-title">
+    <span>FINAL</span>
+    <h2 id="final-title">¡Maya gana Thinkie!</h2>
+  </section>
+  <section class="contestants" aria-label="Atriles de los participantes">
+    <ul id="desks" class="desks" tabindex="0" aria-label="Participantes de muestra"></ul>
+  </section>
+</main>
+<template id="desk-template">
+  <li class="desk">
+    <span class="rank" hidden></span>
+    <img class="avatar" alt="" width="112" height="112">
+    <div class="lectern"><strong></strong><small></small></div>
+  </li>
+</template>
+</body>
+</html>
