@@ -18,6 +18,19 @@
     </div>
   </header>
   <section class="contestants" aria-label="Atriles de los participantes">
+    <svg class="set-lights" viewBox="0 0 1672 580" aria-hidden="true">
+      <defs>
+        <filter id="neon-only" color-interpolation-filters="sRGB">
+          <feColorMatrix type="matrix" values="0 0 0 0 0  0 0 0 0 1  0 0 0 0 1  -6 6 0 0 -3"/>
+        </filter>
+        <clipPath id="neon-area">
+          <path clip-rule="evenodd" d="M0 0H1672V580H0Z M740 25H933V223H740Z"/>
+        </clipPath>
+      </defs>
+      <g clip-path="url(#neon-area)">
+        <image class="neon-color" href="/atelier/thinkie/plato.webp" width="1672" height="941"/>
+      </g>
+    </svg>
     <ul id="desks" class="desks" tabindex="0" aria-label="Participantes de muestra"></ul>
   </section>
   <section id="question" class="screen" aria-labelledby="question-title">

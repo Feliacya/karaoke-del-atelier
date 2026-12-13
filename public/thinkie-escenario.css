@@ -114,7 +114,6 @@ button { font: inherit; cursor: pointer; }
   .answers li { gap: 6px; font-size: .84rem; padding-inline: 6px; }
   .lifelines { margin-top: 9px; gap: 4px 8px; }
   .lifelines li { font-size: .65rem; }
-  .stage:not(.is-final) .desks { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: 72px; overflow-x: auto; overscroll-behavior-inline: contain; }
 }
 @media (prefers-reduced-motion: reduce) { .lighting i { animation: none; } }
 
@@ -127,31 +126,71 @@ button { font: inherit; cursor: pointer; }
   padding-top: clamp(10px, 6dvh, 52px);
   width: min(100%, 1140px);
 }
-.stage:not(.is-final) .contestants::before {
-  content: '';
+/* The photograph, light layer and seat coordinates share the same crop. */
+.set-lights { display: none; }
+.stage:not(.is-final) .contestants {
+  width: min(100%, 1140px, max(640px, 155dvh));
+  aspect-ratio: 1672 / 580;
+  padding: 0;
+  container-type: inline-size;
+  background: url('/atelier/thinkie/plato.webp') center top / 100% auto no-repeat;
+}
+.stage:not(.is-final) .set-lights {
+  display: block;
   position: absolute;
-  inset: -12px 6% 14%;
-  z-index: -1;
-  border: 3px solid #3cdced;
-  border-radius: 52px 52px 12px 12px;
-  background:
-    radial-gradient(ellipse at 50% 12%, #2253a2 0, #101e53 49%, #0a122d 88%),
-    #0a122d;
-  box-shadow: 0 0 25px #31ddeb55, inset 0 0 0 7px #152e66;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  overflow: hidden;
 }
+.neon-color { animation: neon-palette 14s ease-in-out infinite; }
+@keyframes neon-palette {
+  0%, 100% { filter: url(#neon-only) hue-rotate(0deg); }
+  36% { filter: url(#neon-only) hue-rotate(75deg); }
+  72% { filter: url(#neon-only) hue-rotate(130deg); }
+}
+@media (prefers-reduced-motion: reduce) { .neon-color { animation: none; opacity: 0; } }
 .stage:not(.is-final) .desks {
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: 5px 12px;
-  padding: 6px 18px;
+  position: absolute;
+  inset: 0;
+  display: block;
+  padding: 0;
   border: 0;
-  border-radius: 16px;
-  background: repeating-linear-gradient(180deg, #14254a 0%, #14254a 20%, #2ab0d0 21%, #080f26 22%, #080f26 25%);
-  box-shadow: 0 13px 24px #050a19ad;
+  background: transparent;
+  overflow: visible;
 }
-.stage:not(.is-final) .avatar { width: clamp(22px, 4.3dvh, 42px); }
-.stage:not(.is-final) .lectern { width: min(100%, 112px); min-height: 28px; padding: 2px 4px 5px; }
-.stage:not(.is-final) .lectern strong { font-size: .9rem; }
-.stage:not(.is-final) .lectern small { font-size: .58rem; }
+.stage:not(.is-final) .desk {
+  position: absolute;
+  left: var(--seat-x);
+  top: var(--seat-y);
+  width: 5.4%;
+  height: 0;
+  transform: translateX(-50%);
+  display: block;
+}
+.stage:not(.is-final) .avatar {
+  position: absolute;
+  left: 50%;
+  bottom: .55cqw;
+  transform: translateX(-50%);
+  width: 2.6cqw;
+  border-width: 1px;
+}
+.stage:not(.is-final) .lectern {
+  display: block;
+  width: 100%;
+  min-height: 0;
+  padding: 0;
+  background: transparent;
+  text-align: center;
+  line-height: 1;
+}
+.stage:not(.is-final) .lectern strong {
+  display: block;
+  font-size: clamp(7px, 1.1cqw, 14px);
+}
+.stage:not(.is-final) .lectern small { display: none; }
 
 #question.screen {
   width: min(100%, 1170px);
@@ -201,15 +240,6 @@ button { font: inherit; cursor: pointer; }
 .is-final .contestants { grid-row: 3; padding-top: 0; }
 
 @media (max-width: 700px) {
-  .stage:not(.is-final) .desks {
-    grid-template-columns: none;
-    grid-template-rows: repeat(2, auto);
-    grid-auto-flow: column;
-    grid-auto-columns: 66px;
-    gap: 3px 5px;
-    padding: 4px;
-  }
-  .stage:not(.is-final) .avatar { width: 28px; }
   .question-panel { padding-inline: 48px 8px; }
   .question-panel .host { width: 43px; }
   .answer-controls { grid-template-columns: 1fr; gap: 7px; }
