@@ -136,7 +136,7 @@ body::before{content:"";position:absolute;inset:0;pointer-events:none;background
 .game-copy strong{font:1000 1.15rem/1.05 Nunito,"DM Sans",sans-serif}
 .game-copy span{font-size:.77rem;color:#fff0f5;line-height:1.25}
 .game-icon{width:42px;height:42px;display:grid;place-items:center;border-radius:11px;font-size:1.45rem;font-weight:900;color:#542141;transform:rotate(-5deg)}
-.karaoke-icon{background:#ffb5d7}.rank-icon{background:#ffd496;transform:rotate(5deg)}
+.thinkie-icon{background:#bce5ee}.karaoke-icon{background:#ffb5d7}.rank-icon{background:#ffd496;transform:rotate(5deg)}
 .game-select{width:13px;height:13px;border:1px solid #ffe8f5;border-radius:50%}
 .game-card[aria-pressed=true] .game-select{background:#ffe8f5;box-shadow:inset 0 0 0 3px #913e6c}
 .welcome-art{position:relative;display:grid;place-items:center;min-width:0;min-height:160px;isolation:isolate}
@@ -935,7 +935,7 @@ body.unicarta-table-view {
 #lobby .wordmark { flex-direction: row; gap: .3em; align-items: baseline; transform: rotate(-3deg); }
 #lobby .wordmark span:first-child { font-size: clamp(1.75rem, 4.5vw, 3.65rem); }
 #lobby .wordmark span:last-child { font-size: clamp(1.1rem, 3.2vw, 2.6rem); }
-#lobby .lobby-grid { gap: 10px; }
+#lobby .lobby-grid { width: 100%; gap: 10px; }
 #lobby :is(.intro, .games-panel) { padding: 10px 14px; border-radius: 15px; }
 #lobby .intro { grid-template-columns: minmax(66px, 1fr) minmax(0, 2.5fr); gap: 12px; }
 #lobby :is(.intro, .games-panel) h2 { font-size: clamp(1rem, 2.2vw, 1.4rem); margin-bottom: 4px; }
@@ -954,6 +954,7 @@ body.unicarta-table-view {
 #lobby .return-room { margin-top: 6px; }
 #lobby .room-settings-fields { max-height: min(28dvh, 210px); overflow: auto; overscroll-behavior: contain; }
 #lobby .room-directory {
+  width: 100%;
   display: grid;
   grid-template-rows: auto auto minmax(0, 1fr);
   padding: 6px 10px;
