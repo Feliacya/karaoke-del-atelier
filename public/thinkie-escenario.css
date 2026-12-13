@@ -185,7 +185,7 @@ button { font: inherit; cursor: pointer; }
 }
 
 .stage-header { gap: 8px; flex-wrap: wrap; }
-#play, #next {
+#play {
   padding: 6px 12px;
   border: 2px solid var(--ink);
   border-radius: 999px;
@@ -240,6 +240,64 @@ button:disabled { cursor: default; }
   font-size: clamp(.68rem, 1.2vw, .9rem);
 }
 #feedback p { margin: 0 4px; }
-#next { flex: none; }
 .is-final.is-playing .contestants { display: none; }
 #question { position: relative; }
+
+#contest-status {
+  position: absolute;
+  inset: 12px clamp(10px, 3vw, 42px) auto;
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+#contest-status span {
+  padding: 6px 12px;
+  border: 2px solid var(--ink);
+  border-radius: 999px;
+  background: var(--panel);
+  font-size: clamp(.7rem, 1.5vw, 1rem);
+}
+#current-score { color: var(--gold); }
+#phase, #positions {
+  position: absolute;
+  z-index: 2;
+  justify-self: center;
+  width: min(90%, 700px);
+  padding: clamp(10px, 2vw, 24px);
+  border: 3px solid var(--ink);
+  border-radius: 22px;
+  background: var(--panel);
+  box-shadow: 0 5px var(--ink);
+  text-align: center;
+}
+#phase { top: 37%; }
+#phase p { margin: 4px 0; color: var(--cyan); }
+#phase h2 { margin: 6px 0; font-size: clamp(1.9rem, 5vw, 4rem); font-weight: 400; }
+#positions { top: 17%; }
+#positions h2 { margin: 0 0 6px; font-size: clamp(1rem, 2vw, 1.5rem); }
+#positions table { width: 100%; border-collapse: collapse; font-size: clamp(.64rem, 1.5vw, .98rem); }
+#positions th, #positions td { padding: 3px; font-weight: 400; }
+#positions tbody { color: var(--gold); background: #29365e; }
+#call-card {
+  position: absolute;
+  z-index: 1;
+  left: 50%;
+  bottom: calc(100% + 10px);
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: min(95%, 430px);
+  padding: 8px 12px;
+  border: 3px solid var(--gold);
+  border-radius: 16px;
+  background: var(--panel);
+}
+#call-card img { width: clamp(30px, 5vw, 48px); }
+#call-card strong { color: var(--gold); }
+#call-card p { margin: 4px 0 0; }
+.answers li.is-suggested { outline: 3px solid var(--gold); outline-offset: -3px; }
+.answers li.is-selected button { text-decoration: underline; text-underline-offset: .2em; }
+@media (max-width: 650px) {
+  .is-playing .answers kbd { display: block; }
+}

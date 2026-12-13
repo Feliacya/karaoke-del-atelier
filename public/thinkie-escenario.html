@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Plató 2D · Thinkie</title>
-<link rel="stylesheet" href="/thinkie-escenario.css?v=partida">
-<script src="/thinkie-escenario.js?v=partida" defer></script>
+<link rel="stylesheet" href="/thinkie-escenario.css?v=concurso">
+<script src="/thinkie-escenario.js?v=concurso" defer></script>
 </head>
 <body>
 <main class="stage" aria-label="Prototipo del plató de Thinkie">
@@ -33,6 +33,22 @@
     </svg>
     <ul id="desks" class="desks" tabindex="0" aria-label="Participantes de muestra"></ul>
   </section>
+  <aside id="contest-status" hidden aria-label="Estado de la partida">
+    <span>Tú · <strong id="current-score">0</strong> pts</span>
+    <span id="answered">0/1 respondieron</span>
+  </aside>
+  <section id="phase" hidden aria-live="polite">
+    <p id="phase-label"></p>
+    <h2 id="phase-title"></h2>
+    <p id="phase-detail"></p>
+  </section>
+  <section id="positions" hidden aria-labelledby="positions-title">
+    <h2 id="positions-title">Posiciones</h2>
+    <table>
+      <thead><tr><th scope="col">#</th><th scope="col">Jugador</th><th scope="col">Pts</th><th scope="col">Tiempo</th><th scope="col">Aciertos</th></tr></thead>
+      <tbody><tr><td>1</td><th scope="row">Tú</th><td id="board-score"></td><td id="board-time"></td><td id="board-correct"></td></tr></tbody>
+    </table>
+  </section>
   <section id="question" class="screen" aria-labelledby="question-title">
     <div class="question-panel">
     <div class="screen-top">
@@ -57,7 +73,11 @@
       <li><button data-help="call" type="button" disabled><img src="/atelier/thinkie/llamada.webp" alt="">Llamar</button></li>
     </ul>
     </div>
-    <div id="feedback" hidden><p role="status"></p><button type="button" id="next" hidden>Siguiente</button></div>
+    <aside id="call-card" hidden aria-live="polite">
+      <img src="/atelier/thinkie/thinkie.webp" alt="">
+      <div><strong>Llamada · Thinkie</strong><p></p></div>
+    </aside>
+    <div id="feedback" hidden><p role="status"></p></div>
   </section>
   <section id="final" class="screen final-screen" hidden aria-labelledby="final-title">
     <span>FINAL</span>

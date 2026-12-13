@@ -8,7 +8,8 @@
       "Marte",
       "La Tierra"
     ],
-    "correct": 0
+    "correct": 0,
+    "seconds": 12
   },
   {
     "category": "Ciencia y naturaleza",
@@ -19,7 +20,8 @@
       "Helio",
       "Dióxido de carbono"
     ],
-    "correct": 3
+    "correct": 3,
+    "seconds": 12
   },
   {
     "category": "Ciencia y naturaleza",
@@ -30,7 +32,8 @@
       "206",
       "312"
     ],
-    "correct": 2
+    "correct": 2,
+    "seconds": 12
   },
   {
     "category": "Ciencia y naturaleza",
@@ -41,7 +44,56 @@
       "Los pulmones",
       "El intestino delgado"
     ],
-    "correct": 1
+    "correct": 1,
+    "seconds": 12
+  },
+  {
+    "category": "Ciencia y naturaleza",
+    "text": "¿A qué temperatura hierve el agua a nivel del mar?",
+    "answers": [
+      "100 °C",
+      "90 °C",
+      "120 °C",
+      "80 °C"
+    ],
+    "correct": 0,
+    "seconds": 12
+  },
+  {
+    "category": "Ciencia y naturaleza",
+    "text": "¿Cuál es el planeta más grande del sistema solar?",
+    "answers": [
+      "Saturno",
+      "Neptuno",
+      "Urano",
+      "Júpiter"
+    ],
+    "correct": 3,
+    "seconds": 12
+  },
+  {
+    "category": "Ciencia y naturaleza",
+    "text": "¿Qué células de la sangre transportan el oxígeno?",
+    "answers": [
+      "Los glóbulos blancos",
+      "Las plaquetas",
+      "Los glóbulos rojos",
+      "Las neuronas"
+    ],
+    "correct": 2,
+    "seconds": 12
+  },
+  {
+    "category": "Ciencia y naturaleza",
+    "text": "¿Cuál es la fórmula química del agua?",
+    "answers": [
+      "CO2",
+      "H2O",
+      "O2",
+      "H2O2"
+    ],
+    "correct": 1,
+    "seconds": 12
   },
   {
     "category": "Historia",
@@ -52,7 +104,8 @@
       "La romana",
       "La persa"
     ],
-    "correct": 0
+    "correct": 0,
+    "seconds": 12
   },
   {
     "category": "Historia",
@@ -63,7 +116,8 @@
       "1453",
       "1492"
     ],
-    "correct": 3
+    "correct": 3,
+    "seconds": 12
   },
   {
     "category": "Historia",
@@ -74,7 +128,8 @@
       "La inca",
       "La olmeca"
     ],
-    "correct": 2
+    "correct": 2,
+    "seconds": 12
   },
   {
     "category": "Historia",
@@ -85,7 +140,56 @@
       "Chichén Itzá",
       "Teotihuacán"
     ],
-    "correct": 1
+    "correct": 1,
+    "seconds": 12
+  },
+  {
+    "category": "Historia",
+    "text": "¿Qué imperio construyó el Coliseo?",
+    "answers": [
+      "El romano",
+      "El griego",
+      "El otomano",
+      "El bizantino"
+    ],
+    "correct": 0,
+    "seconds": 12
+  },
+  {
+    "category": "Historia",
+    "text": "¿Quién fue el primer ser humano en pisar la Luna?",
+    "answers": [
+      "Buzz Aldrin",
+      "Yuri Gagarin",
+      "Michael Collins",
+      "Neil Armstrong"
+    ],
+    "correct": 3,
+    "seconds": 12
+  },
+  {
+    "category": "Historia",
+    "text": "¿En qué siglo empezó la Revolución francesa?",
+    "answers": [
+      "XVII",
+      "XIX",
+      "XVIII",
+      "XVI"
+    ],
+    "correct": 2,
+    "seconds": 12
+  },
+  {
+    "category": "Historia",
+    "text": "¿Qué muro cayó en 1989?",
+    "answers": [
+      "El de Adriano",
+      "El de Berlín",
+      "La Gran Muralla",
+      "El de los Lamentos"
+    ],
+    "correct": 1,
+    "seconds": 12
   },
   {
     "category": "Geografía",
@@ -96,7 +200,8 @@
       "Índico",
       "Ártico"
     ],
-    "correct": 0
+    "correct": 0,
+    "seconds": 12
   },
   {
     "category": "Geografía",
@@ -107,7 +212,8 @@
       "Yangtsé",
       "Amazonas"
     ],
-    "correct": 3
+    "correct": 3,
+    "seconds": 12
   },
   {
     "category": "Geografía",
@@ -118,7 +224,8 @@
       "Ottawa",
       "Vancouver"
     ],
-    "correct": 2
+    "correct": 2,
+    "seconds": 12
   },
   {
     "category": "Geografía",
@@ -129,7 +236,56 @@
       "Melbourne",
       "Perth"
     ],
-    "correct": 1
+    "correct": 1,
+    "seconds": 12
+  },
+  {
+    "category": "Geografía",
+    "text": "¿Cuál es el país más grande del mundo por superficie?",
+    "answers": [
+      "Rusia",
+      "Canadá",
+      "China",
+      "Estados Unidos"
+    ],
+    "correct": 0,
+    "seconds": 12
+  },
+  {
+    "category": "Geografía",
+    "text": "¿Qué línea imaginaria divide la Tierra en hemisferio norte y hemisferio sur?",
+    "answers": [
+      "El meridiano de Greenwich",
+      "El trópico de Cáncer",
+      "El círculo polar ártico",
+      "El ecuador"
+    ],
+    "correct": 3,
+    "seconds": 12
+  },
+  {
+    "category": "Geografía",
+    "text": "¿Cuál es la montaña más alta del mundo?",
+    "answers": [
+      "K2",
+      "Aconcagua",
+      "Everest",
+      "Kilimanjaro"
+    ],
+    "correct": 2,
+    "seconds": 12
+  },
+  {
+    "category": "Geografía",
+    "text": "¿Cuál es el desierto cálido más grande del mundo?",
+    "answers": [
+      "Gobi",
+      "Sahara",
+      "Atacama",
+      "Kalahari"
+    ],
+    "correct": 1,
+    "seconds": 12
   },
   {
     "category": "Arte y literatura",
@@ -140,7 +296,8 @@
       "Francisco de Quevedo",
       "Luis de Góngora"
     ],
-    "correct": 0
+    "correct": 0,
+    "seconds": 12
   },
   {
     "category": "Arte y literatura",
@@ -151,7 +308,8 @@
       "Sandro Botticelli",
       "Leonardo da Vinci"
     ],
-    "correct": 3
+    "correct": 3,
+    "seconds": 12
   },
   {
     "category": "Arte y literatura",
@@ -162,7 +320,8 @@
       "Gabriel García Márquez",
       "Jorge Luis Borges"
     ],
-    "correct": 2
+    "correct": 2,
+    "seconds": 12
   },
   {
     "category": "Arte y literatura",
@@ -173,7 +332,56 @@
       "Molière",
       "Dante Alighieri"
     ],
-    "correct": 1
+    "correct": 1,
+    "seconds": 12
+  },
+  {
+    "category": "Arte y literatura",
+    "text": "¿Quién escribió «El principito»?",
+    "answers": [
+      "Antoine de Saint-Exupéry",
+      "Julio Verne",
+      "Victor Hugo",
+      "Alejandro Dumas"
+    ],
+    "correct": 0,
+    "seconds": 12
+  },
+  {
+    "category": "Arte y literatura",
+    "text": "¿Qué pintor se cortó parte de una oreja?",
+    "answers": [
+      "Paul Gauguin",
+      "Claude Monet",
+      "Pablo Picasso",
+      "Vincent van Gogh"
+    ],
+    "correct": 3,
+    "seconds": 12
+  },
+  {
+    "category": "Arte y literatura",
+    "text": "¿Cómo se llama el escudero de don Quijote?",
+    "answers": [
+      "Sansón Carrasco",
+      "Rocinante",
+      "Sancho Panza",
+      "Dulcinea"
+    ],
+    "correct": 2,
+    "seconds": 12
+  },
+  {
+    "category": "Arte y literatura",
+    "text": "¿Quién pintó el techo de la Capilla Sixtina?",
+    "answers": [
+      "Leonardo da Vinci",
+      "Miguel Ángel",
+      "Rafael",
+      "Tiziano"
+    ],
+    "correct": 1,
+    "seconds": 12
   },
   {
     "category": "Música",
@@ -184,7 +392,8 @@
       "5",
       "8"
     ],
-    "correct": 0
+    "correct": 0,
+    "seconds": 12
   },
   {
     "category": "Música",
@@ -195,7 +404,8 @@
       "Birmingham",
       "Liverpool"
     ],
-    "correct": 3
+    "correct": 3,
+    "seconds": 12
   },
   {
     "category": "Música",
@@ -206,7 +416,8 @@
       "Michael Jackson",
       "Freddie Mercury"
     ],
-    "correct": 2
+    "correct": 2,
+    "seconds": 12
   },
   {
     "category": "Música",
@@ -217,6 +428,55 @@
       "Little Richard",
       "Jerry Lee Lewis"
     ],
-    "correct": 1
+    "correct": 1,
+    "seconds": 12
+  },
+  {
+    "category": "Música",
+    "text": "¿Cuál de estos instrumentos se toca frotando las cuerdas con un arco?",
+    "answers": [
+      "El violín",
+      "La guitarra",
+      "El arpa",
+      "El banjo"
+    ],
+    "correct": 0,
+    "seconds": 12
+  },
+  {
+    "category": "Música",
+    "text": "¿De qué país es la cantante Shakira?",
+    "answers": [
+      "Venezuela",
+      "México",
+      "Argentina",
+      "Colombia"
+    ],
+    "correct": 3,
+    "seconds": 12
+  },
+  {
+    "category": "Música",
+    "text": "¿Cuántas notas tiene la escala do-re-mi-fa-sol-la-si?",
+    "answers": [
+      "5",
+      "8",
+      "7",
+      "12"
+    ],
+    "correct": 2,
+    "seconds": 12
+  },
+  {
+    "category": "Música",
+    "text": "¿Qué instrumento tiene teclas blancas y negras?",
+    "answers": [
+      "El arpa",
+      "El piano",
+      "El violín",
+      "La flauta"
+    ],
+    "correct": 1,
+    "seconds": 12
   }
 ]

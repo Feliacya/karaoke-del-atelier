@@ -44,7 +44,14 @@ renderScene('round');
 
 const stage = document.querySelector('.stage');
 const play = document.getElementById('play');
-const next = document.getElementById('next');
+const questionPanel = document.getElementById('question');
+const phase = document.getElementById('phase');
+const positions = document.getElementById('positions');
+const callCard = document.getElementById('call-card');
+const contestStatus = document.getElementById('contest-status');
+const answered = document.getElementById('answered');
+const currentScore = document.getElementById('current-score');
+const wait = milliseconds => new Promise(resolve => setTimeout(resolve, milliseconds));
 const feedback = document.getElementById('feedback');
 const answerButtons = [...document.querySelectorAll('.answers button')];
 const helpButtons = [...document.querySelectorAll('[data-help]')];
@@ -52,7 +59,7 @@ const clock = document.querySelector('.clock');
 const timeTrack = document.querySelector('.time-track');
 const finalTitle = document.getElementById('final-title');
 const finalScore = document.getElementById('final-score');
-const questionTime = 20;
+const rounds = 5;
 const roundSize = 5;
 let game;
 let timer;
@@ -74,13 +81,17 @@ function say(message) {
 function updateClock(seconds) {
   clock.firstChild.nodeValue = Math.ceil(seconds);
   clock.setAttribute('aria-label', Math.ceil(seconds) + ' segundos');
-  timeTrack.style.setProperty('--remaining', (100 * seconds / questionTime) + '%');
+  timeTrack.style.setProperty('--remaining', (100 * seconds / game.seconds) + '%');
 }
 
 function showQuestion() {
   const question = game.questions[game.index];
+  questionPanel.hidden = false;
+  contestStatus.hidden = false;
+  answered.textContent = '0/1 respondieron';
   game.open = true;
-  game.deadline = performance.now() + questionTime * 1000;
+  game.seconds = question.seconds;
+  game.deadline = performance.now() + game.seconds * 1000;
   document.getElementById('question-title').textContent = question.text;
   const category = document.querySelector('.category');
   category.firstElementChild.hidden = question.category !== 'Ciencia y naturaleza';
@@ -93,12 +104,13 @@ function showQuestion() {
   for (const [index, button] of answerButtons.entries()) {
     button.disabled = false;
     button.querySelector('strong').textContent = question.answers[index];
-    button.parentElement.classList.remove('is-hidden-answer', 'is-correct', 'is-wrong');
+    button.querySelector('kbd').textContent = index + 1;
+    button.parentElement.classList.remove('is-hidden-answer', 'is-correct', 'is-wrong', 'is-suggested', 'is-selected');
   }
   for (const button of helpButtons) button.disabled = game.used.has(button.dataset.help);
   feedback.hidden = true;
-  next.hidden = true;
-  updateClock(questionTime);
+  callCard.hidden = true;
+  updateClock(game.seconds);
   timer = setInterval(() => {
     const remaining = Math.max(0, (game.deadline - performance.now()) / 1000);
     updateClock(remaining);
@@ -106,7 +118,7 @@ function showQuestion() {
   }, 100);
 }
 
-function finishQuestion(index) {
+async function finishQuestion(index) {
   if (!game?.open) return;
   const remaining = Math.max(0, (game.deadline - performance.now()) / 1000);
   if (remaining === 0) index = -1;
@@ -115,16 +127,31 @@ function finishQuestion(index) {
   updateClock(remaining);
   const question = game.questions[game.index];
   const correct = index === question.correct;
-  const earned = correct ? 5 + Math.round(5 * Math.min(1, remaining / (questionTime - 3))) : 0;
+  const earned = correct ? 5 + Math.round(5 * Math.min(1, remaining / Math.max(1, game.seconds - 1))) : 0;
   game.score += earned;
   game.correct += Number(correct);
+  game.totalTime += game.seconds - remaining;
+  currentScore.textContent = game.score;
+  answered.textContent = (index >= 0 ? '1' : '0') + '/1 respondieron';
+  callCard.hidden = true;
+  for (const [position, button] of answerButtons.entries()) {
+    button.parentElement.classList.remove('is-hidden-answer', 'is-suggested');
+    button.parentElement.classList.toggle('is-selected', index === position);
+    button.querySelector('kbd').textContent = index === position ? '100%' : '0%';
+  }
   for (const button of [...answerButtons, ...helpButtons]) button.disabled = true;
   answerButtons[question.correct].parentElement.classList.add('is-correct');
   if (index >= 0 && !correct) answerButtons[index].parentElement.classList.add('is-wrong');
   say((correct ? '¡Correcto! +' + earned + ' pts.' : (index < 0 ? 'Se acabó el tiempo. ' : 'Incorrecto. ') + 'Respuesta: ' + question.answers[question.correct] + '.') + ' Total: ' + game.score + ' pts.');
-  next.hidden = false;
-  next.textContent = game.index === game.questions.length - 1 ? 'Ver resultado' : 'Siguiente';
-  next.focus();
+  await wait(3000);
+  feedback.hidden = true;
+  document.getElementById('board-score').textContent = game.score;
+  document.getElementById('board-time').textContent = game.totalTime.toLocaleString('es', { maximumFractionDigits: 1 }) + ' s';
+  document.getElementById('board-correct').textContent = game.correct + '/' + (game.index + 1);
+  positions.hidden = false;
+  await wait(6000);
+  positions.hidden = true;
+  await advance();
 }
 
 play.addEventListener('click', async () => {
@@ -133,12 +160,20 @@ play.addEventListener('click', async () => {
     const response = await fetch('/atelier/thinkie/preguntas-demo.json');
     if (!response.ok) throw new Error('Banco inaccesible');
     const bank = await response.json();
-    game = { questions: shuffle(bank).slice(0, 2 * roundSize), index: 0, score: 0, correct: 0, used: new Set() };
+    if (bank.length < rounds * roundSize) throw new Error('Banco incompleto');
+    game = { questions: shuffle(bank).slice(0, rounds * roundSize), index: 0, score: 0, correct: 0, totalTime: 0, roundStart: 0, used: new Set() };
+    contestStatus.hidden = true;
+    currentScore.textContent = 0;
+    feedback.hidden = true;
     stage.classList.add('is-playing');
     document.querySelector('.view-switch').hidden = true;
     play.hidden = true;
     renderScene('round', true);
-    showQuestion();
+    for (const number of [3, 2, 1]) {
+      await showPhase('¡Todos listos!', number, '1 concursante', 1000);
+    }
+    await showPhase('Thinkie', '¡Al aire!', '', 1500);
+    await prepareQuestion();
   } catch {
     play.disabled = false;
     play.textContent = 'Reintentar partida';
@@ -170,20 +205,50 @@ for (const button of helpButtons) {
         answerButtons[index].parentElement.classList.add('is-hidden-answer');
       }
       say('50/50: quedan dos opciones.');
+    } else if (help === 'call') {
+      callCard.querySelector('p').textContent = 'Creo que es ' + question.answers[question.correct] + '.';
+      callCard.hidden = false;
+      answerButtons[question.correct].parentElement.classList.add('is-suggested');
     } else {
-      const source = help === 'call' ? 'Thinkie' : 'Público simulado';
-      say(source + ' sugiere: ' + question.answers[question.correct] + '.');
+      say('Público simulado sugiere: ' + question.answers[question.correct] + '.');
     }
   });
 }
 
-next.addEventListener('click', () => {
+async function showPhase(label, title, detail, duration) {
+  questionPanel.hidden = true;
+  document.getElementById('phase-label').textContent = label;
+  document.getElementById('phase-title').textContent = title;
+  document.getElementById('phase-detail').textContent = detail;
+  phase.hidden = false;
+  await wait(duration);
+  phase.hidden = true;
+}
+
+async function prepareQuestion() {
+  const round = 1 + Math.floor(game.index / roundSize);
+  const position = 1 + game.index % roundSize;
+  await showPhase('Ronda ' + round + ' · Pregunta ' + position + '/' + roundSize,
+    game.questions[game.index].category, '¡Prepárate!', 3000);
+  showQuestion();
+}
+
+async function advance() {
   game.index++;
+  if (game.index % roundSize === 0) {
+    const roundPoints = game.score - game.roundStart;
+    const bonus = roundPoints > 0 ? 10 : 0;
+    game.score += bonus;
+    game.roundStart = game.score;
+    currentScore.textContent = game.score;
+    await showPhase('Ronda ' + game.index / roundSize + '/' + rounds,
+      'Resumen de ronda', roundPoints + ' pts' + (bonus ? ' · +10 pts de bonificación' : ''), 12000);
+  }
   if (game.index < game.questions.length) {
-    showQuestion();
-    answerButtons[0].focus();
+    await prepareQuestion();
     return;
   }
+  contestStatus.hidden = true;
   renderScene('final', true);
   finalTitle.textContent = 'Partida terminada';
   finalScore.textContent = game.correct + '/' + game.questions.length + ' aciertos · ' + game.score + ' pts';
@@ -192,4 +257,4 @@ next.addEventListener('click', () => {
   play.disabled = false;
   play.textContent = 'Volver a jugar';
   play.focus();
-});
+}
