@@ -117,7 +117,7 @@ function updateContestClock() {
 }
 
 function renderKaraokeContest(view) {
-  const { phase, singer, singerId, ready, readyCount, onlineCount, targets, deadline } = view;
+  const { phase, singer, singerId, ready, readyCount, onlineCount, deadline } = view;
   const previousTurn = contestTurn;
   contestTurn = view;
   renderKaraokeControls();
@@ -150,24 +150,26 @@ function renderKaraokeContest(view) {
     fadeGame($('contest-assignment'));
   }
   updateContestClock();
-  const canSing = phase === 'singing' && singerId === self;
-  $('mic').disabled = !canSing;
-  if (!canSing && microphone) stopMicrophone();
-  for (const [id, peer] of peers) peer.audio.muted = phase !== 'singing' || id !== singerId;
+  $('mic').disabled = !canUseMic();
+  if (!canUseMic() && microphone) stopMicrophone();
+  for (const [id, peer] of peers) peer.audio.muted = !canUseMic(id);
   $('karaoke-contest').hidden = false;
   $('studio').classList.toggle('contest-finished', phase === 'finished');
   $('studio').classList.toggle('contest-proposals', phase === 'songs' || phase === 'selecting');
+  $('studio').classList.toggle('contest-voting', phase === 'rating');
+  $('karaoke-reaction-buttons').hidden = phase === 'finished';
   $('karaoke-queue').hidden = true;
   $('contest-heading').textContent = {
-    songs: 'Propón una canción', selecting: '¿Quién canta primero?', preparing: 'Prepárate para cantar', singing: 'Turno de ' + singer, rating: 'Puntúa las actuaciones', finished: 'Partida terminada'
+    songs: 'Propón una canción', selecting: '¿Quién canta primero?', preparing: 'Prepárate para cantar', singing: 'Turno de ' + singer, rating: singer ? 'Puntúa a ' + singer : 'Puntúa las actuaciones', finished: 'Partida terminada'
   }[phase];
   $('contest-status').textContent = ({
     songs: (ready ? 'Entregado. ' : 'Pega el enlace de la canción que propones. ') +
-      readyCount + '/' + onlineCount + ' propuestas entregadas.',
+      readyCount + '/' + onlineCount + ' propuestas entregadas. Puedes probar tu micrófono antes de empezar.',
     selecting: '',
-    preparing: singerId === self ? 'Te toca cantar. Cuando comience el turno, podrás activar tu micrófono.' : '',
+    preparing: singerId === self ? 'Te toca cantar. Puedes activar tu micrófono durante la preparación.' : '',
     singing: singerId === self ? 'Es tu turno. Activa el micrófono y canta tu canción.' : 'Escucha la actuación de ' + singer + '.',
-    rating: 'Elige una nota del 1 al 10 para cada actuación. La votación se cierra en dos minutos.',
+    rating: view.ratingKey ? view.votesReceived + ' de ' + view.votesNeeded + ' votos enviados.' :
+      'Envía tus votos para terminar la partida.',
     finished: ''
   })[phase];
   $('contest-song').hidden = phase !== 'songs' || ready;
@@ -175,28 +177,7 @@ function renderKaraokeContest(view) {
   $('karaoke-waiting-players').hidden = true;
   $('contest-start').hidden = phase !== 'songs' || !host();
   $('contest-start').disabled = !view.canStart;
-  $('contest-finish-song').hidden = phase !== 'singing' || (!host() && singerId !== self);
-  $('contest-close').hidden = phase !== 'rating' || !host();
-  $('contest-close').disabled = !view.canClose || Boolean(deadline && deadline < Date.now() + clockOffset);
-  const options = $('contest-ratings');
-  if (phase !== 'rating') options.replaceChildren();
-  else {
-    const focus = document.activeElement?.dataset?.target;
-    options.replaceChildren(...targets.map(target => {
-      const label = document.createElement('label');
-      label.textContent = target.name;
-      const select = document.createElement('select');
-      select.dataset.target = target.id;
-      select.add(new Option('Elige una nota', ''));
-      select.options[0].disabled = true;
-      for (let score = 1; score <= 10; score++) select.add(new Option(score, score));
-      select.value = target.value ?? '';
-      select.onchange = () => send('contest-rate', { target: target.id, value: Number(select.value) });
-      label.append(select);
-      return label;
-    }));
-    if (focus) options.querySelector('[data-target="' + CSS.escape(focus) + '"]')?.focus();
-  }
+  renderContestRating(view);
   showGameResult('karaoke-results', view.result, 'puntos');
 }
 
@@ -209,5 +190,76 @@ $('contest-song').onsubmit = event => {
 $('contest-pause').onclick = () => send(contestTurn?.deadline ? 'contest-pause' : 'contest-resume');
 $('contest-begin').onclick = () => send('contest-begin');
 $('contest-start').onclick = () => send('contest-start');
-$('contest-finish-song').onclick = () => command('contest-finish-song');
-$('contest-close').onclick = () => send('contest-close');
+
+const contestRating = $('contest-rating-form');
+const ratingSubmit = $('contest-send-rating');
+let ratingSelection;
+let ratingRound;
+
+for (let score = 1; score <= 10; score++) {
+  const label = document.createElement('label');
+  const radio = document.createElement('input');
+  const face = document.createElement('span');
+  radio.type = 'radio';
+  radio.name = 'contest-score';
+  radio.value = score;
+  face.textContent = score;
+  label.append(radio, face);
+  $('contest-ratings').append(label);
+}
+contestRating.onchange = () => { ratingSubmit.disabled = !contestRating.elements['contest-score'].value; };
+contestRating.onsubmit = event => {
+  event.preventDefault();
+  const value = Number(contestRating.elements['contest-score'].value);
+  if (!ratingSelection || !value || socket?.readyState !== WebSocket.OPEN) return;
+  send('contest-rate', { target: ratingSelection.id, key: contestTurn.ratingKey, value });
+};
+
+function renderContestRating(view) {
+  ratingSelection = view.phase === 'rating' ? view.targets.find(target => target.value === undefined) : undefined;
+  const key = ratingSelection ? (view.ratingKey ?? ratingSelection.id) : undefined;
+  if (key !== ratingRound) {
+    ratingRound = key;
+    contestRating.reset();
+    ratingSubmit.disabled = true;
+  }
+  contestRating.hidden = !ratingSelection;
+  if (ratingSelection) $('contest-rating-label').textContent = 'Elige una nota para ' + ratingSelection.name;
+  else if (view.phase === 'rating') {
+    const status = $('contest-status');
+    status.textContent += view.targets.length ? ' Voto enviado. Esperando al resto.' : ' Esperando los votos.';
+  }
+}
+
+const liveReactions = {
+  applause: ['👏', 'Aplausos'], hundred: ['💯', 'Cien'], celebrate: ['🎉', 'Celebración'],
+  heart: ['💖', 'Corazón'], fire: ['🔥', 'Fuego']
+};
+
+for (const [reaction, [emoji, label]] of Object.entries(liveReactions)) {
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.className = 'secondary';
+  button.setAttribute('aria-label', label);
+  button.title = label;
+  button.textContent = emoji;
+  button.onclick = () => send('karaoke-reaction', { reaction });
+  $('karaoke-reaction-buttons').append(button);
+}
+
+function showKaraokeReaction({ reaction, from }) {
+  const item = Object.hasOwn(liveReactions, reaction) && liveReactions[reaction];
+  if (!item) return;
+  const stream = $('karaoke-reaction-stream');
+  if (stream.childElementCount >= 12) stream.firstElementChild.remove();
+  const mark = document.createElement('span');
+  mark.className = 'karaoke-live-reaction';
+  mark.style.setProperty('--reaction-x', (12 + Math.random() * 76) + '%');
+  const emoji = document.createElement('strong');
+  emoji.textContent = item[0];
+  const name = document.createElement('small');
+  name.textContent = state?.members.find(member => member.id === from)?.name ?? '';
+  mark.append(emoji, name);
+  stream.append(mark);
+  setTimeout(() => mark.remove(), 2100);
+}

@@ -57,7 +57,8 @@
 <div class="intro">
 <div class="welcome-art" aria-hidden="true">
 <span class="art-spark first">✦</span><span class="art-spark second">✧</span>
-<div class="mascot">
+<img id="game-avatar" class="game-avatar" alt="" width="130" height="130" hidden>
+<div class="mascot" id="game-mascot">
 <div class="mascot-crown"></div>
 <div class="mascot-face"><i></i><i></i><b></b></div>
 <div class="mascot-feet"></div>
@@ -120,6 +121,7 @@
 </section>
 <div id="private-room-tools" class="private-room-tools" hidden><button id="private-room-link" class="secondary" type="button">Copiar enlace privado</button></div>
 <section id="studio" hidden>
+<div id="karaoke-reaction-stream" class="karaoke-reaction-stream" aria-hidden="true"></div>
 <div class="room-head"><div><p class="eyebrow"><span></span> EN VIVO</p><h1>Sala de karaoke</h1></div><a href="/juegos" class="secondary">Salir</a></div>
 <section id="karaoke-contest" class="card rail game-scoring" hidden>
 <h2 id="contest-heading"></h2><p id="contest-status" role="status"></p>
@@ -132,13 +134,17 @@
 <p id="contest-draw" class="contest-draw" aria-hidden="true" hidden></p>
 <p id="contest-assignment" class="contest-assignment" hidden><strong id="contest-singer-name"></strong> debe cantar <a id="contest-video" target="_blank" rel="noopener noreferrer">esta canción de YouTube</a>.</p>
 <div id="contest-preparation" class="contest-preparation" hidden><span id="contest-clock-label">Preparación</span><span id="contest-clock" role="timer">0:15</span></div>
+<form id="contest-rating-form" class="contest-rating-form" hidden>
+<fieldset>
+<legend id="contest-rating-label">Elige una nota del 1 al 10</legend>
 <div id="contest-ratings" class="contest-ratings"></div>
+</fieldset>
+<button id="contest-send-rating" class="primary" type="submit" disabled>Enviar voto</button>
+</form>
 <div class="game-score-actions">
 <button id="contest-pause" class="secondary" type="button" hidden>Pausar cuenta</button>
 <button id="contest-begin" class="primary" type="button" hidden>Empezar ahora</button>
 <button id="contest-start" class="primary" type="button" hidden>Sortear primer turno</button>
-<button id="contest-finish-song" class="secondary" type="button" hidden>Entregar actuación</button>
-<button id="contest-close" class="primary" type="button" hidden>Cerrar votación</button>
 </div>
 <div id="karaoke-results"></div>
 </section>
@@ -164,7 +170,9 @@
 <ol id="queue"></ol><p id="queue-empty">Aquí aparecerán las próximas canciones.</p>
 </section>
 <div id="studio-chat"></div>
-<section class="card rail people"><div class="section-title"><h2>En la sala</h2><span id="member-count" class="count">0 / 10</span></div><div id="current-singer" class="current-singer" hidden><span id="current-singer-avatar" class="avatar" aria-hidden="true"></span><div><small>Turno de cantar</small><strong id="current-singer-name"></strong></div></div><ul id="members"></ul></section>
+<section class="card rail people"><div class="section-title"><h2>En la sala</h2><span id="member-count" class="count">0 / 10</span></div><div id="current-singer" class="current-singer" hidden><span id="current-singer-avatar" class="avatar" aria-hidden="true"></span><div><small>Turno de cantar</small><strong id="current-singer-name"></strong></div></div><ul id="members"></ul>
+<div id="karaoke-reaction-buttons" class="karaoke-reaction-buttons" role="group" aria-label="Reacciones en vivo" hidden></div>
+</section>
 </aside>
 </div>
 </section>
@@ -284,7 +292,7 @@
 <button id="stitch-draw" class="stitch-card stitch-back" type="button"><span class="stitch-patch stitch-patch-teddy" aria-hidden="true"></span> <span class="stitch-draw-label">Robar carta</span></button>
 <div id="stitch-discard" aria-label="Carta en juego"></div>
 </div>
-<div class="stitch-indicators"><span id="stitch-color"></span><span id="stitch-direction"></span></div>
+<div class="stitch-indicators"><span id="stitch-color"></span><span id="stitch-direction"></span><span id="stitch-penalty" hidden></span></div>
 </div>
 <fieldset id="stitch-colors" hidden><legend>Elige el siguiente color</legend>
 <div id="stitch-color-cards"></div>
@@ -308,7 +316,7 @@
 <details class="card rail stitch-rules">
 <summary>Cómo jugar</summary>
 <p>Empiezas con seis cartas. Puedes jugar por color, número o símbolo. Para pasar, primero roba una carta. Si es compatible, puedes jugarla o pasar. Si no encaja, el turno avanza automáticamente. Gana quien se quede sin cartas.</p>
-<p>Salto omite el turno siguiente. Con dos jugadores, Reversa también lo omite. Cambio de color y +4 permiten elegir el color. +2 y +4 hacen que la siguiente persona robe esa cantidad.</p>
+<p>Salto omite el turno siguiente. Con dos jugadores, Reversa también lo omite. Cambio de color y +4 permiten elegir el color. Puedes responder a un +2 con +2 o +4, y a un +4 solo con +4. Quien recibe el acumulado roba las cartas y pierde el turno.</p>
 </details>
 </aside>
 </div>

@@ -148,7 +148,7 @@ function animateStitchAction(view, playedFrom, previous) {
   const action = view.last;
   const discard = $('stitch-discard').firstElementChild;
   const deck = $('stitch-draw');
-  const played = !['draw', 'timeout', 'pass'].includes(action.face);
+  const played = !['draw', 'timeout', 'pass', 'penalty'].includes(action.face);
   const center = stitchCenter(discard);
   const deckCenter = stitchCenter(deck) ?? center;
   if (played && view.top) {
@@ -169,12 +169,13 @@ function animateStitchAction(view, playedFrom, previous) {
     const start = played ? stitchDuration() * .65 : 0;
     const countAnimates = counter && deckCenter && stitchCenter(stitchPlayerAnchor(destination));
     if (countAnimates) counter.textContent = stitchCountLabel(total - action.count);
-    for (let index = 0; index < action.count; index++) {
+    const flights = Math.min(action.count, 8);
+    for (let index = 0; index < flights; index++) {
       const delay = start + index * stagger;
       flyStitchBack(destination, newCards[index]?.id, delay);
       if (countAnimates) setTimeout(() => {
         if (counter.isConnected && stitchTurn === view) {
-          counter.textContent = stitchCountLabel(total - action.count + index + 1);
+          counter.textContent = stitchCountLabel(index === flights - 1 ? total : total - action.count + index + 1);
           counter.animate([{ scale: '1.18' }, { scale: '1' }], { duration: 180, easing: 'ease-out' });
         }
       }, stitchDuration() + delay);
@@ -188,7 +189,7 @@ function animateStitchAction(view, playedFrom, previous) {
       { transform: `rotate(${view.direction * 360}deg) scale(1)` }
     ], { duration: stitchDuration(), easing: 'ease-out' });
   }
-  if (action.face === 'timeout' || (['skip', 'reverse'].includes(action.face) && action.target)) {
+  if (['penalty', 'timeout'].includes(action.face) || (['skip', 'reverse'].includes(action.face) && action.target)) {
     const seat = stitchPlayerAnchor(action.target ?? action.player);
     seat?.animate([{ outline: '3px dashed #ffbfcd' }, { outline: '3px dashed transparent' }],
       { duration: 680, delay: stitchDuration() * .55, easing: 'ease-out' });
@@ -322,6 +323,11 @@ function renderStitch(view) {
   $('stitch-pass').hidden = !view.afterDraw;
   $('stitch-drawn-note').hidden = !view.afterDraw;
   $('stitch-draw').hidden = finished;
+  $('stitch-draw').querySelector('.stitch-draw-label').textContent =
+    view.penalty && view.canPlay ? 'Recibir ' + view.penalty.total : 'Robar carta';
+  const penalty = $('stitch-penalty');
+  penalty.hidden = !view.penalty;
+  penalty.textContent = view.penalty ? '+' + view.penalty.total + ' acumuladas' : '';
   $('stitch-count').textContent = present + ' / 10';
   $('stitch-members').replaceChildren(...members.map(member => participantRow(member, [
     member.id === state.host && 'Anfitrión',
@@ -333,15 +339,19 @@ function renderStitch(view) {
   event.hidden = !view.last;
   if (view.last) {
     const { player, face } = view.last;
+    const drawText = count => count ? ' roba ' + stitchCountLabel(count) + ' y pierde el turno.' :
+      ' pierde el turno. El mazo está vacío.';
     const message = playerName(player) + (face === 'timeout'
-      ? (view.last.count === 0 ? ' agotó su turno.' : ' agotó su turno y robó una carta.')
-      : face === 'draw' ? (view.last.count === 0 ? ' pasó el turno. El mazo está vacío.' : ' robó una carta.')
-      : face === 'pass' ? ' saltó su turno.' : ' jugó ' + (stitchFaces[face]?.[0] ?? face) + '.');
+      ? (action.count ? ' agotó su turno y robó ' + stitchCountLabel(action.count) + '.' : ' agotó su turno.')
+      : face === 'draw' ? (action.count === 0 ? ' pasó el turno. El mazo está vacío.' : ' robó una carta.')
+      : face === 'pass' ? ' saltó su turno.'
+      : face === 'penalty' ? drawText(action.count)
+      : ' jugó ' + (stitchFaces[face]?.[0] ?? face) + '.');
     let detail = '';
     if (action.target && face === 'skip') detail = ' ' + playerName(action.target) + ' pierde el turno.';
     if (action.target && ['draw2', 'draw4'].includes(face)) {
-      detail = action.count ? ' ' + playerName(action.target) + ' roba ' + stitchCountLabel(action.count) + '.' :
-        ' El mazo está vacío.';
+      if (action.count !== undefined) detail = ' ' + playerName(action.target) + drawText(action.count);
+      else detail = ' ' + playerName(action.target) + ' puede responder o recibir ' + stitchCountLabel(action.penaltyTotal) + '.';
     }
     if (face === 'reverse' && !finished) {
       detail = ' Cambió el sentido de juego.';
@@ -350,7 +360,7 @@ function renderStitch(view) {
     if (stitchChoosesColor(face)) detail += ' Nuevo color: ' + stitchColors[view.color][0] + '.';
     if (event.textContent !== message + detail) event.textContent = message + detail;
     event.dataset.face = face;
-    event.dataset.symbol = face === 'timeout' ? '◷' : face === 'draw' ? '↥' : (stitchFaces[face]?.[0] ?? '');
+    event.dataset.symbol = face === 'timeout' ? '◷' : ['draw', 'penalty'].includes(face) ? '↥' : (stitchFaces[face]?.[0] ?? '');
     if (freshAction) fadeGame(event, 320);
   }
   $('stitch-colors').hidden = stitchWildCard === undefined;
@@ -358,8 +368,8 @@ function renderStitch(view) {
   const focusedCard = hand.contains(document.activeElement) ? document.activeElement.dataset.card : undefined;
   const handScroll = hand.scrollLeft;
   hand.replaceChildren(...view.hand.map(card => stitchCard(card, card.playable)));
-  hand.scrollLeft = newAction && action.face === 'draw' && action.player === self && view.afterDraw
-    ? hand.scrollWidth : handScroll;
+  const drewPlayable = newAction && action.face === 'draw' && action.player === self && view.afterDraw;
+  hand.scrollLeft = drewPlayable ? hand.scrollWidth : handScroll;
   if (focusedCard !== undefined) hand.querySelector('[data-card="' + focusedCard + '"]:enabled')?.focus({ preventScroll: true });
   if (view.top) {
     $('stitch-discard').replaceChildren(stitchCard(view.top));
@@ -385,7 +395,7 @@ function renderStitch(view) {
   if (freshAction) {
     animateStitchAction(view, playedFrom, previous);
     if (action.face !== 'draw' || view.active !== action.player) {
-      animateStitchTurn(view, action.player, ['draw', 'timeout', 'pass'].includes(action.face) ? 0 : stitchDuration() * .7);
+      animateStitchTurn(view, action.player, ['draw', 'timeout', 'pass', 'penalty'].includes(action.face) ? 0 : stitchDuration() * .7);
     }
   }
   if (canAnimate && previous?.phase === 'waiting' && view.phase === 'playing') {

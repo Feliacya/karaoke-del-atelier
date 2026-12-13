@@ -169,6 +169,7 @@ function connect(resume) {
       syncVideo();
     }
     if (msg.type === 'karaoke-contest') renderKaraokeContest(msg);
+    if (msg.type === 'karaoke-reaction') showKaraokeReaction(msg);
     if (msg.type === 'stitch-turn') renderStitch(msg);
     if (msg.type === 'top-score') renderTopVotes(msg);
     if (msg.type === 'telephone') drawingBoard.telephone(msg);
@@ -246,6 +247,19 @@ async function prepareGameAccount() {
     gameAccount = user;
     $('room-visibility').querySelector('[value=friends]').disabled = !user;
     if (user) {
+      if (user.avatar) {
+        const avatar = $('game-avatar');
+        const mascot = $('game-mascot');
+        avatar.onload = () => {
+          mascot.hidden = true;
+          avatar.hidden = false;
+        };
+        avatar.onerror = () => {
+          avatar.hidden = true;
+          mascot.hidden = false;
+        };
+        avatar.src = user.avatar;
+      }
       $('name').required = false;
       $('name').hidden = true;
       $('name-label').hidden = true;
@@ -526,7 +540,8 @@ function loadYouTube() {
           notice('YouTube no pudo reproducir este video en la sala.');
         },
         onStateChange: event => {
-          if (event.data === 0 && host() && state?.playback?.playing &&
+          const reportsEnd = host() || (contestTurn?.phase === 'singing' && contestTurn.singerId === self);
+          if (event.data === 0 && reportsEnd && state?.current?.key === loadedKey && state?.playback?.playing &&
               player.getVideoData()?.video_id === state.current?.video) command('ended');
         }
       }
@@ -629,7 +644,7 @@ function connectPeer(id, generation) {
   const audio = document.createElement('audio');
   audio.autoplay = true;
   audio.playsInline = true;
-  if (contestTurn) audio.muted = contestTurn.phase !== 'singing' || contestTurn.singerId !== id;
+  audio.muted = !canUseMic(id);
   document.body.append(audio);
   const peer = { pc, audio, generation, created: Date.now(), candidates: [], tasks: Promise.resolve(), sender: null };
   peers.set(id, peer);
@@ -725,8 +740,9 @@ function stopMicrophone() {
   updateMic();
 }
 
-function canUseMic() {
-  return !contestTurn || (contestTurn.phase === 'singing' && contestTurn.singerId === self);
+function canUseMic(id = self) {
+  return !contestTurn || contestTurn.phase === 'songs' ||
+    (['preparing', 'singing'].includes(contestTurn.phase) && contestTurn.singerId === id);
 }
 
 $('mic').onclick = async () => {

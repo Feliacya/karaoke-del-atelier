@@ -4,7 +4,7 @@ import { camiRoute } from './cami.js';
 import { homepageRoute } from './homepage.js';
 import { directory, drawInput, drawingHistory, games, lookupFriends, matchesPassword, passwordHash, roomCode, roomSummary, visibleRooms, visibleStrokes } from './game-rooms.js';
 import { advanceTelephone, roundTimes, telephoneInput, telephoneView } from './telephone.js';
-import { countLikes, createKaraokeContest, expireKaraoke, finishScore, karaokeInput, karaokeView, publicResult, scoring, vote } from './scoring.js';
+import { countLikes, createKaraokeContest, expireKaraoke, finishScore, karaokeInput, karaokeMicAllowed, karaokeView, publicResult, scoring, vote } from './scoring.js';
 import { advanceStitch, stitchInput, stitchView } from './stitch.js';
 import { isTopImage, isTopImageUrl, topImage } from './top-images.js';
 export { AtelierHomepage } from './homepage.js';
@@ -85,6 +85,7 @@ const reconnectMs = 120000;
 const hostReconnectMs = 300000;
 const rewardTimeoutMs = 10000;
 const maxRewardAttempts = 8;
+const karaokeReactions = new Set(['applause', 'hundred', 'celebrate', 'heart', 'fire']);
 const chatLimit = 50;
 const chatLength = 500;
 const videoId = /^[\w-]{11}$/;
@@ -282,7 +283,9 @@ export class KaraokeRoom extends DurableObject {
   }
 
   async broadcast(room) {
-    advanceStitch(room, Date.now());
+    const now = Date.now();
+    advanceStitch(room, now);
+    expireKaraoke(room, now);
     this.ctx.storage.kv.put('room', room);
     this.syncDirectory(room.code, roomSummary(room));
     const newReward = this.prepareRewards(room);
@@ -361,8 +364,9 @@ export class KaraokeRoom extends DurableObject {
     job.next = Date.now() + rewardTimeoutMs + 2000;
     this.ctx.storage.kv.put('reward', job);
     await this.ctx.storage.setAlarm(job.next);
+    let retryAfterMs = 0;
     try {
-      const origin = URL.parse(this.env.CAMI_API_ORIGIN || '');
+      const origin = URL.parse(this.env.CAMI_API_ORIGIN?.trim() || '');
       if (origin?.protocol !== 'https:' || !this.env.ATELIER_WEB_TOKEN) {
         this.ctx.storage.kv.put('reward', { failed: true });
         console.error('Recompensas sin configurar', job.code);
@@ -376,10 +380,17 @@ export class KaraokeRoom extends DurableObject {
       });
       if (response.status >= 400 && response.status < 500 && ![408, 429].includes(response.status)) {
         this.ctx.storage.kv.put('reward', { failed: true });
-        console.error('Resultado de juego rechazado', job.code, response.status);
+        console.error('Resultado de juego rechazado', job.game, job.code, response.status);
         return;
       }
-      if (!response.ok) throw new Error('Cami respondió ' + response.status);
+      if (!response.ok) {
+        const retryAfter = response.headers.get('Retry-After');
+        if (retryAfter) {
+          retryAfterMs = /^\d+$/.test(retryAfter) ? Number(retryAfter) * 1000 :
+            Math.max(0, Date.parse(retryAfter) - Date.now()) || 0;
+        }
+        throw new Error('Cami respondió ' + response.status);
+      }
       const { payouts } = await response.json();
       if (!payouts || job.players.some(player => !Number.isSafeInteger(payouts[player.id]))) throw new Error('Recibo inválido');
       this.ctx.storage.kv.put('reward', { payouts });
@@ -390,9 +401,9 @@ export class KaraokeRoom extends DurableObject {
         console.error('Se agotaron los intentos de abono', job.code, error.message);
         return;
       }
-      job.next = Date.now() + Math.min(3600000, 5000 * 2 ** Math.min(job.attempts, 10));
+      job.next = Date.now() + Math.min(3600000, Math.max(retryAfterMs, 5000 * 2 ** job.attempts));
       this.ctx.storage.kv.put('reward', job);
-      console.error('Premios pendientes', job.code, error.message);
+      console.error('Premios pendientes', job.game, job.code, job.attempts, error.message);
     }
   }
 
@@ -600,6 +611,14 @@ export class KaraokeRoom extends DurableObject {
       room.volume = msg.value;
       return broadcast(room);
     }
+    if (msg.type === 'karaoke-reaction') {
+      if (!room.contest || room.contest.phase === 'finished' || !karaokeReactions.has(msg.reaction) ||
+          now - (session.lastKaraokeReaction ?? 0) < 750) return;
+      session.lastKaraokeReaction = now;
+      socket.serializeAttachment(session);
+      this.sendToRoom(room, { type: 'karaoke-reaction', from: member.id, reaction: msg.reaction });
+      return;
+    }
     if (room.contest && msg.type !== 'mic' && msg.type !== 'signal') {
       if (karaokeInput(room, member, msg, now, fail)) return broadcast(room);
       return;
@@ -623,8 +642,7 @@ export class KaraokeRoom extends DurableObject {
         room.playback = { position: Math.max(0, Math.min(43200, msg.position)), at: Date.now(), playing: msg.playing };
         break;
       case 'mic':
-        member.mic = msg.active === true && (!room.contest ||
-          (room.contest.phase === 'singing' && room.contest.singer === member.id));
+        member.mic = msg.active === true && karaokeMicAllowed(room.contest, member.id);
         break;
       case 'signal': {
         const target = room.members.get(msg.to);
