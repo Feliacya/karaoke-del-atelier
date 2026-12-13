@@ -584,3 +584,10 @@ button:disabled { cursor: default; }
 @media (max-width: 650px) {
   .question-panel .host { width: 36px; }
 }
+
+.thinkie-wordmark { width: clamp(70px, 12vw, 136px); height: auto; vertical-align: middle; }
+#phase > .thinkie-wordmark { display: none; }
+#phase[data-kind="on-air"] > .thinkie-wordmark { display: inline-block; }
+#phase[data-kind="on-air"] #phase-label { display: none; }
+#thinkie-lobby > .thinkie-wordmark { margin-bottom: 6px; }
+#call-card .thinkie-wordmark { width: 3.6em; }

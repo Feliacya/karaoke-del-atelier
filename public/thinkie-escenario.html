@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Plató 2D · Thinkie</title>
-<link rel="stylesheet" href="/thinkie-escenario.css?v=cartel-aire">
+<link rel="stylesheet" href="/thinkie-escenario.css?v=logo-thinkie">
 <script src="/thinkie-escenario.js?v=cartel-aire" defer></script>
 <script src="/thinkie-sala.js?v=cartel-aire" defer></script>
 <link rel="preload" as="image" href="/atelier/thinkie/ui/ui_countdown_3.webp">
@@ -88,6 +88,7 @@
     <span id="answered">0/1 respondieron</span>
   </aside>
   <section id="thinkie-lobby" hidden aria-labelledby="thinkie-lobby-title">
+    <img class="thinkie-wordmark" src="/atelier/thinkie/wordmark.svg" alt="Thinkie" width="1305" height="450">
     <h2 id="thinkie-lobby-title">Sala de espera</h2>
     <p id="thinkie-lobby-status" role="status"></p>
     <ul id="thinkie-roster"></ul>
@@ -98,6 +99,7 @@
     <input id="thinkie-share-link" hidden readonly aria-label="Enlace a la sala">
   </section>
   <section id="phase" hidden aria-live="polite">
+    <img class="thinkie-wordmark" src="/atelier/thinkie/wordmark.svg" alt="Thinkie" width="1305" height="450">
     <p id="phase-label"></p>
     <div id="phase-sign">
       <img id="phase-art" alt="" hidden>
@@ -150,7 +152,7 @@
     </div>
     <aside id="call-card" hidden aria-live="polite">
       <img src="/atelier/thinkie/thinkie.webp" alt="">
-      <div><strong>Llamada · Thinkie</strong><p></p></div>
+      <div><strong>Llamada · <img class="thinkie-wordmark" src="/atelier/thinkie/wordmark.svg" alt="Thinkie" width="1305" height="450"></strong><p></p></div>
     </aside>
   </section>
   <section id="final" class="screen final-screen" hidden aria-labelledby="final-title">
