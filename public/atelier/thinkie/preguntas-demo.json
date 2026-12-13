@@ -9,7 +9,9 @@
       "La Tierra"
     ],
     "correct": 0,
-    "seconds": 12
+    "seconds": 12,
+    "categoryCode": "cie",
+    "categoryDescription": "Química, espacio y cuerpo humano"
   },
   {
     "category": "Ciencia y naturaleza",
@@ -21,7 +23,9 @@
       "Dióxido de carbono"
     ],
     "correct": 3,
-    "seconds": 12
+    "seconds": 12,
+    "categoryCode": "cie",
+    "categoryDescription": "Química, espacio y cuerpo humano"
   },
   {
     "category": "Ciencia y naturaleza",
@@ -33,7 +37,9 @@
       "312"
     ],
     "correct": 2,
-    "seconds": 12
+    "seconds": 12,
+    "categoryCode": "cie",
+    "categoryDescription": "Química, espacio y cuerpo humano"
   },
   {
     "category": "Ciencia y naturaleza",
@@ -45,7 +51,9 @@
       "El intestino delgado"
     ],
     "correct": 1,
-    "seconds": 12
+    "seconds": 12,
+    "categoryCode": "cie",
+    "categoryDescription": "Química, espacio y cuerpo humano"
   },
   {
     "category": "Ciencia y naturaleza",
@@ -57,7 +65,9 @@
       "80 °C"
     ],
     "correct": 0,
-    "seconds": 12
+    "seconds": 12,
+    "categoryCode": "cie",
+    "categoryDescription": "Química, espacio y cuerpo humano"
   },
   {
     "category": "Ciencia y naturaleza",
@@ -69,7 +79,9 @@
       "Júpiter"
     ],
     "correct": 3,
-    "seconds": 12
+    "seconds": 12,
+    "categoryCode": "cie",
+    "categoryDescription": "Química, espacio y cuerpo humano"
   },
   {
     "category": "Ciencia y naturaleza",
@@ -81,7 +93,9 @@
       "Las neuronas"
     ],
     "correct": 2,
-    "seconds": 12
+    "seconds": 12,
+    "categoryCode": "cie",
+    "categoryDescription": "Química, espacio y cuerpo humano"
   },
   {
     "category": "Ciencia y naturaleza",
@@ -93,7 +107,9 @@
       "H2O2"
     ],
     "correct": 1,
-    "seconds": 12
+    "seconds": 12,
+    "categoryCode": "cie",
+    "categoryDescription": "Química, espacio y cuerpo humano"
   },
   {
     "category": "Historia",
@@ -105,7 +121,9 @@
       "La persa"
     ],
     "correct": 0,
-    "seconds": 12
+    "seconds": 12,
+    "categoryCode": "his",
+    "categoryDescription": "Épocas, imperios y sucesos"
   },
   {
     "category": "Historia",
@@ -117,7 +135,9 @@
       "1492"
     ],
     "correct": 3,
-    "seconds": 12
+    "seconds": 12,
+    "categoryCode": "his",
+    "categoryDescription": "Épocas, imperios y sucesos"
   },
   {
     "category": "Historia",
@@ -129,7 +149,9 @@
       "La olmeca"
     ],
     "correct": 2,
-    "seconds": 12
+    "seconds": 12,
+    "categoryCode": "his",
+    "categoryDescription": "Épocas, imperios y sucesos"
   },
   {
     "category": "Historia",
@@ -141,7 +163,9 @@
       "Teotihuacán"
     ],
     "correct": 1,
-    "seconds": 12
+    "seconds": 12,
+    "categoryCode": "his",
+    "categoryDescription": "Épocas, imperios y sucesos"
   },
   {
     "category": "Historia",
@@ -153,7 +177,9 @@
       "El bizantino"
     ],
     "correct": 0,
-    "seconds": 12
+    "seconds": 12,
+    "categoryCode": "his",
+    "categoryDescription": "Épocas, imperios y sucesos"
   },
   {
     "category": "Historia",
@@ -165,7 +191,9 @@
       "Neil Armstrong"
     ],
     "correct": 3,
-    "seconds": 12
+    "seconds": 12,
+    "categoryCode": "his",
+    "categoryDescription": "Épocas, imperios y sucesos"
   },
   {
     "category": "Historia",
@@ -177,7 +205,9 @@
       "XVI"
     ],
     "correct": 2,
-    "seconds": 12
+    "seconds": 12,
+    "categoryCode": "his",
+    "categoryDescription": "Épocas, imperios y sucesos"
   },
   {
     "category": "Historia",
@@ -189,7 +219,9 @@
       "El de los Lamentos"
     ],
     "correct": 1,
-    "seconds": 12
+    "seconds": 12,
+    "categoryCode": "his",
+    "categoryDescription": "Épocas, imperios y sucesos"
   },
   {
     "category": "Geografía",
@@ -201,7 +233,9 @@
       "Ártico"
     ],
     "correct": 0,
-    "seconds": 12
+    "seconds": 12,
+    "categoryCode": "geo",
+    "categoryDescription": "Países, capitales y mapas"
   },
   {
     "category": "Geografía",
@@ -213,7 +247,9 @@
       "Amazonas"
     ],
     "correct": 3,
-    "seconds": 12
+    "seconds": 12,
+    "categoryCode": "geo",
+    "categoryDescription": "Países, capitales y mapas"
   },
   {
     "category": "Geografía",
@@ -225,7 +261,9 @@
       "Vancouver"
     ],
     "correct": 2,
-    "seconds": 12
+    "seconds": 12,
+    "categoryCode": "geo",
+    "categoryDescription": "Países, capitales y mapas"
   },
   {
     "category": "Geografía",
@@ -237,7 +275,9 @@
       "Perth"
     ],
     "correct": 1,
-    "seconds": 12
+    "seconds": 12,
+    "categoryCode": "geo",
+    "categoryDescription": "Países, capitales y mapas"
   },
   {
     "category": "Geografía",
@@ -249,7 +289,9 @@
       "Estados Unidos"
     ],
     "correct": 0,
-    "seconds": 12
+    "seconds": 12,
+    "categoryCode": "geo",
+    "categoryDescription": "Países, capitales y mapas"
   },
   {
     "category": "Geografía",
@@ -261,7 +303,9 @@
       "El ecuador"
     ],
     "correct": 3,
-    "seconds": 12
+    "seconds": 12,
+    "categoryCode": "geo",
+    "categoryDescription": "Países, capitales y mapas"
   },
   {
     "category": "Geografía",
@@ -273,7 +317,9 @@
       "Kilimanjaro"
     ],
     "correct": 2,
-    "seconds": 12
+    "seconds": 12,
+    "categoryCode": "geo",
+    "categoryDescription": "Países, capitales y mapas"
   },
   {
     "category": "Geografía",
@@ -285,7 +331,9 @@
       "Kalahari"
     ],
     "correct": 1,
-    "seconds": 12
+    "seconds": 12,
+    "categoryCode": "geo",
+    "categoryDescription": "Países, capitales y mapas"
   },
   {
     "category": "Arte y literatura",
@@ -297,7 +345,9 @@
       "Luis de Góngora"
     ],
     "correct": 0,
-    "seconds": 12
+    "seconds": 12,
+    "categoryCode": "art",
+    "categoryDescription": "Libros, autores y pintores"
   },
   {
     "category": "Arte y literatura",
@@ -309,7 +359,9 @@
       "Leonardo da Vinci"
     ],
     "correct": 3,
-    "seconds": 12
+    "seconds": 12,
+    "categoryCode": "art",
+    "categoryDescription": "Libros, autores y pintores"
   },
   {
     "category": "Arte y literatura",
@@ -321,7 +373,9 @@
       "Jorge Luis Borges"
     ],
     "correct": 2,
-    "seconds": 12
+    "seconds": 12,
+    "categoryCode": "art",
+    "categoryDescription": "Libros, autores y pintores"
   },
   {
     "category": "Arte y literatura",
@@ -333,7 +387,9 @@
       "Dante Alighieri"
     ],
     "correct": 1,
-    "seconds": 12
+    "seconds": 12,
+    "categoryCode": "art",
+    "categoryDescription": "Libros, autores y pintores"
   },
   {
     "category": "Arte y literatura",
@@ -345,7 +401,9 @@
       "Alejandro Dumas"
     ],
     "correct": 0,
-    "seconds": 12
+    "seconds": 12,
+    "categoryCode": "art",
+    "categoryDescription": "Libros, autores y pintores"
   },
   {
     "category": "Arte y literatura",
@@ -357,7 +415,9 @@
       "Vincent van Gogh"
     ],
     "correct": 3,
-    "seconds": 12
+    "seconds": 12,
+    "categoryCode": "art",
+    "categoryDescription": "Libros, autores y pintores"
   },
   {
     "category": "Arte y literatura",
@@ -369,7 +429,9 @@
       "Dulcinea"
     ],
     "correct": 2,
-    "seconds": 12
+    "seconds": 12,
+    "categoryCode": "art",
+    "categoryDescription": "Libros, autores y pintores"
   },
   {
     "category": "Arte y literatura",
@@ -381,7 +443,9 @@
       "Tiziano"
     ],
     "correct": 1,
-    "seconds": 12
+    "seconds": 12,
+    "categoryCode": "art",
+    "categoryDescription": "Libros, autores y pintores"
   },
   {
     "category": "Música",
@@ -393,7 +457,9 @@
       "8"
     ],
     "correct": 0,
-    "seconds": 12
+    "seconds": 12,
+    "categoryCode": "mus",
+    "categoryDescription": "Canciones, artistas e instrumentos"
   },
   {
     "category": "Música",
@@ -405,7 +471,9 @@
       "Liverpool"
     ],
     "correct": 3,
-    "seconds": 12
+    "seconds": 12,
+    "categoryCode": "mus",
+    "categoryDescription": "Canciones, artistas e instrumentos"
   },
   {
     "category": "Música",
@@ -417,7 +485,9 @@
       "Freddie Mercury"
     ],
     "correct": 2,
-    "seconds": 12
+    "seconds": 12,
+    "categoryCode": "mus",
+    "categoryDescription": "Canciones, artistas e instrumentos"
   },
   {
     "category": "Música",
@@ -429,7 +499,9 @@
       "Jerry Lee Lewis"
     ],
     "correct": 1,
-    "seconds": 12
+    "seconds": 12,
+    "categoryCode": "mus",
+    "categoryDescription": "Canciones, artistas e instrumentos"
   },
   {
     "category": "Música",
@@ -441,7 +513,9 @@
       "El banjo"
     ],
     "correct": 0,
-    "seconds": 12
+    "seconds": 12,
+    "categoryCode": "mus",
+    "categoryDescription": "Canciones, artistas e instrumentos"
   },
   {
     "category": "Música",
@@ -453,7 +527,9 @@
       "Colombia"
     ],
     "correct": 3,
-    "seconds": 12
+    "seconds": 12,
+    "categoryCode": "mus",
+    "categoryDescription": "Canciones, artistas e instrumentos"
   },
   {
     "category": "Música",
@@ -465,7 +541,9 @@
       "12"
     ],
     "correct": 2,
-    "seconds": 12
+    "seconds": 12,
+    "categoryCode": "mus",
+    "categoryDescription": "Canciones, artistas e instrumentos"
   },
   {
     "category": "Música",
@@ -477,6 +555,400 @@
       "La flauta"
     ],
     "correct": 1,
-    "seconds": 12
+    "seconds": 12,
+    "categoryCode": "mus",
+    "categoryDescription": "Canciones, artistas e instrumentos"
+  },
+  {
+    "category": "Cine y series",
+    "text": "¿Qué animal es el agente Perry en «Phineas y Ferb»?",
+    "answers": [
+      "Ornitorrinco",
+      "Castor",
+      "Nutria",
+      "Mapache"
+    ],
+    "correct": 0,
+    "seconds": 12,
+    "categoryCode": "cin",
+    "categoryDescription": "Películas, series y actores"
+  },
+  {
+    "category": "Cine y series",
+    "text": "¿En qué ciudad viven Los Simpson?",
+    "answers": [
+      "Shelbyville",
+      "Capital City",
+      "Ogdenville",
+      "Springfield"
+    ],
+    "correct": 3,
+    "seconds": 12,
+    "categoryCode": "cin",
+    "categoryDescription": "Películas, series y actores"
+  },
+  {
+    "category": "Cine y series",
+    "text": "¿En qué restaurante trabaja Bob Esponja?",
+    "answers": [
+      "El Balde de Carnada",
+      "La Ostra Feliz",
+      "El Crustáceo Cascarudo",
+      "El Ancla Oxidada"
+    ],
+    "correct": 2,
+    "seconds": 12,
+    "categoryCode": "cin",
+    "categoryDescription": "Películas, series y actores"
+  },
+  {
+    "category": "Cine y series",
+    "text": "¿Cómo se llama la princesa que se casa con Shrek?",
+    "answers": [
+      "Aurora",
+      "Fiona",
+      "Rapunzel",
+      "Ariel"
+    ],
+    "correct": 1,
+    "seconds": 12,
+    "categoryCode": "cin",
+    "categoryDescription": "Películas, series y actores"
+  },
+  {
+    "category": "Videojuegos",
+    "text": "¿Cuál es el oficio de Mario?",
+    "answers": [
+      "Fontanero",
+      "Carpintero",
+      "Bombero",
+      "Cocinero"
+    ],
+    "correct": 0,
+    "seconds": 12,
+    "categoryCode": "vjg",
+    "categoryDescription": "Juegos, consolas y personajes"
+  },
+  {
+    "category": "Videojuegos",
+    "text": "¿En qué juego hay que sobrevivir a los creepers construyendo con bloques?",
+    "answers": [
+      "Terraria",
+      "Roblox",
+      "Fortnite",
+      "Minecraft"
+    ],
+    "correct": 3,
+    "seconds": 12,
+    "categoryCode": "vjg",
+    "categoryDescription": "Juegos, consolas y personajes"
+  },
+  {
+    "category": "Videojuegos",
+    "text": "¿De qué color es Sonic?",
+    "answers": [
+      "Rojo",
+      "Verde",
+      "Azul",
+      "Amarillo"
+    ],
+    "correct": 2,
+    "seconds": 12,
+    "categoryCode": "vjg",
+    "categoryDescription": "Juegos, consolas y personajes"
+  },
+  {
+    "category": "Videojuegos",
+    "text": "¿Qué empresa creó la consola PlayStation?",
+    "answers": [
+      "Nintendo",
+      "Sony",
+      "Microsoft",
+      "Sega"
+    ],
+    "correct": 1,
+    "seconds": 12,
+    "categoryCode": "vjg",
+    "categoryDescription": "Juegos, consolas y personajes"
+  },
+  {
+    "category": "Deportes",
+    "text": "¿Cuántos jugadores tiene en el campo un equipo de fútbol?",
+    "answers": [
+      "11",
+      "10",
+      "12",
+      "9"
+    ],
+    "correct": 0,
+    "seconds": 12,
+    "categoryCode": "dep",
+    "categoryDescription": "Equipos, récords y campeones"
+  },
+  {
+    "category": "Deportes",
+    "text": "¿Qué selección ha ganado más Mundiales de fútbol masculino?",
+    "answers": [
+      "Alemania",
+      "Italia",
+      "Argentina",
+      "Brasil"
+    ],
+    "correct": 3,
+    "seconds": 12,
+    "categoryCode": "dep",
+    "categoryDescription": "Equipos, récords y campeones"
+  },
+  {
+    "category": "Deportes",
+    "text": "¿En qué país se jugó el primer Mundial de fútbol en 1930?",
+    "answers": [
+      "Brasil",
+      "Italia",
+      "Uruguay",
+      "Francia"
+    ],
+    "correct": 2,
+    "seconds": 12,
+    "categoryCode": "dep",
+    "categoryDescription": "Equipos, récords y campeones"
+  },
+  {
+    "category": "Deportes",
+    "text": "¿Cuánto dura un partido de fútbol sin contar la prórroga?",
+    "answers": [
+      "80 minutos",
+      "90 minutos",
+      "100 minutos",
+      "120 minutos"
+    ],
+    "correct": 1,
+    "seconds": 12,
+    "categoryCode": "dep",
+    "categoryDescription": "Equipos, récords y campeones"
+  },
+  {
+    "category": "Cultura general",
+    "text": "¿Cuántas casillas tiene un tablero de ajedrez?",
+    "answers": [
+      "64",
+      "49",
+      "81",
+      "100"
+    ],
+    "correct": 0,
+    "seconds": 12,
+    "categoryCode": "cul",
+    "categoryDescription": "Un poco de todo"
+  },
+  {
+    "category": "Cultura general",
+    "text": "¿Qué pieza de ajedrez solo puede moverse en diagonal?",
+    "answers": [
+      "La torre",
+      "El caballo",
+      "El rey",
+      "El alfil"
+    ],
+    "correct": 3,
+    "seconds": 12,
+    "categoryCode": "cul",
+    "categoryDescription": "Un poco de todo"
+  },
+  {
+    "category": "Cultura general",
+    "text": "¿Qué color sale al mezclar pintura roja y azul?",
+    "answers": [
+      "Verde",
+      "Naranja",
+      "Morado",
+      "Marrón"
+    ],
+    "correct": 2,
+    "seconds": 12,
+    "categoryCode": "cul",
+    "categoryDescription": "Un poco de todo"
+  },
+  {
+    "category": "Cultura general",
+    "text": "¿Cuántos días tiene un año bisiesto?",
+    "answers": [
+      "365",
+      "366",
+      "364",
+      "367"
+    ],
+    "correct": 1,
+    "seconds": 12,
+    "categoryCode": "cul",
+    "categoryDescription": "Un poco de todo"
+  },
+  {
+    "category": "Tecnología e internet",
+    "text": "¿Qué significan las siglas WWW?",
+    "answers": [
+      "World Wide Web",
+      "World Web Wide",
+      "Wide World Web",
+      "Web World Wide"
+    ],
+    "correct": 0,
+    "seconds": 12,
+    "categoryCode": "tec",
+    "categoryDescription": "Inventos, apps y redes"
+  },
+  {
+    "category": "Tecnología e internet",
+    "text": "¿Qué empresa desarrolla el sistema operativo Android?",
+    "answers": [
+      "Samsung",
+      "Apple",
+      "Microsoft",
+      "Google"
+    ],
+    "correct": 3,
+    "seconds": 12,
+    "categoryCode": "tec",
+    "categoryDescription": "Inventos, apps y redes"
+  },
+  {
+    "category": "Tecnología e internet",
+    "text": "¿Qué red social tenía un pajarito azul en su logo?",
+    "answers": [
+      "Facebook",
+      "Telegram",
+      "Twitter",
+      "Tumblr"
+    ],
+    "correct": 2,
+    "seconds": 12,
+    "categoryCode": "tec",
+    "categoryDescription": "Inventos, apps y redes"
+  },
+  {
+    "category": "Tecnología e internet",
+    "text": "En la mayoría de las computadoras, ¿qué combinación de teclas sirve para copiar?",
+    "answers": [
+      "Ctrl + V",
+      "Ctrl + C",
+      "Ctrl + X",
+      "Ctrl + Z"
+    ],
+    "correct": 1,
+    "seconds": 12,
+    "categoryCode": "tec",
+    "categoryDescription": "Inventos, apps y redes"
+  },
+  {
+    "category": "Anime",
+    "text": "¿Cuál de estos Pokémon iniciales de Kanto es de tipo planta?",
+    "answers": [
+      "Bulbasaur",
+      "Charmander",
+      "Squirtle",
+      "Oddish"
+    ],
+    "correct": 0,
+    "seconds": 12,
+    "categoryCode": "ani",
+    "categoryDescription": "Series, mangas y personajes"
+  },
+  {
+    "category": "Anime",
+    "text": "¿Cuál es la comida favorita de Naruto?",
+    "answers": [
+      "Sushi",
+      "Ramen",
+      "Dango",
+      "Onigiri"
+    ],
+    "correct": 1,
+    "seconds": 12,
+    "categoryCode": "ani",
+    "categoryDescription": "Series, mangas y personajes"
+  },
+  {
+    "category": "Anime",
+    "text": "¿En qué película de Studio Ghibli aparece el Gatobús?",
+    "answers": [
+      "El viaje de Chihiro",
+      "Ponyo y el secreto de la sirenita",
+      "Kiki: Entregas a domicilio",
+      "Mi vecino Totoro"
+    ],
+    "correct": 3,
+    "seconds": 12,
+    "categoryCode": "ani",
+    "categoryDescription": "Series, mangas y personajes"
+  },
+  {
+    "category": "Anime",
+    "text": "¿Cómo se llama el niño al que ayuda Doraemon?",
+    "answers": [
+      "Gigante",
+      "Suneo",
+      "Nobita",
+      "Dekisugi"
+    ],
+    "correct": 2,
+    "seconds": 12,
+    "categoryCode": "ani",
+    "categoryDescription": "Series, mangas y personajes"
+  },
+  {
+    "category": "Animales",
+    "text": "¿Cuántos brazos tiene un pulpo?",
+    "answers": [
+      "Ocho",
+      "Seis",
+      "Diez",
+      "Doce"
+    ],
+    "correct": 0,
+    "seconds": 12,
+    "categoryCode": "anm",
+    "categoryDescription": "Especies, hábitats y curiosidades"
+  },
+  {
+    "category": "Animales",
+    "text": "¿Cuál es el animal terrestre más rápido?",
+    "answers": [
+      "León",
+      "Gacela",
+      "Caballo",
+      "Guepardo"
+    ],
+    "correct": 3,
+    "seconds": 12,
+    "categoryCode": "anm",
+    "categoryDescription": "Especies, hábitats y curiosidades"
+  },
+  {
+    "category": "Animales",
+    "text": "¿Cuál es el animal más grande que existe hoy en el planeta?",
+    "answers": [
+      "Tiburón ballena",
+      "Elefante africano",
+      "Ballena azul",
+      "Cachalote"
+    ],
+    "correct": 2,
+    "seconds": 12,
+    "categoryCode": "anm",
+    "categoryDescription": "Especies, hábitats y curiosidades"
+  },
+  {
+    "category": "Animales",
+    "text": "¿Cómo se llama la cría de la vaca?",
+    "answers": [
+      "Potro",
+      "Ternero",
+      "Cabrito",
+      "Cordero"
+    ],
+    "correct": 1,
+    "seconds": 12,
+    "categoryCode": "anm",
+    "categoryDescription": "Especies, hábitats y curiosidades"
   }
 ]

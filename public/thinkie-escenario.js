@@ -46,6 +46,8 @@ const stage = document.querySelector('.stage');
 const play = document.getElementById('play');
 const questionPanel = document.getElementById('question');
 const phase = document.getElementById('phase');
+const phaseArt = document.getElementById('phase-art');
+const artRoot = '/atelier/thinkie/ui/';
 const positions = document.getElementById('positions');
 const callCard = document.getElementById('call-card');
 const contestStatus = document.getElementById('contest-status');
@@ -94,7 +96,7 @@ function showQuestion() {
   game.deadline = performance.now() + game.seconds * 1000;
   document.getElementById('question-title').textContent = question.text;
   const category = document.querySelector('.category');
-  category.firstElementChild.hidden = question.category !== 'Ciencia y naturaleza';
+  category.firstElementChild.src = artRoot + 'ui_category_' + question.categoryCode + '_128.webp';
   category.lastChild.nodeValue = question.category;
   const round = 1 + Math.floor(game.index / roundSize);
   const position = 1 + game.index % roundSize;
@@ -157,7 +159,7 @@ async function finishQuestion(index) {
 play.addEventListener('click', async () => {
   play.disabled = true;
   try {
-    const response = await fetch('/atelier/thinkie/preguntas-demo.json');
+    const response = await fetch('/atelier/thinkie/preguntas-demo.json?v=arte-original');
     if (!response.ok) throw new Error('Banco inaccesible');
     const bank = await response.json();
     if (bank.length < rounds * roundSize) throw new Error('Banco incompleto');
@@ -170,9 +172,9 @@ play.addEventListener('click', async () => {
     play.hidden = true;
     renderScene('round', true);
     for (const number of [3, 2, 1]) {
-      await showPhase('¡Todos listos!', number, '1 concursante', 1000);
+      await showPhase('¡Todos listos!', number, '1 concursante', 1000, 'ui_countdown_' + number, 'countdown');
     }
-    await showPhase('Thinkie', '¡Al aire!', '', 1500);
+    await showPhase('Thinkie', '¡Al aire!', '', 1500, 'ui_on_air_lightbox', 'on-air');
     await prepareQuestion();
   } catch {
     play.disabled = false;
@@ -215,7 +217,10 @@ for (const button of helpButtons) {
   });
 }
 
-async function showPhase(label, title, detail, duration) {
+async function showPhase(label, title, detail, duration, art = '', kind = 'summary') {
+  phase.dataset.kind = kind;
+  phaseArt.hidden = !art;
+  if (art) phaseArt.src = artRoot + art + '.webp';
   questionPanel.hidden = true;
   document.getElementById('phase-label').textContent = label;
   document.getElementById('phase-title').textContent = title;
@@ -228,8 +233,10 @@ async function showPhase(label, title, detail, duration) {
 async function prepareQuestion() {
   const round = 1 + Math.floor(game.index / roundSize);
   const position = 1 + game.index % roundSize;
+  const question = game.questions[game.index];
   await showPhase('Ronda ' + round + ' · Pregunta ' + position + '/' + roundSize,
-    game.questions[game.index].category, '¡Prepárate!', 3000);
+    question.category, question.categoryDescription + ' · ¡Prepárate!', 3000,
+    'ui_category_' + question.categoryCode + '_128', 'category');
   showQuestion();
 }
 
