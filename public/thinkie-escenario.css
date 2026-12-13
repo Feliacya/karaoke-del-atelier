@@ -249,7 +249,6 @@ button:disabled { cursor: default; }
   font-size: clamp(.68rem, 1.2vw, .9rem);
 }
 #feedback p { margin: 0 4px; }
-.is-final.is-playing .contestants { display: none; }
 #question { position: relative; }
 
 #contest-status {
@@ -382,4 +381,140 @@ button:disabled { cursor: default; }
   .is-playing #question:not([hidden]) .answers li:nth-child(4),
   .is-playing #question:not([hidden]) .lifelines { animation-delay: 135ms; }
   .is-playing #question:not([hidden]) .answers li.is-correct { animation: enter-reveal 260ms ease-out; }
+}
+
+.stage-header a {
+  align-self: start;
+  padding: 7px 10px;
+  border: 2px solid var(--ink);
+  border-radius: 999px;
+  background: var(--panel);
+  color: inherit;
+  font-size: .75rem;
+  text-decoration: none;
+}
+#contest-status { right: clamp(122px, 14vw, 168px); }
+.stage:not(.is-final) .contestants { background: none; }
+.stage:not(.is-final) .contestants::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: url('/atelier/thinkie/plato.webp') center / 100% 100% no-repeat;
+}
+.set-lights { position: relative; }
+.stage-logo {
+  position: absolute;
+  z-index: 1;
+  left: 50%;
+  top: 12.3%;
+  width: min(8.9cqw, 14dvh);
+  height: auto;
+  transform: translate(-50%, -50%);
+}
+.is-final .stage-logo { display: none; }
+.is-playing {
+  --stage-accent: hsl(var(--category-hue, 184) 88% 67%);
+}
+.is-playing .neon-color {
+  animation: none;
+  opacity: 1;
+  filter: url(#neon-tinted);
+}
+.grand-final {
+  --panel: #261333;
+  --stage-accent: #ffd75a;
+  background: radial-gradient(ellipse at center, #3a1f45, #160620 80%);
+}
+.grand-final .contestants::before,
+.grand-final .logo-backdrop { filter: url(#backdrop-feather) hue-rotate(66deg); }
+.neon-tint { flood-color: var(--stage-accent, #00dfef); transition: flood-color 420ms ease-out; }
+@media (prefers-reduced-motion: reduce) { .neon-tint { transition: none; } }
+.is-playing .category { background: var(--stage-accent); }
+.is-playing #phase p { color: var(--stage-accent); }
+.stage:not(.is-final) .avatar {
+  bottom: clamp(8px, 2.15dvh, 22px);
+  width: clamp(15px, min(3.8cqw, 5.4dvh), 52px);
+  background: #111b39;
+  box-shadow: 0 2px 6px #000b;
+}
+.stage:not(.is-final) .lectern {
+  margin-inline: auto;
+  max-width: 92%;
+  color: #fff;
+  text-shadow: 0 1px 3px #000;
+}
+.stage:not(.is-final).is-playing .lectern small {
+  display: block;
+  color: var(--gold);
+  font-size: clamp(6px, 1cqw, 11px);
+}
+#phase, #phase[data-kind="countdown"], #phase[data-kind="on-air"] {
+  top: 46%;
+  transform: translateY(-50%);
+}
+#phase[data-kind="countdown"] #phase-art { width: clamp(76px, 19vh, 200px); }
+#feedback {
+  position: static;
+  padding: 0;
+  background: transparent;
+  color: #f3dda0;
+}
+#feedback p { margin: 4px 0 0; }
+.question-panel { flex-direction: column; }
+.clock { box-shadow: none; background: url('/atelier/thinkie/ui/ui_timer_ring.webp') center / contain no-repeat, radial-gradient(circle, var(--panel) 0 59%, transparent 60%); }
+#positions { width: min(93%, 1040px); }
+.positions-heading { display: flex; align-items: baseline; gap: 12px; justify-content: space-between; }
+.positions-heading p { margin: 0; color: #b7c2e9; font-size: clamp(.64rem, 1.2vw, .92rem); }
+#positions table { width: min(100%, 630px); margin: 0 auto; }
+#positions th[scope="row"] { text-align: left; }
+.ranking-avatar { border-radius: 50%; object-fit: cover; vertical-align: middle; margin-right: 4px; }
+.place { display: inline-grid; place-items: center; min-width: 1.4em; border-radius: .35em; background: var(--gold); color: var(--ink); padding: 1px 3px; }
+#round-winner {
+  position: absolute;
+  z-index: 2;
+  top: 46%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: min(92%, 770px);
+}
+#round-winner h2 {
+  width: fit-content;
+  margin: 0 auto 10px;
+  padding: .45em .9em;
+  border-radius: 999px;
+  background: var(--gold);
+  color: var(--ink);
+  text-align: center;
+  font-size: clamp(1rem, 3vw, 2rem);
+  text-transform: uppercase;
+}
+.winner-card, .round-cards section {
+  border: 3px solid var(--ink);
+  border-radius: 18px;
+  background: var(--panel);
+  padding: clamp(10px, 2vw, 22px);
+  box-shadow: 0 4px var(--ink);
+}
+.winner-card { display: flex; align-items: center; gap: clamp(10px, 2.5vw, 28px); }
+.winner-card img { width: clamp(54px, min(13vw, 17vh), 125px); height: auto; border-radius: 50%; border: 3px solid var(--gold); }
+#round-winner-name { font-size: clamp(1.25rem, 4vw, 2.8rem); }
+.winner-card p { margin: 5px 0 0; font-size: clamp(.78rem, 1.8vw, 1.1rem); }
+#round-winner-bonus:not(:empty) { display: inline-block; margin: 3px; padding: 3px 7px; color: var(--ink); background: var(--gold); border-radius: 999px; }
+.round-cards { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
+.round-cards h3 { margin: 0 0 6px; color: #b7c2e9; font-size: clamp(.65rem, 1.2vw, .95rem); text-transform: uppercase; }
+.round-cards p { margin: 0; font-size: clamp(.72rem, 1.4vw, 1rem); }
+.round-cards section:first-child p { display: flex; align-items: center; gap: 8px; padding: 4px; border: 1px solid var(--gold); border-radius: 8px; }
+.round-cards section:first-child p b { color: var(--gold); }
+#round-ranking-score, #final-ranking-score { margin-left: auto; }
+.is-final.is-playing .contestants { display: block; }
+.is-final.is-playing .desks { grid-template-columns: minmax(100px, 180px); justify-content: center; }
+#final-ranking { margin: 8px auto; padding: 0; list-style: none; }
+#final-ranking li { display: flex; align-items: center; gap: 6px; padding: 6px 10px; border: 1px solid var(--gold); border-radius: 10px; background: var(--panel); }
+@media (prefers-reduced-motion: no-preference) {
+  #round-winner:not([hidden]) { animation: enter-panel 260ms cubic-bezier(.15,.75,.25,1) both; }
+}
+@media (max-width: 650px) {
+  .stage-logo { width: 10.5cqw; }
+  .stage:not(.is-final) .avatar { bottom: 1.9dvh; }
+  .ranking-avatar { width: 19px; height: 19px; }
 }
