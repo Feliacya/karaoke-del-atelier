@@ -54,12 +54,7 @@
 
   async function refreshCounts() {
     try {
-      let response = await fetch('/api/portada/discord');
-      if (!response.ok) {
-        response = await fetch('https://misuzu-production.up.railway.app/discord/conteos', {
-          credentials: 'omit', referrerPolicy: 'no-referrer'
-        });
-      }
+      const response = await fetch('/api/portada/discord', { signal: AbortSignal.timeout(12000) });
       if (!response.ok) return;
       const counts = await response.json();
       const format = new Intl.NumberFormat('es');
@@ -225,5 +220,5 @@
   };
   load();
   refreshCounts();
-  setInterval(refreshCounts, 60_000);
+  setInterval(() => { if (!document.hidden) refreshCounts(); }, 60_000);
 })();

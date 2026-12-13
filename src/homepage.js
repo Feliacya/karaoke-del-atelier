@@ -32,37 +32,50 @@ function imageMime(buffer) {
 
 let cachedDiscordCounts;
 
-async function discordCounts(env) {
-  if (cachedDiscordCounts?.expires > Date.now()) return json(cachedDiscordCounts.counts);
+function validDiscordCounts(counts) {
+  return counts && [counts.members, counts.online].every(count => Number.isSafeInteger(count) && count >= 0);
+}
+
+async function loadDiscordCounts(env) {
   try {
-    let counts;
-    const camiOrigin = env.CAMI_API_ORIGIN?.trim() || 'https://misuzu-production.up.railway.app';
-    {
-      const target = new URL('/discord/conteos', camiOrigin);
-      if (target.protocol !== 'https:' || target.username || target.password) return json({}, 503);
-      const response = await fetch(target, {
-        redirect: 'error', signal: AbortSignal.timeout(5500)
-      });
-      if (response.ok) counts = await response.json();
-    }
-    if (!counts) {
-      const response = await fetch('https://discord.com/api/v10/invites/stprzJgt66?with_counts=true', {
-        signal: AbortSignal.timeout(4500)
+    const origin = new URL(env.CAMI_API_ORIGIN?.trim());
+    if (origin.protocol === 'https:' && !origin.username && !origin.password) {
+      const response = await fetch(new URL('/discord/conteos', origin), {
+        redirect: 'manual', signal: AbortSignal.timeout(5500)
       });
       if (response.ok) {
-        const invite = await response.json();
-        if (invite.guild?.id === '1398731590124699788') {
-          counts = { members: invite.approximate_member_count, online: invite.approximate_presence_count };
-        }
+        const counts = await response.json();
+        if (validDiscordCounts(counts)) return counts;
       }
     }
-    if (counts && [counts.members, counts.online].every(count => Number.isSafeInteger(count) && count >= 0)) {
-      const publicCounts = { members: counts.members, online: counts.online };
-      cachedDiscordCounts = { counts: publicCounts, expires: Date.now() + 60_000 };
-      return json(publicCounts);
+  } catch {
+    // A problem with Cami should not prevent the public Discord fallback.
+  }
+  try {
+    const response = await fetch('https://discord.com/api/v10/invites/stprzJgt66?with_counts=true', {
+      redirect: 'manual', signal: AbortSignal.timeout(4500)
+    });
+    if (response.ok) {
+      const invite = await response.json();
+      if (invite.guild?.id === '1398731590124699788') {
+        return { members: invite.approximate_member_count, online: invite.approximate_presence_count };
+      }
     }
   } catch {
-    // Visitors can still use the invite while the counts are unavailable.
+    // The invite remains usable even if both counters are temporarily unavailable.
+  }
+}
+
+let discordCountsRequest;
+
+async function discordCounts(env) {
+  if (cachedDiscordCounts?.expires > Date.now()) return json(cachedDiscordCounts.counts);
+  discordCountsRequest ??= loadDiscordCounts(env).finally(() => { discordCountsRequest = undefined; });
+  const counts = await discordCountsRequest;
+  if (validDiscordCounts(counts)) {
+    const publicCounts = { members: counts.members, online: counts.online };
+    cachedDiscordCounts = { counts: publicCounts, expires: Date.now() + 60_000 };
+    return json(publicCounts);
   }
   return cachedDiscordCounts ? json(cachedDiscordCounts.counts) : json({}, 503);
 }

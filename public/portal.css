@@ -355,9 +355,9 @@
 .profile-equipped-icons .decoration-art { width: 28px; height: 28px; }
 .profile-edit-actions { display: flex; gap: 10px; flex-wrap: wrap; }
 .decoration-editor.card { overflow: clip; }
-.decoration-form, .decoration-fields { display: grid; gap: 12px; min-inline-size: 0; }
+.decoration-form, .decoration-fields { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; min-inline-size: 0; }
 .decoration-fields { border: 1px solid #e7c9db; border-radius: 12px; padding: 12px; }
-.decoration-fields h3, .decoration-fields p, .decoration-status { margin: 0; }
+.decoration-fields h3, .decoration-fields p, .decoration-status { margin: 0; overflow-wrap: anywhere; }
 .decoration-options { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 140px), 1fr)); gap: 8px; }
 .decoration-options label, .decoration-item { position: relative; display: grid; justify-items: center; align-content: start; gap: 8px; padding: 12px 6px; border: 1px solid #e7c9db; border-radius: 8px; text-align: center; overflow-wrap: anywhere; }
 .decoration-options label:has(input:checked) { background: #f8e5f0; border-color: #ac6c8c; }
@@ -369,7 +369,7 @@
 .portal-site .decoration-save { min-height: 52px; padding: 12px 20px; font-size: 1rem; text-align: center; }
 .decoration-save-bar .decoration-status:empty { display: none; }
 @media (max-width: 767px) {
-  .decoration-save { width: 100%; }
+  .decoration-save { width: 100%; min-inline-size: 0; white-space: normal; }
 }
 
 .decoration-mobile { display: none; }
@@ -379,7 +379,8 @@
   .profile-equipped-icons.decoration-mobile { display: inline-flex; }
 }
 .decoration-sizes { display: flex; flex-wrap: wrap; gap: 8px 16px; padding: 10px; border: 1px solid var(--stroke); border-radius: 12px; }
-.decoration-sizes label { display: grid; gap: 4px; }
+.decoration-sizes label { display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; min-inline-size: 0; max-inline-size: 100%; }
+.decoration-sizes input { width: min(100%, 12rem); }
 
 .shop-view-controls { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
 .shop-view-controls [aria-pressed="true"] { background: #f8e5f0; border-color: #ac6c8c; }

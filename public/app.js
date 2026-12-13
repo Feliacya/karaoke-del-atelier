@@ -124,6 +124,11 @@ function connect(resume) {
   socket = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') +
     location.host + '/live' + (roomCode ? '?sala=' + encodeURIComponent(roomCode) : ''));
   const connection = socket;
+  let joined = false;
+  let lastMessageAt = Date.now();
+  const watchdog = setInterval(() => {
+    if (!document.hidden && Date.now() - lastMessageAt > (joined ? 22000 : 12000)) connection.close();
+  }, 3000);
   socket.onopen = () => {
     if (resume) send('resume', { id: resume.id, token: resume.token });
     else send(roomCode ? 'join' : 'create', {
@@ -133,7 +138,10 @@ function connect(resume) {
   };
   socket.onmessage = event => {
     if (socket !== connection) return;
-    const msg = JSON.parse(event.data);
+    let msg;
+    try { msg = JSON.parse(event.data); } catch { return; }
+    if (!msg || typeof msg !== 'object') return;
+    lastMessageAt = Date.now();
     if (msg.type === 'resume-unavailable') {
       forgetSession(roomCode);
       socket.close(4000);
@@ -157,6 +165,7 @@ function connect(resume) {
       }
     }
     if (msg.type === 'welcome') {
+      joined = true;
       self = msg.id;
       iceServers = msg.iceServers;
       rememberSession(msg);
@@ -215,6 +224,7 @@ function connect(resume) {
     if (msg.type === 'chat-message' || msg.type === 'chat-result') roomChat.receive(msg);
   };
   socket.onclose = event => {
+    clearInterval(watchdog);
     if (socket !== connection) return;
     clearInterval(clockTimer);
     clearInterval(contestTicker);
@@ -309,7 +319,9 @@ async function prepareGameAccount() {
     $('room-directory').open = false;
     $('room-directory').hidden = false;
     refreshRooms();
-    lobbyTimer = setInterval(refreshRooms, 9000);
+    lobbyTimer = setInterval(() => {
+      if (!document.hidden && (roomCode || $('room-directory').open)) refreshRooms();
+    }, 9000);
     resumeOnEntry();
   } catch {
     $('game-login').hidden = false;
@@ -423,6 +435,9 @@ $('private-room-link').onclick = async () => {
 
 $('room-lock').onchange = updatePasswordField;
 $('refresh-rooms').onclick = refreshRooms;
+$('room-directory').addEventListener('toggle', () => {
+  if ($('room-directory').open) refreshRooms();
+});
 $('back-to-rooms').onclick = () => {
   if ($('enter').disabled) return;
   roomCode = null;
