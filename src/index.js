@@ -2,7 +2,7 @@ import { DurableObject } from 'cloudflare:workers';
 import { atelierOrigin, discordIdentity, discordMode, discordRoute } from './discord.js';
 import { camiRoute } from './cami.js';
 import { homepageRoute } from './homepage.js';
-import { directory, drawInput, drawingHistory, games, lookupFriends, matchesPassword, passwordHash, roomCode, roomSummary, visibleRooms, visibleStrokes } from './game-rooms.js';
+import { directory, drawInput, drawingHistory, games, matchesPassword, passwordHash, roomCode, roomSummary, visibleRooms, visibleStrokes } from './game-rooms.js';
 import { advanceTelephone, roundTimes, telephoneInput, telephoneView } from './telephone.js';
 import { countLikes, createKaraokeContest, expireKaraoke, finishScore, karaokeInput, karaokeMicAllowed, karaokeView, publicResult, scoring, vote } from './scoring.js';
 import { advanceStitch, stitchInput, stitchView } from './stitch.js';
@@ -26,11 +26,7 @@ export default {
       }
       const listed = await directory(env).fetch('https://rooms.internal/directory');
       const { rooms } = await listed.json();
-      let friends = new Set();
-      if (account.user && rooms.some(room => room.visibility === 'friends' && room.owner !== account.user.id)) {
-        try { friends = await lookupFriends(env, account.user.id); } catch {}
-      }
-      return Response.json({ rooms: visibleRooms(rooms, account.user?.id, friends) },
+      return Response.json({ rooms: visibleRooms(rooms) },
         { headers: { 'Cache-Control': 'private, no-store' } });
     }
     if (url.pathname === '/api/juegos/imagen' && ['GET', 'POST'].includes(request.method)) {
@@ -457,26 +453,11 @@ export class KaraokeRoom extends DurableObject {
     let member = room?.members.get(session.id);
     if (!member) {
       if (msg.type === 'resume') {
-        let restored = room?.members.get(msg.id);
+        const restored = room?.members.get(msg.id);
         if (!session.joining || !restored?.token || restored.token !== msg.token ||
             restored.discordId !== session.identity?.id ||
             (restored.disconnectedUntil && restored.disconnectedUntil <= now)) {
           return send(socket, { type: 'resume-unavailable' });
-        }
-        if (room.visibility === 'friends' && session.identity?.id !== room.owner) {
-          try {
-            if (!session.identity || !(await lookupFriends(this.env, session.identity.id)).has(room.owner)) {
-              return send(socket, { type: 'resume-unavailable' });
-            }
-          } catch {
-            return socket.close(1013, 'No se pudo comprobar la amistad');
-          }
-          if (socket.deserializeAttachment()?.id || socket.readyState !== WebSocket.OPEN) return;
-          room = this.ctx.storage.kv.get('room');
-          restored = room?.members.get(msg.id);
-          if (!restored || this.hostExpired(room, Date.now()) || restored.token !== msg.token || (restored.disconnectedUntil && restored.disconnectedUntil <= Date.now())) {
-            return send(socket, { type: 'resume-unavailable' });
-          }
         }
         const previous = this.ctx.getWebSockets().find(peer => peer.deserializeAttachment()?.id === restored.id);
         if (previous) {
@@ -504,16 +485,7 @@ export class KaraokeRoom extends DurableObject {
       if (msg.type === 'join') {
         if (!session.joining || msg.code !== session.code) return fail('Enlace de sala inválido.');
         if (!room) return fail('Esta sala ya no está disponible.');
-        if (room.visibility === 'friends' && session.identity?.id !== room.owner) {
-          if (!session.identity) return fail('Esta sala es solo para amistades del anfitrión.');
-          let friends;
-          try { friends = await lookupFriends(this.env, session.identity.id); }
-          catch { return fail('No se pudo comprobar la amistad. Inténtalo de nuevo.'); }
-          if (!friends.has(room.owner)) return fail('Esta sala es solo para amistades del anfitrión.');
-          if (socket.deserializeAttachment()?.id || socket.readyState !== WebSocket.OPEN) return;
-          room = this.ctx.storage.kv.get('room');
-          if (!room) return fail('Esta sala ya no está disponible.');
-        }
+        if (room.visibility === 'friends') return fail('Crea una sala pública o privada para enviar un enlace nuevo.');
         if (room.password) {
           const attempts = this.passwordAttempts ??= new Map();
           for (const [client, record] of attempts) {
@@ -541,9 +513,8 @@ export class KaraokeRoom extends DurableObject {
         if (msg.mode !== undefined && !games.has(msg.mode)) return fail('Elige un juego disponible.');
         const title = typeof msg.roomTitle === 'string' ? msg.roomTitle.trim().slice(0, 70) : '';
         const visibility = msg.visibility ?? 'public';
-        if (!['public', 'private', 'friends'].includes(visibility)) return fail('Acceso de sala inválido.');
-        if (visibility === 'friends' && !session.identity) return fail('Entra con Discord para usar salas de amigos.');
-        room = { code, title, visibility, owner: session.identity?.id, members: new Map(), queue: [], current: null, playback: null };
+        if (!['public', 'private'].includes(visibility)) return fail('Acceso de sala inválido.');
+        room = { code, title, visibility, members: new Map(), queue: [], current: null, playback: null };
         if (msg.password !== undefined && msg.password !== '') {
           if (typeof msg.password !== 'string' || msg.password.length < 4 || msg.password.length > 64) {
             return fail('La contraseña debe tener entre 4 y 64 caracteres.');

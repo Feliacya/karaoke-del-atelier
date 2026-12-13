@@ -245,7 +245,6 @@ async function prepareGameAccount() {
       return;
     }
     gameAccount = user;
-    $('room-visibility').querySelector('[value=friends]').disabled = !user;
     if (user) {
       if (user.avatar) {
         const avatar = $('game-avatar');
@@ -263,7 +262,7 @@ async function prepareGameAccount() {
       $('name').required = false;
       $('name').hidden = true;
       $('name-label').hidden = true;
-      $('game-account').textContent = 'Juegas como ' + user.name;
+      $('game-account').textContent = user.name;
       $('game-account').hidden = false;
     }
     $('entry').hidden = false;
@@ -353,7 +352,7 @@ async function refreshRooms() {
         (room.karaokeMode ? ' · Por puntos' : '') +
         (room.hostReturnsBy ? ' · Esperando al anfitrión' : '') +
         (room.drawingMode ? ' · ' + (room.drawingMode === 'normal' ? 'Normal' : 'Libre') : '') +
-        (room.visibility === 'friends' ? ' · Solo amigos' : '') + (room.locked ? ' · Con contraseña' : '');
+        (room.locked ? ' · Con contraseña' : '');
       details.append(name, caption);
       const join = document.createElement('button');
       join.type = 'button';

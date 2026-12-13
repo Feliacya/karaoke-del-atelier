@@ -6,7 +6,7 @@ export function directory(env) {
 }
 
 export function roomSummary(room) {
-  if (room.visibility === 'private') return null;
+  if (room.visibility && room.visibility !== 'public') return null;
   const online = [...room.members.values()].filter(member => !member.disconnectedUntil);
   const originalHost = room.members.get(room.originalHost);
   const hostReturnsBy = originalHost?.disconnectedUntil || undefined;
@@ -16,7 +16,7 @@ export function roomSummary(room) {
     drawingMode === 'free' ? 'Pizarra compartida' : room.stitch ? 'Unicarta' : 'Sala de Karaoke';
   return {
     code: room.code, visibility: room.visibility ?? 'public',
-    owner: room.visibility === 'friends' ? room.owner : undefined, mode: room.top ? 'tops' : room.drawing ? 'draw' : room.stitch ? 'stitch' : 'karaoke',
+    mode: room.top ? 'tops' : room.drawing ? 'draw' : room.stitch ? 'stitch' : 'karaoke',
     title: room.top?.title || room.title || defaultTitle,
     host: originalHost?.name || room.members.get(room.host)?.name || online[0]?.name, hostReturnsBy,
     count: online.length, locked: Boolean(room.password), drawingMode,
@@ -111,19 +111,6 @@ export function changeDrawingHistory(strokes, author, action) {
   return true;
 }
 
-export async function lookupFriends(env, viewer) {
-  const url = new URL('/amistades', env.CAMI_API_ORIGIN);
-  if (url.protocol !== 'https:' || !env.ATELIER_WEB_TOKEN) throw new Error('Servicio de amistades no configurado.');
-  const response = await fetch(url, {
-    headers: { Authorization: 'Bearer ' + env.ATELIER_WEB_TOKEN, 'X-Atelier-User': viewer },
-    redirect: 'error', signal: AbortSignal.timeout(5000)
-  });
-  if (!response.ok) throw new Error('No se pudieron comprobar las amistades.');
-  return new Set((await response.json()).ids);
-}
-
-export function visibleRooms(rooms, viewer, friends) {
-  return rooms.filter(room => room.visibility !== 'private' &&
-    (room.visibility !== 'friends' || (viewer && (room.owner === viewer || friends.has(room.owner)))))
-    .map(({ owner, ...room }) => room);
+export function visibleRooms(rooms) {
+  return rooms.filter(room => !room.visibility || room.visibility === 'public');
 }

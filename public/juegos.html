@@ -16,7 +16,7 @@
 <script src="/scoring.js" defer></script>
 <script src="/stitch.js" defer></script>
 </head>
-<body>
+<body class="games-page">
 <header id="site-header"></header>
 <main>
 <section id="lobby" class="lobby">
@@ -55,6 +55,7 @@
 </div>
 </aside>
 <div class="intro">
+<div class="welcome-identity">
 <div class="welcome-art" aria-hidden="true">
 <span class="art-spark first">✦</span><span class="art-spark second">✧</span>
 <img id="game-avatar" class="game-avatar" alt="" width="130" height="130" hidden>
@@ -65,6 +66,8 @@
 </div>
 <span class="art-spark third">♥</span>
 </div>
+<p id="game-account" hidden></p>
+</div>
 <div class="welcome-copy">
 <h2 id="headline">Tu sala de Karaoke</h2>
 <p class="description" id="intro-copy">Crea una sala para cantar con tus amigos.</p>
@@ -74,7 +77,7 @@
 <summary class="secondary">Ajustes de la sala</summary>
 <div id="room-settings-fields" class="room-settings-fields">
 <label for="room-visibility">Quién puede unirse</label>
-<select id="room-visibility"><option value="public">Pública · Aparece en la lista</option><option value="friends">Solo amigos</option><option value="private">Privada · Solo con enlace</option></select>
+<select id="room-visibility"><option value="public">Pública · Aparece en la lista</option><option value="private">Privada · Solo con enlace</option></select>
 <div id="room-title-field" hidden><label for="room-name">Nombre de la sala (opcional)</label><input id="room-name" maxlength="70"></div>
 <label class="check" id="lock-field"><input id="room-lock" type="checkbox"> Proteger la sala con contraseña</label>
 <div id="password-field" hidden><label for="room-password">Contraseña de la sala</label><input id="room-password" type="password" maxlength="64" autocomplete="off"></div>
@@ -104,7 +107,6 @@
 </details>
 <div id="join-settings"></div>
 <label for="name" id="name-label">Tu apodo</label>
-<p id="game-account" hidden></p>
 <div class="form-row entry-row"><input id="name" name="name" maxlength="30" placeholder="Ej. Valeria" required autocomplete="nickname"><button id="enter" class="primary">Crear sala <span aria-hidden="true">→</span></button></div>
 </form>
 <button class="secondary" id="back-to-rooms" type="button" hidden>Volver a las partidas</button>

@@ -915,3 +915,86 @@ body.unicarta-table-view {
 @media (max-width: 650px) {
   .contest-rating-form .contest-ratings { grid-template-columns: repeat(5, minmax(0, 1fr)); }
 }
+
+/* Keep the lobby in one viewport, with its list and expanded settings scrollable. */
+.games-page:has(#lobby:not([hidden])) { height: 100dvh; min-height: 0; overflow: hidden; }
+.games-page:has(#lobby:not([hidden])) > main { min-height: 0; display: flex; flex-direction: column; }
+.games-page:has(#lobby:not([hidden])) > .site-footer { padding-block: 6px; font-size: .69rem; }
+.games-page:has(#lobby:not([hidden])) .footer-brand { font-size: .84rem; }
+#lobby {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  max-height: 100%;
+  margin: 8px auto;
+  padding: 12px 16px;
+  border-radius: 22px;
+  overflow: auto;
+}
+#lobby .lobby-heading { margin: 3px auto 5px; }
+#lobby .wordmark { flex-direction: row; gap: .3em; align-items: baseline; transform: rotate(-3deg); }
+#lobby .wordmark span:first-child { font-size: clamp(1.75rem, 4.5vw, 3.65rem); }
+#lobby .wordmark span:last-child { font-size: clamp(1.1rem, 3.2vw, 2.6rem); }
+#lobby .lobby-grid { gap: 10px; }
+#lobby :is(.intro, .games-panel) { padding: 10px 14px; border-radius: 15px; }
+#lobby .intro { grid-template-columns: minmax(66px, 1fr) minmax(0, 2.5fr); gap: 12px; }
+#lobby :is(.intro, .games-panel) h2 { font-size: clamp(1rem, 2.2vw, 1.4rem); margin-bottom: 4px; }
+#lobby .intro .description { margin: 4px 0 8px; font-size: .78rem; }
+#lobby .intro .capacity { margin-top: 6px; }
+#lobby .games-list { gap: 4px; }
+#lobby .game-card { padding: 4px 7px; gap: 7px; min-height: 38px; grid-template-columns: 31px minmax(0, 1fr) 13px; }
+#lobby .game-icon { width: 30px; height: 30px; font-size: 1rem; }
+#lobby .game-copy strong { font-size: .98rem; }
+#lobby .game-copy span { font-size: .69rem; }
+.welcome-identity { min-width: 0; text-align: center; }
+#lobby .welcome-art { display: grid; min-height: 0; aspect-ratio: 1; width: min(100%, 116px); margin-inline: auto; }
+#lobby #game-account { margin: 2px 0 0; color: #561d43; font-weight: 750; font-size: .85rem; overflow-wrap: anywhere; }
+#lobby .room-settings { margin-bottom: 6px; }
+#lobby :is(#room-settings summary, #enter, #return-room, #back-to-rooms) { padding: 5px 10px; min-height: 36px; }
+#lobby .return-room { margin-top: 6px; }
+#lobby .room-settings-fields { max-height: min(28dvh, 210px); overflow: auto; overscroll-behavior: contain; }
+#lobby .room-directory {
+  display: grid;
+  grid-template-rows: auto auto minmax(0, 1fr);
+  padding: 6px 10px;
+  margin: 0;
+  min-height: 76px;
+}
+#lobby #available-rooms { overflow: auto; overscroll-behavior: contain; }
+#lobby .room-directory .section-title { margin: 0; }
+#lobby .room-directory h2 { font-size: 1rem; }
+#lobby .room-directory p { margin: 2px 0; font-size: .8rem; }
+#lobby .room-directory li { padding: 5px 0; }
+#lobby .room-directory button { padding: 3px 9px; min-height: 32px; }
+
+@media (max-width: 650px) {
+  .games-page:has(#lobby:not([hidden])) > main { width: calc(100% - 12px); }
+  .games-page:has(#lobby:not([hidden])) > .site-footer { width: calc(100% - 16px); justify-content: center; gap: 2px 8px; }
+  .games-page:has(#lobby:not([hidden])) .footer-brand { display: none; }
+  #lobby { padding: 7px 8px; margin-block: 5px; gap: 6px; }
+  #lobby .lobby-heading { margin-block: 2px 5px; }
+  #lobby .lobby-grid { gap: 7px; }
+  #lobby :is(.intro, .games-panel) { padding: 6px 8px; }
+  #lobby .intro { grid-template-columns: minmax(56px, 1fr) minmax(0, 3fr); gap: 8px; }
+  #lobby .games-list { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  #lobby .game-card { grid-template-columns: 23px minmax(0, 1fr); padding: 3px; min-height: 37px; gap: 4px; }
+  #lobby .game-icon { width: 22px; height: 24px; font-size: .9rem; }
+  #lobby .game-copy strong { font-size: clamp(.72rem, 2.5vw, .98rem); }
+  #lobby :is(.game-copy span, .game-select) { display: none; }
+  #lobby .welcome-art { width: min(100%, 76px); }
+  #lobby #game-account { font-size: .73rem; }
+  #lobby .art-spark { font-size: .77rem; }
+  #lobby .intro .capacity { font-size: .67rem; }
+  #lobby .room-directory { min-height: 65px; }
+}
+@media (max-width: 650px) and (max-height: 700px) {
+  #lobby .games-panel h2 {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    clip-path: inset(50%);
+    overflow: hidden;
+  }
+  #lobby .intro .capacity { display: none; }
+  #lobby #return-room { min-height: 0; padding-block: 2px; margin-top: 3px; font-size: .76rem; }
+}

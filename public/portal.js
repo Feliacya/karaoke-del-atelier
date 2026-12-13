@@ -325,11 +325,6 @@ function mountShell() {
   return actions;
 }
 
-function changeFriendship(id, action) {
-  return api('/api/cami/amistades', { method: 'POST', headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ id, action }) });
-}
-
 function notificationMenu() {
   const menu = make('details', '', 'account-menu notification-menu');
   const summary = make('summary', '', 'secondary');
@@ -352,7 +347,7 @@ function notificationMenu() {
   let refreshAgain = false;
   let readRevision = 0;
   const setEntries = notifications => {
-    entries = notifications;
+    entries = notifications.filter(entry => entry.kind === 'gift' || entry.kind === 'money');
     const unread = entries.filter(entry => !entry.read).length;
     badge.textContent = unread;
     badge.hidden = !unread;
@@ -365,8 +360,6 @@ function notificationMenu() {
       const item = make('article', '', entry.read ? 'notification' : 'notification unread');
       const person = link('/perfil/' + entry.sender, entry.name || 'Un miembro del Atelier');
       const text = {
-        'friend-request': ' te envió una solicitud de amistad.',
-        'friend-accepted': ' aceptó tu solicitud de amistad.',
         gift: ' te regaló ' + entry.item + '.',
         money: ' te envió ' + buttonPrice(entry.amount) + '.'
       }[entry.kind];
@@ -375,30 +368,6 @@ function notificationMenu() {
       const content = make('div', '', 'notification-content');
       content.append(line);
       item.append(content);
-      if (entry.kind === 'friend-request' && entry.avatar) {
-        const avatar = make('img', '', 'notification-avatar');
-        avatar.src = entry.avatar;
-        avatar.alt = '';
-        avatar.width = avatar.height = 36;
-        avatar.addEventListener('error', () => avatar.remove(), { once: true });
-        item.prepend(avatar);
-      }
-      if (entry.canAccept) {
-        const accept = make('button', 'Aceptar amistad');
-        accept.type = 'button';
-        accept.onclick = async () => {
-          accept.disabled = true;
-          try {
-            const social = await changeFriendship(entry.sender, 'accept');
-            document.dispatchEvent(new CustomEvent('atelier:friendship', { detail: { id: entry.sender, social } }));
-            await refresh();
-          } catch (error) {
-            status.textContent = error.message;
-            accept.disabled = false;
-          }
-        };
-        content.append(accept);
-      }
       list.append(item);
     }
   };
@@ -414,9 +383,6 @@ function notificationMenu() {
       if (revision !== readRevision) return;
       status.textContent = '';
       setEntries(result.notifications);
-      if (menu.open && !document.hidden) {
-        await markRead(entries.filter(entry => !entry.read && entry.kind === 'friend-request'));
-      }
     } catch (error) {
       status.textContent = error.message;
     } finally {
@@ -464,63 +430,6 @@ function notificationMenu() {
   setInterval(() => { if (!document.hidden && !menu.open) refresh(); }, 45000);
   refresh();
   return menu;
-}
-
-function profileFriends(body, canvas, profile) {
-  if (!profile.social) return;
-  const panel = make('section', '', 'card profile-friends');
-  const actions = make('div', '', 'friend-actions');
-  const status = make('p', '', 'friend-status');
-  status.setAttribute('role', 'status');
-  canvas.querySelector('.profile-name').append(actions, status);
-  body.append(panel);
-  function render(social) {
-    const heading = make('h2', 'Amistades · ' + money.format(social.friends.length));
-    const list = make('ul', '', 'friend-grid');
-    for (const friend of social.friends) {
-      const item = make('li');
-      const destination = link('/perfil/' + friend.id, friend.name);
-      const avatar = make('img');
-      avatar.src = friend.avatar;
-      avatar.alt = '';
-      avatar.width = avatar.height = 56;
-      avatar.loading = 'lazy';
-      destination.prepend(avatar);
-      item.append(destination);
-      list.append(item);
-    }
-    panel.replaceChildren(heading, social.friends.length ? list : make('p', 'Todavía no hay amistades.'));
-    const choices = {
-      none: [['Agregar amigo', 'send']],
-      outgoing: [['Cancelar solicitud', 'remove']],
-      incoming: [['Aceptar amistad', 'accept'], ['Rechazar', 'remove']],
-      friends: [['Quitar amistad', 'remove']]
-    }[social.state] ?? [];
-    actions.replaceChildren();
-    if (social.state === 'outgoing') actions.append(make('span', 'Solicitud enviada'));
-    if (social.state === 'friends') actions.append(make('span', 'Amigos'));
-    for (const [label, action] of choices) {
-      const button = make('button', label, action === 'remove' ? 'secondary' : 'primary');
-      button.type = 'button';
-      button.onclick = async () => {
-        if (social.state === 'friends' && !confirm('¿Quitar esta amistad?')) return;
-        for (const control of actions.querySelectorAll('button')) control.disabled = true;
-        try {
-          render(await changeFriendship(profile.id, action));
-          if (action === 'accept') document.dispatchEvent(new Event('atelier:notifications'));
-          status.textContent = ({ send: 'Solicitud enviada.', accept: 'Amistad aceptada.', remove: 'Cambio guardado.' })[action];
-        } catch (error) {
-          status.textContent = error.message;
-          for (const control of actions.querySelectorAll('button')) control.disabled = false;
-        }
-      };
-      actions.append(button);
-    }
-  }
-  render(profile.social);
-  document.addEventListener('atelier:friendship', event => {
-    if (event.detail.id === profile.id) render(event.detail.social);
-  });
 }
 
 function showMenu(actions, account) {
@@ -1878,7 +1787,6 @@ async function renderPage(account, initialRanking) {
       const profile = await api('/api/cami/perfiles/' + path.split('/').at(-1));
       const canvas = profileCanvas(profile, true);
       body.append(canvas);
-      profileFriends(body, canvas, profile);
       body.closest('.workspace').setAttribute('aria-labelledby', 'public-profile-name');
       document.title = profile.name + ' · Atelier de Peluches';
       return;
@@ -1934,7 +1842,6 @@ async function renderPage(account, initialRanking) {
         link('/ajustes#decorar-perfil', 'Decorar perfil', 'secondary'));
       const canvas = profileCanvas(profile);
       body.append(actions, canvas);
-      profileFriends(body, canvas, profile);
     }
   } catch (error) {
     status.textContent = error.message;
