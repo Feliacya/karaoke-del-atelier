@@ -47,6 +47,7 @@ function renderScene(scene, playing = false, contestants) {
       desk.style.setProperty('--seat-x', (100 * row.x[seat % 5] / 1672) + '%');
       desk.style.setProperty('--seat-y', (100 * row.y / 941) + '%');
     }
+    if (final) desk.dataset.place = contestants ? index + 1 : playing ? 1 : index + 1;
     const rank = desk.querySelector('.rank');
     rank.hidden = !final;
     rank.textContent = index + 1 + '.º';

@@ -7,18 +7,26 @@ import { advanceTelephone, roundTimes, telephoneInput, telephoneView } from './t
 import { countLikes, createKaraokeContest, expireKaraoke, finishScore, karaokeInput, karaokeMicAllowed, karaokeView, publicResult, scoring, vote } from './scoring.js';
 import { advanceStitch, stitchInput, stitchView } from './stitch.js';
 import { advanceThinkie, thinkieCapacity, thinkieHostGrace, thinkieInput, thinkieView } from './thinkie.js';
-import { gameRewardState, prepareGameReward, rewardDeadlines, settleGameRewards } from './game-rewards.js';
+import { gameRewardState, prepareGameReward, rewardDeadlines, rewardHealth, settleGameRewards } from './game-rewards.js';
 import { isTopImage, isTopImageUrl, topImage } from './top-images.js';
 export { AtelierHomepage } from './homepage.js';
 
 export default {
-  async fetch(request, env) {
+  async fetch(request, env, ctx) {
     const url = new URL(request.url);
     if (url.pathname === '/api/portada' || url.pathname.startsWith('/api/portada/')) return homepageRoute(request, env, url);
     if (url.pathname.startsWith('/api/cami/')) return camiRoute(request, env, url);
     if (/^\/(?:cuenta|ajustes|rankings|comandos|roles|boosters|tienda|saldo|niveles|perfil\/[0-9]{17,20})$/.test(url.pathname)) {
       url.pathname = '/perfil';
       return env.ASSETS.fetch(new Request(url, request));
+    }
+    if (url.pathname === '/api/juegos/estado-premios' && request.method === 'GET') {
+      const key = new Request(url.origin + url.pathname);
+      const cached = await caches.default.match(key);
+      if (cached) return cached;
+      const response = Response.json(await rewardHealth(env), { headers: { 'Cache-Control': 'public, max-age=60' } });
+      ctx.waitUntil(caches.default.put(key, response.clone()));
+      return response;
     }
     if (url.pathname === '/api/juegos/salas' && request.method === 'GET') {
       const account = await discordIdentity(request, env, { reuseMember: true });

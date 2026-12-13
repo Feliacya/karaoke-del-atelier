@@ -63,18 +63,33 @@ function retryDelay(response) {
   return /^\d+$/.test(retry) ? Number(retry) * 1000 : Math.max(0, Date.parse(retry) - Date.now()) || 0;
 }
 
-async function sendReward(job, env) {
+async function rewardRequest(job, env) {
   let origin;
   try { origin = new URL(env.CAMI_API_ORIGIN?.trim()); } catch {}
   if (origin?.protocol !== 'https:' || origin.username || origin.password || !env.ATELIER_WEB_TOKEN) {
     throw new Error('Conexión con Cami sin configurar');
   }
-  const response = await fetch(new URL('/juegos/recompensas', origin), {
+  return fetch(new URL('/juegos/recompensas', origin), {
     method: 'POST',
     headers: { Authorization: 'Bearer ' + env.ATELIER_WEB_TOKEN, 'Content-Type': 'application/json' },
     body: JSON.stringify({ game: job.game, code: job.code, players: job.players }),
     redirect: 'error', signal: AbortSignal.timeout(rewardTimeoutMs)
   });
+}
+
+export async function rewardHealth(env) {
+  try {
+    // The bot rejects an empty roster before opening a balance transaction.
+    const response = await rewardRequest({ game: 'thinkie', code: 'HealthCheck0', players: [] }, env);
+    const valid = response.status === 400 && typeof (await response.json()).error === 'string';
+    return { reachable: valid, ...(valid ? {} : { status: response.status }) };
+  } catch {
+    return { reachable: false };
+  }
+}
+
+async function sendReward(job, env) {
+  const response = await rewardRequest(job, env);
   if (!response.ok) {
     throw Object.assign(new Error('Cami respondió HTTP ' + response.status), {
       retryAfter: retryDelay(response),

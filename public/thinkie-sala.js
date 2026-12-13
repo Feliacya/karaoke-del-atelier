@@ -274,6 +274,7 @@ if (thinkieRoomMode && parent !== window) {
     if (event.data?.type === 'thinkie-link') {
       shareLink.value = event.data.link;
       shareLink.hidden = false;
+      shareLink.scrollLeft = 0;
       try {
         await navigator.clipboard.writeText(shareLink.value);
         share.textContent = 'Enlace copiado';
