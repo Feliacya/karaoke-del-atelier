@@ -6,10 +6,10 @@
 <meta name="theme-color" content="#101015">
 <title>Juegos del Atelier</title>
 <link rel="icon" type="image/png" href="/atelier/dona-algodon.png">
-<link rel="stylesheet" href="/style.css?v=tres-partidas">
+<link rel="stylesheet" href="/style.css?v=partidas-plegables">
 <link rel="stylesheet" href="/portal.css">
 <script src="/portal.js" defer></script>
-<script src="/app.js?v=thinkie" defer></script>
+<script src="/app.js?v=partidas-plegables" defer></script>
 <script src="/chat.js" defer></script>
 <script src="/tops.js?v=thinkie" defer></script>
 <script src="/drawing.js" defer></script>
@@ -122,11 +122,13 @@
 </div>
 </div>
 </div>
-<section id="room-directory" class="card room-directory" hidden>
-<div class="section-title"><h2>Partidas disponibles</h2><button id="refresh-rooms" class="secondary" type="button">Actualizar</button></div>
-<p id="room-directory-status" role="status"></p>
+<details id="room-directory" class="card room-directory" hidden>
+<summary>Partidas disponibles</summary>
+<div class="room-directory-content">
+<div class="section-title"><p id="room-directory-status" role="status"></p><button id="refresh-rooms" class="secondary" type="button">Actualizar</button></div>
 <ul id="available-rooms"></ul>
-</section>
+</div>
+</details>
 </section>
 <div id="private-room-tools" class="private-room-tools" hidden><button id="private-room-link" class="secondary" type="button">Copiar enlace privado</button></div>
 <section id="studio" hidden>

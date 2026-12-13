@@ -421,6 +421,7 @@ $('back-to-rooms').onclick = () => {
   $('room-password').value = '';
   history.replaceState(null, '', '/juegos');
   setMode(selectedMode);
+  $('room-directory').open = true;
   $('room-directory').scrollIntoView({ block: 'nearest' });
 };
 

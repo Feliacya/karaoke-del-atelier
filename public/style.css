@@ -916,26 +916,25 @@ body.unicarta-table-view {
   .contest-rating-form .contest-ratings { grid-template-columns: repeat(5, minmax(0, 1fr)); }
 }
 
-/* Keep the lobby in one viewport, with its list and expanded settings scrollable. */
-.games-page:has(#lobby:not([hidden])) { height: 100dvh; min-height: 0; overflow: hidden; }
+/* The game selector and the foldable room directory are separate cards. */
 .games-page:has(#lobby:not([hidden])) > main { min-height: 0; display: flex; flex-direction: column; }
 .games-page:has(#lobby:not([hidden])) > .site-footer { padding-block: 6px; font-size: .69rem; }
 .games-page:has(#lobby:not([hidden])) .footer-brand { font-size: .84rem; }
 #lobby {
-  display: flex;
-  flex-direction: column;
-  flex: 1;
-  gap: 9px;
-  max-height: 100%;
+  display: grid;
+  gap: 10px;
   margin: 8px auto;
-  padding: 12px 16px;
-  border-radius: 22px;
-  overflow: auto;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
 }
 #lobby .lobby-controls {
-  min-height: 0;
-  overflow: auto;
-  overscroll-behavior: contain;
+  min-width: 0;
+  padding: 12px 16px;
+  border: 1px solid #ffc9e44d;
+  border-radius: 22px;
+  background: #421331cf;
 }
 #lobby .lobby-heading { margin: 3px auto 5px; }
 #lobby .wordmark { flex-direction: row; gap: .3em; align-items: baseline; transform: rotate(-3deg); }
@@ -961,16 +960,22 @@ body.unicarta-table-view {
 #lobby .room-settings-fields { max-height: min(28dvh, 210px); overflow: auto; overscroll-behavior: contain; }
 #lobby .room-directory {
   --room-row-height: 3.5rem;
-  flex: 1 0 calc(3 * var(--room-row-height) + 3.5rem);
   width: 100%;
-  display: grid;
-  grid-template-rows: auto auto minmax(0, 1fr);
-  padding: 6px 10px;
+  padding: 8px 12px;
   margin: 0;
 }
-#lobby #available-rooms { overflow: auto; overscroll-behavior: contain; }
-#lobby .room-directory .section-title { margin: 0; }
-#lobby .room-directory h2 { font-size: 1rem; }
+#lobby .room-directory summary {
+  padding: 5px 0;
+  cursor: pointer;
+  font-weight: 800;
+}
+#lobby .room-directory-content { margin-top: 5px; }
+#lobby #available-rooms {
+  max-height: calc(3 * var(--room-row-height));
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+#lobby .room-directory .section-title { justify-content: space-between; margin: 0 0 4px; }
 #lobby .room-directory p { margin: 2px 0; font-size: .8rem; }
 #lobby .room-directory li {
   height: var(--room-row-height);
@@ -991,7 +996,8 @@ body.unicarta-table-view {
   .games-page:has(#lobby:not([hidden])) > main { width: calc(100% - 12px); }
   .games-page:has(#lobby:not([hidden])) > .site-footer { width: calc(100% - 16px); justify-content: center; gap: 2px 8px; }
   .games-page:has(#lobby:not([hidden])) .footer-brand { display: none; }
-  #lobby { padding: 7px 8px; margin-block: 5px; gap: 6px; }
+  #lobby { margin-block: 5px; gap: 6px; }
+  #lobby .lobby-controls { padding: 7px 8px; }
   #lobby .lobby-heading { margin-block: 2px 5px; }
   #lobby .lobby-grid { gap: 7px; }
   #lobby :is(.intro, .games-panel) { padding: 6px 8px; }
