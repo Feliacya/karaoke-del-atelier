@@ -316,7 +316,6 @@ async function prepareGameAccount() {
       $('game-account').hidden = false;
     }
     $('entry').hidden = false;
-    $('room-directory').open = false;
     $('room-directory').hidden = false;
     refreshRooms();
     lobbyTimer = setInterval(() => {
@@ -435,9 +434,6 @@ $('private-room-link').onclick = async () => {
 
 $('room-lock').onchange = updatePasswordField;
 $('refresh-rooms').onclick = refreshRooms;
-window.addEventListener('pageshow', event => {
-  if (event.persisted) $('room-directory').open = false;
-});
 $('room-directory').addEventListener('toggle', () => {
   if ($('room-directory').open) refreshRooms();
 });
@@ -448,7 +444,7 @@ $('back-to-rooms').onclick = () => {
   $('room-password').value = '';
   history.replaceState(null, '', '/juegos');
   setMode(selectedMode);
-  $('room-directory').open = false;
+  $('room-directory').open = true;
   $('room-directory').querySelector('summary').focus();
 };
 
