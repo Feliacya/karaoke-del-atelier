@@ -28,15 +28,31 @@ export default {
       ctx.waitUntil(caches.default.put(key, response.clone()));
       return response;
     }
-    if (url.pathname === '/api/juegos/salas' && request.method === 'GET') {
+    if (url.pathname === '/api/juegos/salas' && ['GET', 'DELETE'].includes(request.method)) {
       const account = await discordIdentity(request, env, { reuseMember: true });
       if (account.mode !== 'guest' && !account.user) {
         return Response.json({ error: 'Inicia sesión en Discord para ver las salas.' },
           { status: account.problem === 'discord' || account.mode === 'unavailable' ? 503 : 401 });
       }
+      if (request.method === 'DELETE') {
+        if (request.headers.get('Origin') !== url.origin) {
+          return Response.json({ error: 'Origen inválido.' }, { status: 403 });
+        }
+        const code = url.searchParams.get('sala');
+        if (!roomCode.test(code ?? '')) return Response.json({ error: 'Sala inválida.' }, { status: 400 });
+        const headers = new Headers();
+        if (account.user) headers.set('X-Game-Viewer', account.user.id);
+        else headers.set('X-Room-Token', request.headers.get('X-Room-Token') ?? '');
+        return env.ROOMS.getByName(code).fetch('https://rooms.internal/close-public-room', { method: 'DELETE', headers });
+      }
       const listed = await directory(env).fetch('https://rooms.internal/directory');
       const { rooms } = await listed.json();
-      return Response.json({ rooms: visibleRooms(rooms) },
+      const listings = visibleRooms(rooms).map(({ hostDiscordId, hostMemberId, ...room }) => ({
+        ...room,
+        canDelete: Boolean(account.user && hostDiscordId === account.user.id),
+        guestHost: account.mode === 'guest' ? hostMemberId : undefined
+      }));
+      return Response.json({ rooms: listings },
         { headers: { 'Cache-Control': 'private, no-store' } });
     }
     if (url.pathname === '/api/juegos/imagen' && ['GET', 'POST'].includes(request.method)) {
@@ -230,6 +246,20 @@ function advance(room) {
 export class KaraokeRoom extends DurableObject {
   async fetch(request) {
     const url = new URL(request.url);
+    if (url.pathname === '/close-public-room' && request.method === 'DELETE') {
+      const room = this.ctx.storage.kv.get('room');
+      if (!room) return Response.json({ closed: true }, { headers: { 'Cache-Control': 'no-store' } });
+      const host = room.members.get(room.host);
+      const viewer = request.headers.get('X-Game-Viewer');
+      const authorized = host && (discordMode(this.env) === 'guest'
+        ? host.token && request.headers.get('X-Room-Token') === host.token
+        : viewer && viewer === host.discordId);
+      if (!authorized || (room.visibility && room.visibility !== 'public')) {
+        return Response.json({ error: 'Solo el anfitrión actual puede borrar esta sala pública.' }, { status: 403 });
+      }
+      await this.closeRoom(room, 4004);
+      return Response.json({ closed: true }, { headers: { 'Cache-Control': 'no-store' } });
+    }
     if (url.pathname === '/top-image') return topImage(request, this.ctx.storage, this.ctx.storage.kv.get('room'), discordMode(this.env) === 'guest');
     if (url.pathname === '/directory') {
       if (request.method === 'PUT') {
@@ -277,14 +307,16 @@ export class KaraokeRoom extends DurableObject {
     const signature = JSON.stringify(summary);
     if (this.ctx.storage.kv.get('listingSignature') === signature) return;
     this.ctx.storage.kv.put('listingSignature', signature);
-    this.ctx.waitUntil(directory(this.env).fetch('https://rooms.internal/directory', {
+    const update = directory(this.env).fetch('https://rooms.internal/directory', {
       method: 'PUT', body: JSON.stringify({ code, summary })
     }).then(response => {
       if (!response.ok) throw new Error('No se pudo actualizar la lista de salas.');
     }).catch(error => {
       if (this.ctx.storage.kv.get('listingSignature') === signature) this.ctx.storage.kv.delete('listingSignature');
       console.error(error);
-    }));
+    });
+    this.ctx.waitUntil(update);
+    return update;
   }
 
   async broadcast(room) {
@@ -374,7 +406,7 @@ export class KaraokeRoom extends DurableObject {
     const broadcast = room => this.broadcast(room);
     let room = this.ctx.storage.kv.get('room');
     if (room && this.hostExpired(room, now)) {
-      await this.closeRoom(room, true);
+      await this.closeRoom(room, 4002);
       if (!session.id) return fail('La sala se cerró porque el anfitrión no volvió.');
       return;
     }
@@ -613,30 +645,30 @@ export class KaraokeRoom extends DurableObject {
     else await this.ctx.storage.deleteAlarm();
   }
 
-  async closeRoom(room, hostExpired = false) {
-    this.syncDirectory(room.code, null);
+  async closeRoom(room, closeCode) {
+    const update = this.syncDirectory(room.code, null);
     this.ctx.storage.kv.delete('room');
     for (const prefix of ['telephone:', 'image:']) {
       for (const [key] of this.ctx.storage.kv.list({ prefix })) this.ctx.storage.kv.delete(key);
     }
-    if (hostExpired) {
+    if (closeCode) {
       for (const peer of this.ctx.getWebSockets()) {
         if (peer.readyState === WebSocket.OPEN && room.members.has(peer.deserializeAttachment()?.id)) {
-          peer.close(4002, 'El anfitrión no volvió');
+          peer.close(closeCode, closeCode === 4004 ? 'El anfitrión cerró la sala' : 'El anfitrión no volvió');
         }
       }
     }
-    await this.scheduleRemainingReward();
+    await Promise.all([update, this.scheduleRemainingReward()]);
   }
 
   async alarm() {
     const initial = this.ctx.storage.kv.get('room');
-    if (initial && this.hostExpired(initial, Date.now())) await this.closeRoom(initial, true);
+    if (initial && this.hostExpired(initial, Date.now())) await this.closeRoom(initial, 4002);
     await settleGameRewards(this.ctx, this.env);
     const room = this.ctx.storage.kv.get('room');
     if (!room) return this.scheduleRemainingReward();
     const now = Date.now();
-    if (this.hostExpired(room, now)) return this.closeRoom(room, true);
+    if (this.hostExpired(room, now)) return this.closeRoom(room, 4002);
     for (const [id, member] of room.members) {
       if (member.disconnectedUntil && member.disconnectedUntil <= now) room.members.delete(id);
     }

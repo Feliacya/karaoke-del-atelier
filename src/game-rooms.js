@@ -9,6 +9,7 @@ export function roomSummary(room) {
   if (room.visibility && room.visibility !== 'public') return null;
   const online = [...room.members.values()].filter(member => !member.disconnectedUntil);
   const originalHost = room.members.get(room.originalHost);
+  const currentHost = room.members.get(room.host);
   const hostReturnsBy = originalHost?.disconnectedUntil || undefined;
   const capacity = room.thinkie ? 20 : 10;
   if (!online.length && !hostReturnsBy) return null;
@@ -19,7 +20,8 @@ export function roomSummary(room) {
     code: room.code, visibility: room.visibility ?? 'public',
     mode: room.top ? 'tops' : room.drawing ? 'draw' : room.stitch ? 'stitch' : room.thinkie ? 'thinkie' : 'karaoke',
     title: room.top?.title || room.title || defaultTitle,
-    host: originalHost?.name || room.members.get(room.host)?.name || online[0]?.name, hostReturnsBy: room.thinkie ? undefined : hostReturnsBy,
+    host: currentHost?.name || originalHost?.name || online[0]?.name,
+    hostMemberId: currentHost?.id, hostDiscordId: currentHost?.discordId, hostReturnsBy: room.thinkie ? undefined : hostReturnsBy,
     capacity, count: online.length, locked: Boolean(room.password), drawingMode,
     available: room.members.size < capacity && (!room.thinkie || room.thinkie.phase === 'waiting') && !room.top?.turns && !room.drawing?.telephone && (!room.stitch || room.stitch.phase === 'waiting') && (!room.contest || room.contest.phase === 'songs'),
     karaokeMode: room.contest ? 'points' : undefined

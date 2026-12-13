@@ -985,6 +985,8 @@ body.unicarta-table-view {
   padding: 5px 0;
 }
 #lobby .room-directory li > div { flex: 1 1 0; }
+#lobby .room-directory li > .room-list-actions { display: flex; flex: none; align-items: center; gap: 6px; }
+#lobby .room-delete { color: #ffd2d9; border-color: #ba637b; }
 #lobby .room-directory li :is(strong, small) {
   display: block;
   overflow: hidden;

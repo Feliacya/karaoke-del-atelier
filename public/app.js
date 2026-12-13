@@ -245,6 +245,11 @@ function connect(resume) {
       notice('La sala se abrió en otra pestaña.');
       return;
     }
+    if (event.code === 4004) {
+      forgetSession(roomCode);
+      location.replace('/juegos?conexion=borrada');
+      return;
+    }
     if (event.code === 4002) {
       forgetSession(roomCode);
       location.replace('/juegos?conexion=anfitrion');
@@ -346,9 +351,10 @@ function resumeOnEntry() {
   } catch {}
 }
 const connectionStatus = new URLSearchParams(location.search).get('conexion');
-if (connectionStatus) notice(connectionStatus === 'anfitrion'
-  ? 'La sala se cerró porque el anfitrión no volvió en cinco minutos.'
-  : 'La sesión anterior expiró. Puedes intentar entrar de nuevo.');
+if (connectionStatus) notice({
+  anfitrion: 'La sala se cerró porque el anfitrión no volvió en cinco minutos.',
+  borrada: 'El anfitrión cerró la sala.'
+}[connectionStatus] ?? 'La sesión anterior expiró. Puedes intentar entrar de nuevo.');
 
 function updatePasswordField() {
   const needsPassword = roomCode ? joiningRoom?.locked : $('room-lock').checked;
@@ -376,6 +382,29 @@ function selectRoom(room) {
   $('room-password').value = '';
   setMode(room.mode);
   (room.locked ? $('room-password') : gameAccount ? $('enter') : $('name')).focus();
+}
+
+async function deleteListedRoom(room, button, row) {
+  if (!window.confirm('¿Borrar «' + room.title + '»? La sala se cerrará para todos.')) return;
+  button.disabled = true;
+  try {
+    const session = readSession(room.code);
+    await api('/api/juegos/salas?sala=' + encodeURIComponent(room.code), {
+      method: 'DELETE',
+      headers: session?.token ? { 'X-Room-Token': session.token } : {}
+    });
+    forgetSession(room.code);
+    if (roomCode === room.code) $('back-to-rooms').click();
+    if (new URL($('return-room').href, location.origin).searchParams.get('sala') === room.code) $('return-room').hidden = true;
+    lastListings = undefined;
+    row.remove();
+    notice('Sala borrada.');
+  } catch (error) {
+    notice(error.message);
+  } finally {
+    button.disabled = false;
+    refreshRooms();
+  }
 }
 
 async function refreshRooms() {
@@ -413,7 +442,19 @@ async function refreshRooms() {
       join.disabled = !room.available;
       join.setAttribute('aria-label', join.textContent + ' a ' + room.title);
       join.onclick = () => selectRoom(room);
-      row.append(details, join);
+      const actions = document.createElement('div');
+      actions.className = 'room-list-actions';
+      actions.append(join);
+      if (room.canDelete || (room.guestHost && readSession(room.code)?.id === room.guestHost)) {
+        const remove = document.createElement('button');
+        remove.type = 'button';
+        remove.className = 'secondary room-delete';
+        remove.textContent = 'Borrar sala';
+        remove.setAttribute('aria-label', 'Borrar sala ' + room.title);
+        remove.onclick = () => deleteListedRoom(room, remove, row);
+        actions.append(remove);
+      }
+      row.append(details, actions);
       return row;
     }));
   } catch (error) {
