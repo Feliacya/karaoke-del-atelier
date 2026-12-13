@@ -129,6 +129,7 @@ export function stitchInput(room, member, message, now) {
   if (game.phase !== 'playing' || !game.deadline || game.active !== member.id || message.turn !== game.turn) return false;
   const present = game.order.filter(id => online(room, id));
   if (message.type === 'stitch-pass') {
+    if (game.drawn === undefined) return false;
     game.last = { player: member.id, face: 'pass', at: now, turn: game.turn };
     changeTurn(game, neighbor(game, present, member.id), now);
     return true;

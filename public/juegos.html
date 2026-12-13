@@ -260,7 +260,13 @@
 </div>
 </section>
 <section id="stitch" hidden>
-<div class="room-head"><h1>Unicarta</h1><a href="/juegos" class="secondary">Salir</a></div>
+<div class="room-head">
+<h1>Unicarta</h1>
+<div class="stitch-room-actions">
+<button id="stitch-room-tools" class="secondary" type="button" aria-controls="stitch-sidebar" aria-expanded="false">Sala y chat</button>
+<a href="/juegos" class="secondary">Salir</a>
+</div>
+</div>
 <div class="grid">
 <section class="card rail stitch-table" aria-label="Mesa de Unicarta">
 <div class="section-title"><h2 id="stitch-status" aria-live="polite">Esperando jugadores</h2><span id="stitch-clock" class="count" role="timer" hidden></span></div>
@@ -270,34 +276,38 @@
 <div id="stitch-board" hidden>
 <div id="stitch-victory" class="stitch-victory" hidden></div>
 <div id="stitch-results" hidden></div>
+<div id="stitch-play-area" class="stitch-play-area">
 <div class="stitch-felt">
 <ul id="stitch-seats" class="stitch-seats" aria-label="Jugadores en la mesa"></ul>
 <div class="stitch-center">
 <div class="stitch-pile">
-<button id="stitch-draw" class="stitch-card stitch-back" type="button"><span class="stitch-patch stitch-patch-teddy" aria-hidden="true"></span> Robar carta</button>
+<button id="stitch-draw" class="stitch-card stitch-back" type="button"><span class="stitch-patch stitch-patch-teddy" aria-hidden="true"></span> <span class="stitch-draw-label">Robar carta</span></button>
 <div id="stitch-discard" aria-label="Carta en juego"></div>
 </div>
 <div class="stitch-indicators"><span id="stitch-color"></span><span id="stitch-direction"></span></div>
-</div>
 </div>
 <fieldset id="stitch-colors" hidden><legend>Elige el siguiente color</legend>
 <div id="stitch-color-cards"></div>
 <button id="stitch-cancel-color" class="secondary" type="button">Cancelar</button>
 </fieldset>
-<div class="stitch-turn-controls">
-<p id="stitch-drawn-note" hidden>Puedes jugar la carta que robaste o saltar el turno.</p>
-<button id="stitch-pass" class="secondary" type="button" hidden>Saltar turno</button>
 </div>
+<div class="stitch-player-zone">
+<div class="stitch-turn-controls">
 <h3 id="stitch-hand-title">Tu mano <span class="stitch-seat-count" id="stitch-hand-count"></span></h3>
-<div id="stitch-hand" class="stitch-hand"></div>
+<button id="stitch-pass" class="secondary" type="button" hidden>Pasar</button>
+</div>
+<p id="stitch-drawn-note" hidden>Puedes jugar la carta que robaste o pasar.</p>
+<div id="stitch-hand" class="stitch-hand" role="group" aria-labelledby="stitch-hand-title"></div>
+</div>
+</div>
 </div>
 </section>
-<aside>
+<aside id="stitch-sidebar" aria-label="Sala de Unicarta" tabindex="-1">
 <section class="card rail people"><div class="section-title"><h2>Participantes</h2><span id="stitch-count" class="count"></span></div><ul id="stitch-members"></ul></section>
 <div id="stitch-chat"></div>
 <details class="card rail stitch-rules">
 <summary>Cómo jugar</summary>
-<p>Empiezas con seis cartas. Puedes jugar por color, número o símbolo. Si robas una carta compatible, puedes jugar esa carta o saltar el turno. Gana quien se quede sin cartas.</p>
+<p>Empiezas con seis cartas. Puedes jugar por color, número o símbolo. Para pasar, primero roba una carta. Si es compatible, puedes jugarla o pasar. Si no encaja, el turno avanza automáticamente. Gana quien se quede sin cartas.</p>
 <p>Salto omite el turno siguiente. Con dos jugadores, Reversa también lo omite. Cambio de color y +4 permiten elegir el color. +2 y +4 hacen que la siguiente persona robe esa cantidad.</p>
 </details>
 </aside>

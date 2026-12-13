@@ -119,7 +119,7 @@ function stitchDuration() {
 
 function stitchCenter(element) {
   const box = element?.getBoundingClientRect();
-  if (!box?.width || box.bottom < 0 || box.top > innerHeight) return;
+  if (!box?.width || box.bottom < 0 || box.top > innerHeight || box.right < 0 || box.left > innerWidth) return;
   return { x: box.left + box.width / 2, y: box.top + box.height / 2, width: box.width };
 }
 
@@ -279,7 +279,8 @@ function renderStitch(view) {
   const previous = stitchTurn;
   const action = view.last;
   const canAnimate = stitchConnected && !matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const freshAction = canAnimate && action?.at && action.turn !== previous?.last?.turn;
+  const newAction = action?.at && action.turn !== previous?.last?.turn;
+  const freshAction = canAnimate && newAction;
   const playedFrom = freshAction && action.player === self && view.top
     ? stitchCenter($('stitch-hand').querySelector('[data-card="' + view.top.id + '"]')) : undefined;
   stitchConnected = true;
@@ -302,6 +303,12 @@ function renderStitch(view) {
     }
   });
   const finished = view.phase === 'finished';
+  document.body.classList.toggle('unicarta-table-view', !waiting && !$('stitch').hidden);
+  const playArea = $('stitch-play-area');
+  if (!finished) playArea.hidden = false;
+  else if (freshAction) {
+    setTimeout(() => { if (stitchTurn?.phase === 'finished') playArea.hidden = true; }, stitchDuration());
+  } else if (previous?.phase !== 'finished') playArea.hidden = true;
   const present = members.filter(member => member.online !== false).length;
   $('stitch-status').textContent = waiting ? 'Esperando jugadores' : finished ?
     (view.winner ? '¡Ganó ' + playerName(view.winner) + '!' : 'Partida terminada') :
@@ -312,7 +319,7 @@ function renderStitch(view) {
   $('stitch-board').hidden = waiting;
   if (!waiting) renderStitchSeats(members, view);
   $('stitch-draw').disabled = !(view.canDraw ?? view.canPlay);
-  $('stitch-pass').hidden = !view.canPlay;
+  $('stitch-pass').hidden = !view.afterDraw;
   $('stitch-drawn-note').hidden = !view.afterDraw;
   $('stitch-draw').hidden = finished;
   $('stitch-count').textContent = present + ' / 10';
@@ -347,7 +354,13 @@ function renderStitch(view) {
     if (freshAction) fadeGame(event, 320);
   }
   $('stitch-colors').hidden = stitchWildCard === undefined;
-  $('stitch-hand').replaceChildren(...view.hand.map(card => stitchCard(card, card.playable)));
+  const hand = $('stitch-hand');
+  const focusedCard = hand.contains(document.activeElement) ? document.activeElement.dataset.card : undefined;
+  const handScroll = hand.scrollLeft;
+  hand.replaceChildren(...view.hand.map(card => stitchCard(card, card.playable)));
+  hand.scrollLeft = newAction && action.face === 'draw' && action.player === self && view.afterDraw
+    ? hand.scrollWidth : handScroll;
+  if (focusedCard !== undefined) hand.querySelector('[data-card="' + focusedCard + '"]:enabled')?.focus({ preventScroll: true });
   if (view.top) {
     $('stitch-discard').replaceChildren(stitchCard(view.top));
     const [name, icon] = stitchColors[view.color];
@@ -423,3 +436,23 @@ $('stitch-cancel-color').onclick = () => {
   card?.setAttribute('aria-expanded', 'false');
   card?.focus();
 };
+
+const stitchTools = $('stitch-room-tools');
+const stitchSidebar = $('stitch-sidebar');
+const compactStitchRoom = matchMedia('(max-width: 800px)');
+
+function setStitchSidebar(open) {
+  stitchTools.setAttribute('aria-expanded', String(open));
+  stitchTools.textContent = open ? 'Volver a la mesa' : 'Sala y chat';
+  $('stitch').querySelector('.stitch-table').inert = open;
+  if (open) stitchSidebar.focus({ preventScroll: true });
+}
+
+stitchTools.onclick = () => setStitchSidebar(stitchTools.getAttribute('aria-expanded') !== 'true');
+compactStitchRoom.addEventListener('change', () => setStitchSidebar(false));
+$('stitch').addEventListener('keydown', event => {
+  if (event.key === 'Escape' && stitchTools.getAttribute('aria-expanded') === 'true') {
+    setStitchSidebar(false);
+    stitchTools.focus();
+  }
+});
