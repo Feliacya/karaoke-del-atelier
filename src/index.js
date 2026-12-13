@@ -7,6 +7,7 @@ import { advanceTelephone, roundTimes, telephoneInput, telephoneView } from './t
 import { countLikes, createKaraokeContest, expireKaraoke, finishScore, karaokeInput, karaokeMicAllowed, karaokeView, publicResult, scoring, vote } from './scoring.js';
 import { advanceStitch, stitchInput, stitchView } from './stitch.js';
 import { advanceThinkie, thinkieCapacity, thinkieHostGrace, thinkieInput, thinkieView } from './thinkie.js';
+import { gameRewardState, prepareGameReward, rewardDeadlines, settleGameRewards } from './game-rewards.js';
 import { isTopImage, isTopImageUrl, topImage } from './top-images.js';
 export { AtelierHomepage } from './homepage.js';
 
@@ -80,8 +81,6 @@ export default {
 
 const reconnectMs = 120000;
 const hostReconnectMs = 300000;
-const rewardTimeoutMs = 10000;
-const maxRewardAttempts = 8;
 const karaokeReactions = new Set(['applause', 'hundred', 'celebrate', 'heart', 'fire']);
 const chatLimit = 50;
 const chatLength = 500;
@@ -287,21 +286,20 @@ export class KaraokeRoom extends DurableObject {
     expireKaraoke(room, now);
     this.ctx.storage.kv.put('room', room);
     this.syncDirectory(room.code, roomSummary(room));
-    const newReward = this.prepareRewards(room);
+    prepareGameReward(room, this.ctx.storage.kv, now);
     const deadlines = [...room.members.values()].map(member => member.disconnectedUntil).filter(Boolean);
     if (Number.isFinite(room.top?.active?.endsAt)) deadlines.push(room.top.active.endsAt);
     if (room.drawing?.telephone?.deadline) deadlines.push(room.drawing.telephone.deadline);
     if (room.contest?.deadline) deadlines.push(room.contest.deadline);
     if (room.stitch?.deadline) deadlines.push(room.stitch.deadline);
     if (room.thinkie?.deadline) deadlines.push(room.thinkie.deadline);
-    const reward = this.ctx.storage.kv.get('reward');
-    if (reward?.next) deadlines.push(newReward ? reward.next + rewardTimeoutMs + 2000 : reward.next);
+    deadlines.push(...rewardDeadlines(this.ctx.storage.kv));
     if (deadlines.length) await this.ctx.storage.setAlarm(Math.max(Date.now(), Math.min(...deadlines)));
     else await this.ctx.storage.deleteAlarm();
     // A newer input may have arrived while the alarm write was pending.
     room = this.ctx.storage.kv.get('room');
     if (!room) return;
-    this.sendToRoom(room, { ...publicState(room), rewards: this.rewardState(room) });
+    this.sendToRoom(room, { ...publicState(room), rewards: gameRewardState(room, this.ctx.storage.kv) });
     if (room.contest || room.top?.scoring || room.stitch || room.thinkie) {
       for (const peer of this.ctx.getWebSockets()) {
         const id = peer.deserializeAttachment()?.id;
@@ -322,89 +320,6 @@ export class KaraokeRoom extends DurableObject {
         const id = peer.deserializeAttachment()?.id;
         if (room.members.has(id)) send(peer, { type: 'telephone', ...(shared ?? telephoneView(room, id, this.ctx.storage.kv)) });
       }
-    }
-    if (newReward) {
-      await this.settleRewards();
-      const latest = this.ctx.storage.kv.get('room');
-      if (latest) await this.broadcast(latest);
-    }
-  }
-
-  prepareRewards(room) {
-    if (this.ctx.storage.kv.get('reward')) return;
-    const game = room.stitch ? 'stitch' : room.contest ? 'karaoke' : room.top ? 'tops' : 'draw';
-    const result = room.stitch?.result ?? (room.contest?.scores ?? room.top?.scoring ?? room.drawing?.telephone?.scoring)?.result;
-    if (!result) return;
-    const players = result.filter(player => player.discordId).map(player => ({
-      id: player.discordId, score: game === 'stitch' ? Number(player.id === room.stitch.winner) : player.score
-    }));
-    if (game === 'stitch' && (!room.stitch.playedOut || !players.some(player => player.score === 1))) {
-      this.ctx.storage.kv.put('reward', { skipped: true });
-      return;
-    }
-    this.ctx.storage.kv.put('reward', players.length >= 2 ?
-      { game, code: room.code, players, next: Date.now(), attempts: 0 } : { skipped: true });
-    return players.length >= 2;
-  }
-
-  rewardState(room) {
-    const reward = this.ctx.storage.kv.get('reward');
-    if (!reward) return;
-    if (reward.payouts) {
-      const players = room.stitch ? Object.fromEntries(room.stitch.result.map(player => [player.id, player])) :
-        (room.contest?.scores ?? room.top?.scoring ?? room.drawing?.telephone?.scoring).players;
-      return { payouts: Object.fromEntries(Object.entries(players).map(([id, player]) => [id, reward.payouts[player.discordId] ?? 0])) };
-    }
-    return { status: reward.skipped ? 'skipped' : reward.failed ? 'failed' : reward.attempts ? 'retrying' : 'pending' };
-  }
-
-  async settleRewards() {
-    const job = this.ctx.storage.kv.get('reward');
-    if (!job?.next || job.next > Date.now()) return;
-    // Keep a durable fallback if the request is interrupted before saving the receipt.
-    job.next = Date.now() + rewardTimeoutMs + 2000;
-    this.ctx.storage.kv.put('reward', job);
-    await this.ctx.storage.setAlarm(job.next);
-    let retryAfterMs = 0;
-    try {
-      const origin = URL.parse(this.env.CAMI_API_ORIGIN?.trim() || '');
-      if (origin?.protocol !== 'https:' || !this.env.ATELIER_WEB_TOKEN) {
-        this.ctx.storage.kv.put('reward', { failed: true });
-        console.error('Recompensas sin configurar', job.code);
-        return;
-      }
-      const url = new URL('/juegos/recompensas', origin);
-      const response = await fetch(url, {
-        method: 'POST', headers: { Authorization: 'Bearer ' + this.env.ATELIER_WEB_TOKEN, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ game: job.game, code: job.code, players: job.players }),
-        redirect: 'error', signal: AbortSignal.timeout(rewardTimeoutMs)
-      });
-      if (response.status >= 400 && response.status < 500 && ![408, 429].includes(response.status)) {
-        this.ctx.storage.kv.put('reward', { failed: true });
-        console.error('Resultado de juego rechazado', job.game, job.code, response.status);
-        return;
-      }
-      if (!response.ok) {
-        const retryAfter = response.headers.get('Retry-After');
-        if (retryAfter) {
-          retryAfterMs = /^\d+$/.test(retryAfter) ? Number(retryAfter) * 1000 :
-            Math.max(0, Date.parse(retryAfter) - Date.now()) || 0;
-        }
-        throw new Error('Cami respondió ' + response.status);
-      }
-      const { payouts } = await response.json();
-      if (!payouts || job.players.some(player => !Number.isSafeInteger(payouts[player.id]))) throw new Error('Recibo inválido');
-      this.ctx.storage.kv.put('reward', { payouts });
-    } catch (error) {
-      job.attempts++;
-      if (job.attempts >= maxRewardAttempts) {
-        this.ctx.storage.kv.put('reward', { failed: true });
-        console.error('Se agotaron los intentos de abono', job.code, error.message);
-        return;
-      }
-      job.next = Date.now() + Math.min(3600000, Math.max(retryAfterMs, 5000 * 2 ** job.attempts));
-      this.ctx.storage.kv.put('reward', job);
-      console.error('Premios pendientes', job.game, job.code, job.attempts, error.message);
     }
   }
 
@@ -685,9 +600,9 @@ export class KaraokeRoom extends DurableObject {
   }
 
   async scheduleRemainingReward() {
-    const reward = this.ctx.storage.kv.get('reward');
-    if (reward?.next) await this.ctx.storage.setAlarm(reward.next);
-    else this.ctx.storage.kv.delete('reward');
+    const deadlines = rewardDeadlines(this.ctx.storage.kv);
+    if (deadlines.length) await this.ctx.storage.setAlarm(Math.max(Date.now(), Math.min(...deadlines)));
+    else await this.ctx.storage.deleteAlarm();
   }
 
   async closeRoom(room, hostExpired = false) {
@@ -709,7 +624,7 @@ export class KaraokeRoom extends DurableObject {
   async alarm() {
     const initial = this.ctx.storage.kv.get('room');
     if (initial && this.hostExpired(initial, Date.now())) await this.closeRoom(initial, true);
-    await this.settleRewards();
+    await settleGameRewards(this.ctx, this.env);
     const room = this.ctx.storage.kv.get('room');
     if (!room) return this.scheduleRemainingReward();
     const now = Date.now();

@@ -42,11 +42,12 @@ if (new URLSearchParams(location.search).has('sala') && parent !== window) {
     return node;
   }
 
-  function drawRankList(target, players, points) {
+  function drawRankList(target, players, points, payouts) {
     target.replaceChildren(...players.map((player, index) => {
       const row = document.createElement('li');
       row.append(textElement('b', index + 1, 'place'), picture(player),
         textElement('span', player.name), textElement('strong', points(player) + ' pts'));
+      if (payouts?.[player.id]) row.append(textElement('small', '+' + payouts[player.id].toLocaleString('es') + ' botones'));
       return row;
     }));
   }
@@ -168,7 +169,7 @@ if (new URLSearchParams(location.search).has('sala') && parent !== window) {
     frame = requestAnimationFrame(refreshClock);
   }
 
-  function renderRoom({ view, members, host, visibility, offset: serverOffset }) {
+  function renderRoom({ view, members, host, visibility, offset: serverOffset, rewards }) {
     connected = true;
     offset = serverOffset;
     snapshot = view;
@@ -206,7 +207,15 @@ if (new URLSearchParams(location.search).has('sala') && parent !== window) {
       finalTitle.textContent = view.players[0] ? '¡' + view.players[0].name + ' ganó Thinkie!' : 'Partida terminada';
       finalScore.hidden = true;
       finalRanking.hidden = false;
-      drawRankList(finalRanking, view.players, player => player.score);
+      drawRankList(finalRanking, view.players, player => player.score, rewards?.payouts);
+      const payoutStatus = document.getElementById('thinkie-payout');
+      payoutStatus.textContent = ({
+        pending: 'Abonando los botones…',
+        retrying: 'Abono pendiente. Se reintentará automáticamente.',
+        failed: 'No se pudo registrar el premio.',
+        skipped: 'Los premios requieren al menos dos participantes con Discord.'
+      })[rewards?.status] ?? '';
+      payoutStatus.hidden = !payoutStatus.textContent;
       return;
     }
     if (changed && view.phase === 'on-air') setPhaseCard('on-air', 'Thinkie', '¡Al aire!', '', 'ui_on_air_lightbox');

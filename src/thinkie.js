@@ -123,7 +123,11 @@ export function advanceThinkie(room, now) {
     case 'round-summary':
       game.index++;
       if (game.index < game.questions.length) prepare(game, now);
-      else phase(game, 'finished', now);
+      else {
+        game.result = standings(game);
+        game.winner = game.result[0]?.id;
+        phase(game, 'finished', now);
+      }
       break;
   }
 }
@@ -133,10 +137,12 @@ export function thinkieInput(room, member, message, now) {
   if (message.type === 'thinkie-start' && game.phase === 'waiting' && room.host === member.id) {
     const online = [...room.members.values()].filter(player => !player.disconnectedUntil);
     const players = Object.fromEntries(online.map((player, seat) => [player.id, {
-      id: player.id, name: player.name, avatar: player.avatar, seat,
+      id: player.id, name: player.name, avatar: player.avatar, discordId: player.discordId, seat,
       eliminated: rounds, score: 0, roundScore: 0, roundTime: 0, correct: 0, time: 0, help: {},
     }]));
-    room.thinkie = { phase: 'countdown', deadline: now + 2400, index: 0, questions: questionSet(),
+    const matchCode = btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(9))))
+      .replaceAll('+', '-').replaceAll('/', '_');
+    room.thinkie = { phase: 'countdown', matchCode, deadline: now + 2400, index: 0, questions: questionSet(),
       players, answers: {}, canEliminate: online.length >= 6 };
     return true;
   }
@@ -169,7 +175,7 @@ export function thinkieView(room, id, now) {
   if (!game.players) return base;
   const player = game.players[id];
   const ordered = standings(game);
-  const players = ordered.map(({ help, hiddenOptions, roundScore, roundTime, ...entry }) => entry);
+  const players = ordered.map(({ help, hiddenOptions, roundScore, roundTime, discordId, ...entry }) => entry);
   if (game.phase === 'finished') return { ...base, players };
   if (['countdown', 'on-air'].includes(game.phase)) return { ...base, players };
   const question = game.questions[game.index];

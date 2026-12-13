@@ -1,0 +1,118 @@
+const rewardTimeoutMs = 10000;
+const retentionMs = 7 * 24 * 60 * 60 * 1000;
+const prefix = 'reward-job:';
+
+function rewardMatch(room) {
+  if (room.thinkie) return room.thinkie.result && {
+    game: 'thinkie', code: room.thinkie.matchCode, result: room.thinkie.result,
+    winner: room.thinkie.winner, eligible: true
+  };
+  if (room.stitch) return room.stitch.result && {
+    game: 'stitch', code: room.code, result: room.stitch.result,
+    winner: room.stitch.winner, eligible: room.stitch.playedOut
+  };
+  const result = (room.contest?.scores ?? room.top?.scoring ?? room.drawing?.telephone?.scoring)?.result;
+  return result && { game: room.contest ? 'karaoke' : room.top ? 'tops' : 'draw', code: room.code, result, eligible: true };
+}
+
+const keyFor = match => match.game === 'thinkie' ? prefix + match.code : 'reward';
+
+export function prepareGameReward(room, storage, now) {
+  const match = rewardMatch(room);
+  if (!match?.code) return;
+  const key = keyFor(match);
+  const existing = storage.get(key);
+  // Older terminal failures dropped the request. Recover it from the saved final standings.
+  if (existing && (!existing.failed || existing.players)) return;
+  const players = match.result.filter(player => /^[0-9]{17,20}$/.test(player.discordId ?? '')).map(player => ({
+    id: player.discordId, score: match.winner ? Number(player.id === match.winner) : player.score
+  }));
+  if (!match.eligible || players.length < 2 || (match.winner && !players.some(player => player.score === 1))) {
+    storage.put(key, { skipped: true });
+    return;
+  }
+  storage.put(key, { game: match.game, code: match.code, players, queued: now, next: now, attempts: 0 });
+}
+
+export function gameRewardState(room, storage) {
+  const match = rewardMatch(room);
+  if (!match?.code) return;
+  const reward = storage.get(keyFor(match));
+  if (!reward) return;
+  if (reward.payouts) return {
+    code: match.code,
+    payouts: Object.fromEntries(match.result.map(player => [player.id, reward.payouts[player.discordId] ?? 0]))
+  };
+  return { status: reward.skipped ? 'skipped' : reward.failed ? 'failed' : reward.attempts ? 'retrying' : 'pending' };
+}
+
+function jobs(storage) {
+  const previous = storage.get('reward');
+  const current = storage.list({ prefix });
+  if (previous) current.set('reward', previous);
+  return current;
+}
+
+export function rewardDeadlines(storage) {
+  return [...jobs(storage).values()].map(job => job.next).filter(Boolean);
+}
+
+function retryDelay(response) {
+  const retry = response.headers.get('Retry-After');
+  if (!retry) return 0;
+  return /^\d+$/.test(retry) ? Number(retry) * 1000 : Math.max(0, Date.parse(retry) - Date.now()) || 0;
+}
+
+async function sendReward(job, env) {
+  let origin;
+  try { origin = new URL(env.CAMI_API_ORIGIN?.trim()); } catch {}
+  if (origin?.protocol !== 'https:' || origin.username || origin.password || !env.ATELIER_WEB_TOKEN) {
+    throw new Error('Conexión con Cami sin configurar');
+  }
+  const response = await fetch(new URL('/juegos/recompensas', origin), {
+    method: 'POST',
+    headers: { Authorization: 'Bearer ' + env.ATELIER_WEB_TOKEN, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ game: job.game, code: job.code, players: job.players }),
+    redirect: 'error', signal: AbortSignal.timeout(rewardTimeoutMs)
+  });
+  if (!response.ok) {
+    throw Object.assign(new Error('Cami respondió HTTP ' + response.status), {
+      retryAfter: retryDelay(response),
+      permanent: [400, 409, 422].includes(response.status)
+    });
+  }
+  const { payouts } = await response.json();
+  if (!payouts || job.players.some(player => !Number.isSafeInteger(payouts[player.id]) || payouts[player.id] <= 0)) {
+    throw new Error('Recibo de abono inválido');
+  }
+  return payouts;
+}
+
+export async function settleGameRewards(ctx, env) {
+  const storage = ctx.storage.kv;
+  for (const [key] of jobs(storage)) {
+    const job = storage.get(key);
+    const now = Date.now();
+    if (!job?.next || job.next > now) continue;
+    job.queued ??= now;
+    job.next = now + rewardTimeoutMs + 2000;
+    storage.put(key, job);
+    // Persist a wake-up before the request, without replacing an earlier game alarm.
+    const alarm = await ctx.storage.getAlarm();
+    if (alarm === null || alarm <= now || alarm > job.next) await ctx.storage.setAlarm(job.next);
+    try {
+      const payouts = await sendReward(job, env);
+      storage.put(key, { payouts });
+    } catch (error) {
+      job.attempts++;
+      if (error.permanent || now - job.queued >= retentionMs) {
+        delete job.next;
+        job.failed = true;
+      } else {
+        job.next = Date.now() + Math.max(error.retryAfter ?? 0, Math.min(3600000, 5000 * 2 ** Math.min(10, job.attempts)));
+      }
+      storage.put(key, job);
+      console.error('Abono de partida', job.game, job.code, job.attempts, error.message);
+    }
+  }
+}

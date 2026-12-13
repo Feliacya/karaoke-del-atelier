@@ -86,12 +86,19 @@ let preferredName;
 let gameAccount;
 
 let latestThinkie;
+let receivedThinkieReward;
 const thinkieFrame = $('thinkie-frame');
 
 function sendThinkieView() {
   if (!latestThinkie || !state?.thinkie) return;
   thinkieFrame.contentWindow?.postMessage({ type: 'thinkie-view', view: latestThinkie,
-    members: state.members, host: state.host, offset: clockOffset, visibility: state.visibility }, location.origin);
+    members: state.members, host: state.host, offset: clockOffset, visibility: state.visibility,
+    rewards: state.rewards }, location.origin);
+  const receipt = state.rewards;
+  if (receipt?.payouts?.[self] && receipt.code !== receivedThinkieReward) {
+    receivedThinkieReward = receipt.code;
+    api('/api/cami/saldo').then(data => updateHeaderBalance(data.balance)).catch(() => {});
+  }
 }
 
 thinkieFrame.addEventListener('load', sendThinkieView);
