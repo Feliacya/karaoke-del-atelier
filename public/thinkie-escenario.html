@@ -17,13 +17,20 @@
       <button type="button" data-scene="final" aria-pressed="false">Podio final</button>
     </div>
   </header>
+  <section class="contestants" aria-label="Atriles de los participantes">
+    <ul id="desks" class="desks" tabindex="0" aria-label="Participantes de muestra"></ul>
+  </section>
   <section id="question" class="screen" aria-labelledby="question-title">
+    <div class="question-panel">
     <div class="screen-top">
       <span class="category"><img src="/atelier/thinkie/ciencia.webp" alt="" width="36" height="36">Ciencia</span>
       <span class="progress">Ronda 2 · Pregunta 3 de 5</span>
       <span class="clock" aria-label="12 segundos">12<small>s</small></span>
     </div>
     <h2 id="question-title">¿Qué planeta tiene el día más corto?</h2>
+    <img class="host" src="/atelier/thinkie/thinkie.webp" alt="">
+    </div>
+    <div class="answer-controls">
     <ol class="answers">
       <li><span>A</span> Tierra</li><li><span>B</span> Marte</li>
       <li><span>C</span> Júpiter</li><li><span>D</span> Neptuno</li>
@@ -33,14 +40,11 @@
       <li><img src="/atelier/thinkie/publico.webp" alt="">Público</li>
       <li><img src="/atelier/thinkie/llamada.webp" alt="">Llamar a Thinkie</li>
     </ul>
-    <img class="host" src="/atelier/thinkie/thinkie.webp" alt="">
+    </div>
   </section>
   <section id="final" class="screen final-screen" hidden aria-labelledby="final-title">
     <span>FINAL</span>
     <h2 id="final-title">¡Maya gana Thinkie!</h2>
-  </section>
-  <section class="contestants" aria-label="Atriles de los participantes">
-    <ul id="desks" class="desks" tabindex="0" aria-label="Participantes de muestra"></ul>
   </section>
 </main>
 <template id="desk-template">
