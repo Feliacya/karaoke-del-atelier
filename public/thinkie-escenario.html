@@ -4,12 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Plató 2D · Thinkie</title>
-<link rel="stylesheet" href="/thinkie-escenario.css">
-<script src="/thinkie-escenario.js" defer></script>
+<link rel="stylesheet" href="/thinkie-escenario.css?v=platopantalla">
+<script src="/thinkie-escenario.js?v=platopantalla" defer></script>
 </head>
 <body>
 <main class="stage" aria-label="Prototipo del plató de Thinkie">
-  <div class="lighting" aria-hidden="true"><i></i><i></i><i></i></div>
   <header class="stage-header">
     <h1><img src="/atelier/thinkie/emblema.webp" alt="Thinkie" width="72" height="72">Plató 2D</h1>
     <div class="view-switch" role="group" aria-label="Vista del plató">
@@ -18,13 +17,13 @@
     </div>
   </header>
   <section class="contestants" aria-label="Atriles de los participantes">
-    <svg class="set-lights" viewBox="0 0 1672 580" aria-hidden="true">
+    <svg class="set-lights" viewBox="0 0 1672 941" preserveAspectRatio="none" aria-hidden="true">
       <defs>
         <filter id="neon-only" color-interpolation-filters="sRGB">
           <feColorMatrix type="matrix" values="0 0 0 0 0  0 0 0 0 1  0 0 0 0 1  -6 6 0 0 -3"/>
         </filter>
         <clipPath id="neon-area">
-          <path clip-rule="evenodd" d="M0 0H1672V580H0Z M740 25H933V223H740Z"/>
+          <path clip-rule="evenodd" d="M0 0H1672V941H0Z M740 25H933V223H740Z"/>
         </clipPath>
       </defs>
       <g clip-path="url(#neon-area)">
@@ -37,21 +36,22 @@
     <div class="question-panel">
     <div class="screen-top">
       <span class="category"><img src="/atelier/thinkie/ciencia.webp" alt="" width="36" height="36">Ciencia</span>
-      <span class="progress">Ronda 2 · Pregunta 3 de 5</span>
+      <span class="progress" aria-label="Ronda 2, pregunta 3 de 5">Ronda 2 <span class="round-dots" aria-hidden="true">● ● <b>●</b> ○ ○</span> 3/5</span>
       <span class="clock" aria-label="12 segundos">12<small>s</small></span>
     </div>
     <h2 id="question-title">¿Qué planeta tiene el día más corto?</h2>
     <img class="host" src="/atelier/thinkie/thinkie.webp" alt="">
     </div>
+    <div class="time-track" aria-hidden="true"></div>
     <div class="answer-controls">
     <ol class="answers">
-      <li><span>A</span> Tierra</li><li><span>B</span> Marte</li>
-      <li><span>C</span> Júpiter</li><li><span>D</span> Neptuno</li>
+      <li><span>A</span> Tierra <kbd aria-hidden="true">1</kbd></li><li><span>B</span> Marte <kbd aria-hidden="true">2</kbd></li>
+      <li><span>C</span> Júpiter <kbd aria-hidden="true">3</kbd></li><li><span>D</span> Neptuno <kbd aria-hidden="true">4</kbd></li>
     </ol>
     <ul class="lifelines" aria-label="Comodines">
       <li><img src="/atelier/thinkie/mitad.webp" alt="">50/50</li>
       <li><img src="/atelier/thinkie/publico.webp" alt="">Público</li>
-      <li><img src="/atelier/thinkie/llamada.webp" alt="">Llamar a Thinkie</li>
+      <li><img src="/atelier/thinkie/llamada.webp" alt="">Llamar</li>
     </ul>
     </div>
   </section>

@@ -3,7 +3,7 @@ const names = ['Maya', 'Fibi', 'Luna', 'Mar', 'Nico', 'Sol', 'Dani', 'Ari', 'Noa
 const desks = document.getElementById('desks');
 const buttons = document.querySelectorAll('[data-scene]');
 const template = document.getElementById('desk-template');
-// Coordinates of the nameplates in the 1672 × 580 visible crop.
+// Coordinates of the nameplates in the 1672 × 941 stage image.
 const rows = [
   { x: [503, 661, 836, 1010, 1169], y: 245 },
   { x: [460, 645, 837, 1028, 1215], y: 313 },
@@ -25,7 +25,7 @@ function renderScene(scene) {
     if (!final) {
       const row = rows[Math.floor(index / 5)];
       desk.style.setProperty('--seat-x', (100 * row.x[index % 5] / 1672) + '%');
-      desk.style.setProperty('--seat-y', (100 * row.y / 580) + '%');
+      desk.style.setProperty('--seat-y', (100 * row.y / 941) + '%');
     }
     const rank = desk.querySelector('.rank');
     rank.hidden = !final;
