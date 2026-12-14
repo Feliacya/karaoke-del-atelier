@@ -1797,7 +1797,36 @@ async function plushmakerTools(body) {
   const message = make('textarea');
   Object.assign(message, { rows: 4, maxLength: 2000, required: true });
   field(sendForm, 'URL del webhook', 'plushmaker-webhook', url);
-  field(sendForm, 'Mensaje', 'plushmaker-message', message);
+  field(sendForm, 'Mensaje fuera del embed', 'plushmaker-message', message);
+
+  const includeEmbed = make('input');
+  includeEmbed.type = 'checkbox';
+  const embedToggle = make('label', '', 'plushmaker-embed-toggle');
+  embedToggle.append(includeEmbed, document.createTextNode('Agregar embed'));
+  const embedFields = make('fieldset', '', 'plushmaker-form plushmaker-embed-fields');
+  embedFields.append(make('legend', 'Contenido del embed'));
+  const embedTitle = make('input');
+  embedTitle.maxLength = 256;
+  const embedDescription = make('textarea');
+  Object.assign(embedDescription, { rows: 4, maxLength: 4096 });
+  const embedFooter = make('input');
+  embedFooter.maxLength = 2048;
+  const embedImage = make('input');
+  Object.assign(embedImage, { type: 'url', maxLength: 1500, placeholder: 'https://…' });
+  const embedColor = make('input');
+  Object.assign(embedColor, { type: 'color', defaultValue: '#a83773' });
+  field(embedFields, 'Título', 'plushmaker-embed-title', embedTitle);
+  field(embedFields, 'Mensaje del embed', 'plushmaker-embed-description', embedDescription);
+  field(embedFields, 'Pie del embed', 'plushmaker-embed-footer', embedFooter);
+  field(embedFields, 'URL de la imagen', 'plushmaker-embed-image', embedImage);
+  field(embedFields, 'Color', 'plushmaker-embed-color', embedColor);
+  function toggleEmbed() {
+    embedFields.hidden = embedFields.disabled = !includeEmbed.checked;
+    message.required = !includeEmbed.checked;
+  }
+  includeEmbed.onchange = toggleEmbed;
+  toggleEmbed();
+  sendForm.append(embedToggle, embedFields);
   const send = make('button', 'Enviar mensaje', 'primary');
   const sendStatus = status();
   sendForm.append(send, sendStatus);
@@ -1806,10 +1835,15 @@ async function plushmakerTools(body) {
     send.disabled = true;
     sendStatus.textContent = 'Enviando…';
     try {
+      const payload = { url: url.value, message: message.value };
+      if (includeEmbed.checked) {
+        payload.embed = { title: embedTitle.value, description: embedDescription.value,
+          footer: embedFooter.value, image: embedImage.value, color: embedColor.value };
+      }
       await api('/api/cami/plushmaker/webhook', { method: 'POST', headers: json,
-        body: JSON.stringify({ url: url.value, message: message.value }) });
-      message.value = '';
-      url.value = '';
+        body: JSON.stringify(payload) });
+      sendForm.reset();
+      toggleEmbed();
       sendStatus.textContent = 'Mensaje enviado a Discord.';
     } catch (error) {
       sendStatus.textContent = error.message;

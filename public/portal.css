@@ -436,6 +436,10 @@
 .plushmaker-card { display: grid; gap: 12px; min-width: 0; }
 .plushmaker-card h2, .plushmaker-card p { margin: 0; }
 .plushmaker-form { display: grid; gap: 8px; grid-template-columns: minmax(0, 1fr); }
+.plushmaker-embed-toggle { display: flex; align-items: center; gap: 8px; justify-self: start; }
+.plushmaker-embed-fields { min-inline-size: 0; margin: 0; padding: 12px; border: 1px solid currentColor; border-radius: 12px; }
+.plushmaker-embed-fields[hidden] { display: none; }
+.plushmaker-embed-fields input[type="color"] { width: 56px; min-height: 36px; padding: 3px; }
 .plushmaker-form button { justify-self: start; }
 .plushmaker-status:empty, .plushmaker-gallery:empty { display: none; }
 .plushmaker-gallery {
