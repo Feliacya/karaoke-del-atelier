@@ -693,6 +693,7 @@ ul.waiting-players, .rail ul.waiting-players {
 }
 .stitch-color-option { width: 100%; min-width: 0; padding-inline: 4px; }
 .stitch-color-option span { font-size: clamp(.65rem, 2.7vw, .85rem); }
+#stitch-rematch { align-self: center; margin-block-start: 8px; }
 #stitch-results:not([hidden]) { margin-block: 12px; text-align: center; }
 
 .stitch-room-actions { display: flex; align-items: center; gap: 8px; }

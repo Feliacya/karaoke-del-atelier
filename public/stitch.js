@@ -317,6 +317,8 @@ function renderStitch(view) {
       view.active === self ? 'Tu turno' : 'Turno de ' + playerName(view.active);
   $('stitch-start').hidden = !waiting || !host();
   $('stitch-start').disabled = present < 2;
+  $('stitch-rematch').hidden = !finished || !host();
+  $('stitch-rematch').disabled = present < 2;
   $('stitch-board').hidden = waiting;
   if (!waiting) renderStitchSeats(members, view);
   $('stitch-draw').disabled = !(view.canDraw ?? view.canPlay);
@@ -398,7 +400,7 @@ function renderStitch(view) {
       animateStitchTurn(view, action.player, ['draw', 'timeout', 'pass', 'penalty'].includes(action.face) ? 0 : stitchDuration() * .7);
     }
   }
-  if (canAnimate && previous?.phase === 'waiting' && view.phase === 'playing') {
+  if (canAnimate && ['waiting', 'finished'].includes(previous?.phase) && view.phase === 'playing') {
     const order = view.order?.length ? view.order : members.map(member => member.id);
     const interval = Math.min(48, (stitchDuration() * 2.5) / (order.length * view.hand.length));
     for (let round = 0; round < view.hand.length; round++) {
@@ -437,6 +439,7 @@ for (const [id, [name, symbol]] of Object.entries(stitchColors)) {
   $('stitch-color-cards').append(button);
 }
 $('stitch-start').onclick = () => send('stitch-start');
+$('stitch-rematch').onclick = () => send('stitch-rematch', { turn: stitchTurn.turn });
 $('stitch-draw').onclick = () => send('stitch-draw', { turn: stitchTurn.turn });
 $('stitch-pass').onclick = () => send('stitch-pass', { turn: stitchTurn.turn });
 $('stitch-cancel-color').onclick = () => {

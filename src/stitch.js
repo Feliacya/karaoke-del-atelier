@@ -135,19 +135,25 @@ export function advanceStitch(room, now) {
 
 export function stitchInput(room, member, message, now) {
   const game = room.stitch;
-  if (game.phase === 'waiting') {
-    if (message.type !== 'stitch-start' || room.host !== member.id) return false;
+  const rematch = game.phase === 'finished' && message.type === 'stitch-rematch' && message.turn === game.turn;
+  if (rematch || (game.phase === 'waiting' && message.type === 'stitch-start')) {
+    if (room.host !== member.id || !online(room, member.id)) return false;
     const order = [...room.members.keys()].filter(id => online(room, id));
     if (order.length < 2) return false;
     const deck = shuffle(makeDeck());
     const numbered = deck.findIndex(card => typeof card.face === 'number');
     const first = deck.splice(numbered, 1)[0];
-    Object.assign(game, {
-      phase: 'playing', order, deck, pile: [first], color: first.color, direction: 1, turn: 0,
+    const nextGame = {
+      phase: 'playing', order, deck, pile: [first], color: first.color, direction: 1, turn: game.turn ?? 0,
       hands: Object.fromEntries(order.map(id => [id, []]))
-    });
-    for (const id of order) drawCards(game, id, 6);
-    changeTurn(game, order[Math.floor(Math.random() * order.length)], now);
+    };
+    if (rematch) {
+      nextGame.matchCode = btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(9))))
+        .replaceAll('+', '-').replaceAll('/', '_');
+    }
+    for (const id of order) drawCards(nextGame, id, 6);
+    changeTurn(nextGame, order[Math.floor(Math.random() * order.length)], now);
+    room.stitch = nextGame;
     return true;
   }
   if (advanceStitch(room, now)) return true;

@@ -9,14 +9,15 @@ function rewardMatch(room) {
     winner: room.thinkie.winner, eligible: true
   };
   if (room.stitch) return room.stitch.result && {
-    game: 'stitch', code: room.code, result: room.stitch.result,
+    game: 'stitch', code: room.stitch.matchCode ?? room.code, result: room.stitch.result,
+    separateJob: Boolean(room.stitch.matchCode),
     winner: room.stitch.winner, eligible: room.stitch.playedOut
   };
   const result = (room.contest?.scores ?? room.top?.scoring ?? room.drawing?.telephone?.scoring)?.result;
   return result && { game: room.contest ? 'karaoke' : room.top ? 'tops' : 'draw', code: room.code, result, eligible: true };
 }
 
-const keyFor = match => match.game === 'thinkie' ? prefix + match.code : 'reward';
+const keyFor = match => (match.game === 'thinkie' || match.separateJob) ? prefix + match.code : 'reward';
 
 export function prepareGameReward(room, storage, now) {
   const match = rewardMatch(room);
