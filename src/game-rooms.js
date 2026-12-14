@@ -12,7 +12,7 @@ export function roomSummary(room) {
   const currentHost = room.members.get(room.host);
   const hostReturnsBy = originalHost?.disconnectedUntil || undefined;
   const capacity = room.thinkie ? 20 : 10;
-  if (!online.length && !hostReturnsBy) return null;
+  if (!online.length && (room.thinkie || !hostReturnsBy)) return null;
   const drawingMode = room.drawing ? room.drawing.mode ?? 'free' : undefined;
   const defaultTitle = drawingMode === 'normal' ? 'Dibujos del Atelier' :
     drawingMode === 'free' ? 'Pizarra compartida' : room.stitch ? 'Unicarta' : room.thinkie ? 'Thinkie' : 'Sala de Karaoke';

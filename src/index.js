@@ -271,7 +271,9 @@ export class KaraokeRoom extends DurableObject {
       }
       const rooms = [];
       for (const [key, summary] of this.ctx.storage.kv.list({ prefix: 'listing:' })) {
-        if (summary.hostReturnsBy && summary.hostReturnsBy <= Date.now()) this.ctx.storage.kv.delete(key);
+        const expired = summary.hostReturnsBy && summary.hostReturnsBy <= Date.now();
+        const emptyThinkie = summary.mode === 'thinkie' && summary.count === 0;
+        if (expired || emptyThinkie) this.ctx.storage.kv.delete(key);
         else rooms.push(summary);
       }
       return Response.json({ rooms }, { headers: { 'Cache-Control': 'no-store' } });
