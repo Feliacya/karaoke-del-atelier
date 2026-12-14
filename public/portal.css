@@ -462,3 +462,9 @@
 .plushmaker-thumbnail img { width: 100%; height: 100%; object-fit: contain; }
 
 .plushmaker-image-preview { max-width: 100%; max-height: 220px; object-fit: contain; justify-self: start; border-radius: 8px; }
+
+.plushmaker-format { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.plushmaker-format input { width: 12rem; max-width: 100%; }
+.plushmaker-embed-preview { border-inline-start: 4px solid; border-radius: 8px; padding: 12px; background: var(--cream, #fff5f7); color: #38182f; white-space: pre-wrap; overflow-wrap: anywhere; }
+.plushmaker-embed-preview > * + * { margin-block-start: 6px; }
+.plushmaker-mention { border-radius: 4px; padding-inline: 2px; background: #eadbf7; }
