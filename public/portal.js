@@ -1797,6 +1797,15 @@ async function plushmakerTools(body) {
   const message = make('textarea');
   Object.assign(message, { rows: 4, maxLength: 2000, required: true });
   field(sendForm, 'URL del webhook', 'plushmaker-webhook', url);
+  const editPanel = make('details');
+  editPanel.append(make('summary', 'Editar un mensaje enviado'));
+  const target = make('input');
+  Object.assign(target, { maxLength: 180, placeholder: 'Enlace o ID del mensaje de Discord' });
+  field(editPanel, 'Mensaje publicado por este webhook', 'plushmaker-message-id', target);
+  const load = make('button', 'Cargar mensaje', 'secondary');
+  load.type = 'button';
+  editPanel.append(load);
+  sendForm.append(editPanel);
   field(sendForm, 'Mensaje fuera del embed', 'plushmaker-message', message);
 
   const includeEmbed = make('input');
@@ -1819,10 +1828,39 @@ async function plushmakerTools(body) {
   field(embedFields, 'Mensaje del embed', 'plushmaker-embed-description', embedDescription);
   field(embedFields, 'Pie del embed', 'plushmaker-embed-footer', embedFooter);
   field(embedFields, 'URL de la imagen', 'plushmaker-embed-image', embedImage);
+  const imagePreview = make('img', '', 'plushmaker-image-preview');
+  Object.assign(imagePreview, { alt: 'Vista previa de la imagen del embed', referrerPolicy: 'no-referrer', hidden: true });
+  const imageStatus = status();
+  embedFields.append(imagePreview, imageStatus);
+  function previewImage() {
+    const source = embedImage.value.trim();
+    imagePreview.hidden = true;
+    imagePreview.removeAttribute('src');
+    imageStatus.textContent = '';
+    if (!includeEmbed.checked || !source) return;
+    try {
+      const parsed = new URL(source);
+      if (parsed.protocol !== 'https:' || parsed.username || parsed.password) throw new Error();
+      imageStatus.textContent = 'Cargando imagen…';
+      imagePreview.src = parsed.href;
+    } catch {
+      imageStatus.textContent = 'Usa un enlace HTTPS directo a la imagen.';
+    }
+  }
+  imagePreview.onload = () => {
+    imagePreview.hidden = false;
+    imageStatus.textContent = '';
+  };
+  imagePreview.onerror = () => {
+    imagePreview.hidden = true;
+    imageStatus.textContent = 'No se pudo mostrar la imagen.';
+  };
+  embedImage.onchange = previewImage;
   field(embedFields, 'Color', 'plushmaker-embed-color', embedColor);
   function toggleEmbed() {
     embedFields.hidden = embedFields.disabled = !includeEmbed.checked;
     message.required = !includeEmbed.checked;
+    previewImage();
   }
   includeEmbed.onchange = toggleEmbed;
   toggleEmbed();
@@ -1830,24 +1868,85 @@ async function plushmakerTools(body) {
   const send = make('button', 'Enviar mensaje', 'primary');
   const sendStatus = status();
   sendForm.append(send, sendStatus);
+  const webhookEndpoint = '/api/cami/plushmaker/webhook';
+  let loaded;
+  function targetId() {
+    const value = target.value.trim();
+    return /^[0-9]{17,20}$/.test(value) ? value :
+      /^https:\/\/(?:discord\.com|discordapp\.com)\/channels\/[0-9]{17,20}\/[0-9]{17,20}\/([0-9]{17,20})\/?$/.exec(value)?.[1];
+  }
+  function updateSendButton() {
+    send.textContent = editPanel.open ? 'Guardar cambios' : 'Enviar mensaje';
+  }
+  editPanel.ontoggle = () => {
+    updateSendButton();
+    if (!editPanel.open && loaded) {
+      loaded = undefined;
+      sendForm.reset();
+      toggleEmbed();
+      sendStatus.textContent = '';
+    }
+  };
+  load.onclick = async () => {
+    const messageId = targetId();
+    if (!messageId || !url.reportValidity()) {
+      sendStatus.textContent = 'Indica la URL del webhook y el enlace o ID del mensaje.';
+      return;
+    }
+    const webhookUrl = url.value;
+    loaded = undefined;
+    load.disabled = send.disabled = true;
+    sendStatus.textContent = 'Cargando mensaje…';
+    try {
+      const draft = await api(webhookEndpoint, { method: 'POST', headers: json,
+        body: JSON.stringify({ action: 'load', url: webhookUrl, messageId }) });
+      if (!editPanel.open || url.value !== webhookUrl || targetId() !== messageId) {
+        sendStatus.textContent = 'Vuelve a cargar el mensaje para editarlo.';
+        return;
+      }
+      loaded = { messageId, webhookUrl };
+      message.value = draft.message;
+      includeEmbed.checked = Boolean(draft.embed);
+      embedTitle.value = draft.embed?.title ?? '';
+      embedDescription.value = draft.embed?.description ?? '';
+      embedFooter.value = draft.embed?.footer ?? '';
+      embedImage.value = draft.embed?.image ?? '';
+      embedColor.value = draft.embed?.color ?? embedColor.defaultValue;
+      loaded.color = draft.embed?.color;
+      toggleEmbed();
+      sendStatus.textContent = 'Mensaje cargado. Edita los campos y guarda los cambios.';
+    } catch (error) {
+      sendStatus.textContent = error.message;
+    } finally { load.disabled = send.disabled = false; }
+  };
   sendForm.onsubmit = async event => {
     event.preventDefault();
-    send.disabled = true;
-    sendStatus.textContent = 'Enviando…';
+    const editing = editPanel.open;
+    if (editing && (!loaded || loaded.messageId !== targetId() || loaded.webhookUrl !== url.value)) {
+      sendStatus.textContent = 'Carga el mensaje antes de guardar los cambios.';
+      return;
+    }
+    load.disabled = send.disabled = true;
+    sendStatus.textContent = editing ? 'Guardando…' : 'Enviando…';
     try {
       const payload = { url: url.value, message: message.value };
+      if (editing) Object.assign(payload, { action: 'edit', messageId: loaded.messageId });
       if (includeEmbed.checked) {
         payload.embed = { title: embedTitle.value, description: embedDescription.value,
           footer: embedFooter.value, image: embedImage.value, color: embedColor.value };
+        if (editing && loaded.color === null && embedColor.value === embedColor.defaultValue) delete payload.embed.color;
       }
-      await api('/api/cami/plushmaker/webhook', { method: 'POST', headers: json,
-        body: JSON.stringify(payload) });
+      const result = await api(webhookEndpoint, { method: 'POST', headers: json, body: JSON.stringify(payload) });
+      loaded = undefined;
       sendForm.reset();
+      editPanel.open = false;
       toggleEmbed();
-      sendStatus.textContent = 'Mensaje enviado a Discord.';
+      updateSendButton();
+      sendStatus.textContent = editing ? 'Mensaje actualizado en Discord.' :
+        result.messageId ? 'Mensaje enviado a Discord. ID del mensaje ' + result.messageId : 'Mensaje enviado a Discord.';
     } catch (error) {
       sendStatus.textContent = error.message;
-    } finally { send.disabled = false; }
+    } finally { load.disabled = send.disabled = false; }
   };
   webhook.append(make('h2', 'Enviar por webhook'), sendForm);
 
