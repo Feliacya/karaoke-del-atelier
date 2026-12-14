@@ -487,6 +487,9 @@ function showMenu(actions, account) {
       const existing = items.querySelector('[href="/niveles"]');
       if (canManageLevels === true && !existing) items.insertBefore(link('/niveles', 'Niveles'), logout);
       if (canManageLevels !== true) existing?.remove();
+      const tools = items.querySelector('[href="/plushmaker"]');
+      if (canManageLevels === true && !tools) items.insertBefore(link('/plushmaker', 'Herramientas Plushmaker'), logout);
+      if (canManageLevels !== true) tools?.remove();
       balanceText.textContent = money.format(value) + ' botones';
       balance.title = balanceText.textContent;
     } catch (error) {
@@ -1770,6 +1773,141 @@ async function levelsAdmin(body) {
   body.append(backup, migration, panel);
 }
 
+async function plushmakerTools(body) {
+  const endpoint = '/api/cami/plushmaker/gifs';
+  const { categories } = await api(endpoint);
+  const json = { 'Content-Type': 'application/json' };
+  function field(form, name, id, element) {
+    const label = make('label', name);
+    label.htmlFor = id;
+    element.id = id;
+    form.append(label, element);
+  }
+  function status() {
+    const node = make('p', '', 'plushmaker-status');
+    node.setAttribute('role', 'status');
+    return node;
+  }
+
+  const webhook = make('section', '', 'card plushmaker-card');
+  const sendForm = make('form', '', 'plushmaker-form');
+  const url = make('input');
+  Object.assign(url, { type: 'password', required: true, maxLength: 300, autocomplete: 'off',
+    placeholder: 'https://discord.com/api/webhooks/…' });
+  const message = make('textarea');
+  Object.assign(message, { rows: 4, maxLength: 2000, required: true });
+  field(sendForm, 'URL del webhook', 'plushmaker-webhook', url);
+  field(sendForm, 'Mensaje', 'plushmaker-message', message);
+  const send = make('button', 'Enviar mensaje', 'primary');
+  const sendStatus = status();
+  sendForm.append(send, sendStatus);
+  sendForm.onsubmit = async event => {
+    event.preventDefault();
+    send.disabled = true;
+    sendStatus.textContent = 'Enviando…';
+    try {
+      await api('/api/cami/plushmaker/webhook', { method: 'POST', headers: json,
+        body: JSON.stringify({ url: url.value, message: message.value }) });
+      message.value = '';
+      url.value = '';
+      sendStatus.textContent = 'Mensaje enviado a Discord.';
+    } catch (error) {
+      sendStatus.textContent = error.message;
+    } finally { send.disabled = false; }
+  };
+  webhook.append(make('h2', 'Enviar por webhook'), sendForm);
+
+  const gallery = make('section', '', 'card plushmaker-card');
+  const category = make('select');
+  for (const item of categories) category.add(new Option(item.name + ' (' + item.count + ')', item.id));
+  const previews = make('ul', '', 'plushmaker-gallery');
+  previews.setAttribute('aria-label', 'Imágenes de la categoría');
+  const galleryStatus = status();
+  const gifForm = make('form', '', 'plushmaker-form');
+  const urls = make('textarea');
+  Object.assign(urls, { rows: 2, placeholder: 'Un enlace HTTPS por línea' });
+  const file = make('input');
+  Object.assign(file, { type: 'file', accept: 'image/gif,image/png,image/jpeg,image/webp' });
+  field(gifForm, 'Enlaces de imágenes', 'plushmaker-gif-urls', urls);
+  field(gifForm, 'O sube un archivo', 'plushmaker-gif-file', file);
+  const add = make('button', 'Agregar a la galería', 'primary');
+  gifForm.append(add);
+
+  function showImages(items) {
+    previews.replaceChildren(...items.map(({ src }, index) => {
+      const thumb = make('img');
+      Object.assign(thumb, { src, alt: 'Imagen ' + (index + 1), loading: 'lazy', referrerPolicy: 'no-referrer' });
+      const open = link(src, '', 'plushmaker-thumbnail');
+      open.target = '_blank';
+      open.rel = 'noopener noreferrer';
+      open.append(thumb);
+      thumb.addEventListener('error', () => {
+        thumb.hidden = true;
+        open.append(make('span', 'Abrir imagen ' + (index + 1)));
+      });
+      const row = make('li');
+      row.append(open);
+      return row;
+    }));
+  }
+  let request = 0;
+  function categoryUrl(id) { return endpoint + '?categoria=' + encodeURIComponent(id); }
+  async function loadCategory() {
+    const id = category.value;
+    if (!id) return;
+    const token = ++request;
+    previews.replaceChildren();
+    galleryStatus.textContent = 'Cargando galería…';
+    try {
+      const { items } = await api(categoryUrl(id));
+      if (token !== request) return;
+      showImages(items);
+      galleryStatus.textContent = items.length ? '' : 'Esta categoría todavía no tiene imágenes.';
+    } catch (error) {
+      if (token === request) galleryStatus.textContent = error.message;
+    }
+  }
+  category.onchange = loadCategory;
+  gifForm.onsubmit = async event => {
+    event.preventDefault();
+    const links = urls.value.trim();
+    const upload = file.files[0];
+    if (Boolean(links) === Boolean(upload)) {
+      galleryStatus.textContent = 'Elige un archivo o pega enlaces para agregar.';
+      return;
+    }
+    if (upload && upload.size > 10 * 1024 * 1024) {
+      galleryStatus.textContent = 'El archivo puede ocupar como máximo 10 MiB.';
+      return;
+    }
+    const id = category.value;
+    ++request;
+    add.disabled = category.disabled = true;
+    galleryStatus.textContent = 'Guardando…';
+    try {
+      const { items } = await api(categoryUrl(id), { method: 'POST',
+        headers: upload ? { 'Content-Type': upload.type || 'application/octet-stream' } : json,
+        body: upload || JSON.stringify({ links }) });
+      const item = categories.find(entry => entry.id === id);
+      category.selectedOptions[0].textContent = item.name + ' (' + items.length + ')';
+      showImages(items);
+      urls.value = file.value = '';
+      galleryStatus.textContent = 'Galería actualizada.';
+    } catch (error) {
+      galleryStatus.textContent = error.message;
+    } finally { add.disabled = category.disabled = false; }
+  };
+  gallery.append(make('h2', 'Galería de GIF e imágenes'));
+  field(gallery, 'Categoría', 'plushmaker-category', category);
+  gallery.append(previews, gifForm, galleryStatus);
+  if (!categories.length) {
+    category.disabled = add.disabled = true;
+    galleryStatus.textContent = 'No hay categorías disponibles.';
+  }
+  body.append(webhook, gallery);
+  await loadCategory();
+}
+
 async function renderPage(account, initialRanking) {
   const body = find('workspace-body');
   if (!body) return;
@@ -1778,7 +1916,7 @@ async function renderPage(account, initialRanking) {
   const publicPage = path.startsWith('/perfil/');
   if (publicPage) heading.closest('.workspace-head').hidden = true;
   heading.textContent = path === '/perfil' ? 'Mi perfil' : sections.find(([href]) => href === path)?.[1] ??
-    ({ '/cuenta': 'Cuenta', '/ajustes': 'Ajustes', '/saldo': 'Saldo', '/niveles': 'Administrar niveles' }[path] || 'Perfil');
+    ({ '/cuenta': 'Cuenta', '/ajustes': 'Ajustes', '/saldo': 'Saldo', '/niveles': 'Administrar niveles', '/plushmaker': 'Herramientas Plushmaker' }[path] || 'Perfil');
   document.title = heading.textContent + ' · Atelier de Peluches';
   const user = account.user;
   try {
@@ -1813,6 +1951,7 @@ async function renderPage(account, initialRanking) {
     if (path === '/tienda') return await shop(body);
     if (path === '/saldo') return await bankPage(body, user);
     if (path === '/niveles') return await levelsAdmin(body);
+    if (path === '/plushmaker') return await plushmakerTools(body);
     if (path === '/roles') {
       const edit = find('workspace-link');
       edit.href = '/ajustes#editar-roles';

@@ -432,3 +432,27 @@
   .home-cami,.home-cami-details{grid-template-columns:minmax(0,1fr)}
   .home-cami-portrait{width:min(66%,208px);justify-self:center}
 }
+
+.plushmaker-card { display: grid; gap: 12px; min-width: 0; }
+.plushmaker-card h2, .plushmaker-card p { margin: 0; }
+.plushmaker-form { display: grid; gap: 8px; grid-template-columns: minmax(0, 1fr); }
+.plushmaker-form button { justify-self: start; }
+.plushmaker-status:empty, .plushmaker-gallery:empty { display: none; }
+.plushmaker-gallery {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 136px), 1fr));
+  gap: 10px;
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+.plushmaker-thumbnail {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 4 / 3;
+  border: 1px solid var(--stroke);
+  border-radius: 10px;
+  overflow: hidden;
+  background: #fff5fa;
+}
+.plushmaker-thumbnail img { width: 100%; height: 100%; object-fit: contain; }
