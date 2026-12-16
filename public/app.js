@@ -971,6 +971,28 @@ micVolume.oninput = () => {
 };
 micVolume.oninput();
 
+const sensitivity = $('mic-sensitivity');
+const sensitivityHelp = $('sensitivity-help').textContent;
+try { sensitivity.value = localStorage.getItem('atelier:mic-sensitivity') ?? 100; } catch {}
+sensitivity.oninput = () => {
+  $('sensitivity-value').value = sensitivity.value + ' %';
+  if (capture?.gate) capture.gate.parameters.get('sensitivity').value = Number(sensitivity.value);
+  try { localStorage.setItem('atelier:mic-sensitivity', sensitivity.value); } catch {}
+};
+sensitivity.oninput();
+
+async function createMicGate(ctx) {
+  try {
+    await ctx.audioWorklet.addModule('/mic-gate.js?v=1');
+    return new AudioWorkletNode(ctx, 'mic-gate', {
+      channelCount: 1, channelCountMode: 'explicit', outputChannelCount: [1],
+      parameterData: { sensitivity: Number(sensitivity.value) }
+    });
+  } catch {
+    return null;
+  }
+}
+
 // Two moving delay lines, half a cycle apart, crossfade at the wrap points.
 // At zero semitones the audio takes a direct path without added delay.
 function pitchPath(ctx, input, destination, semitones) {
@@ -1111,6 +1133,7 @@ async function openMic(live, selected = preferredDevice) {
       stream = await navigator.mediaDevices.getUserMedia({ audio });
       notice('Micrófono guardado no disponible. Se usa el predeterminado.');
     }
+    const gate = await createMicGate(ctx);
     if (request !== requestNumber || connection !== socket || socket?.readyState !== WebSocket.OPEN ||
         (live ? !canUseMic() : !$('mic-panel').open)) return;
     const input = stream.getAudioTracks()[0];
@@ -1128,7 +1151,9 @@ async function openMic(live, selected = preferredDevice) {
     const meter = ctx.createAnalyser();
     meter.fftSize = 1024;
     const samples = new Float32Array(meter.fftSize);
-    ctx.createMediaStreamSource(stream).connect(gain);
+    const source = ctx.createMediaStreamSource(stream);
+    if (gate) source.connect(gate).connect(gain);
+    else source.connect(gain);
     const clearPitch = pitchPath(ctx, gain, limiter, Number($('pitch').value));
     limiter.connect(output);
     limiter.connect(monitor).connect(ctx.destination);
@@ -1137,7 +1162,10 @@ async function openMic(live, selected = preferredDevice) {
     micContext = ctx;
     micGain = gain;
     micInput = input;
-    capture = { limiter, monitor, clearPitch, output: output.stream.getAudioTracks()[0],
+    sensitivity.disabled = !gate;
+    $('sensitivity-help').textContent = gate ? sensitivityHelp :
+      'Este navegador no admite el filtro de sensibilidad. El micrófono funciona sin filtro.';
+    capture = { gate, limiter, monitor, clearPitch, output: output.stream.getAudioTracks()[0],
       timer: setInterval(() => {
         meter.getFloatTimeDomainData(samples);
         let peak = 0;

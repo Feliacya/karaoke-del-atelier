@@ -1053,3 +1053,4 @@ body.unicarta-table-view {
 .audio-card input, #members .mix input { accent-color:var(--pink) }
 #mic-panel summary { color:var(--pink) }
 #test-status { margin:10px 0 0; font-size:13px; color:var(--muted) }
+#sensitivity-help { margin:0; font-size:13px; line-height:1.45; color:var(--muted) }
