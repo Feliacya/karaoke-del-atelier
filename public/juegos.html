@@ -6,11 +6,11 @@
 <meta name="theme-color" content="#101015">
 <title>Juegos del Atelier</title>
 <link rel="icon" type="image/png" href="/atelier/dona-algodon.png">
-<link rel="stylesheet" href="/style.css?v=audio20">
+<link rel="stylesheet" href="/style.css?v=sensibilidad">
 <link rel="stylesheet" href="/portal.css">
 <script src="/portal.js?v=plushmaker-cami" defer></script>
 <script src="/karaoke-clock.js?v=audio20" defer></script>
-<script src="/app.js?v=volver" defer></script>
+<script src="/app.js?v=sensibilidad" defer></script>
 <script src="/chat.js" defer></script>
 <script src="/tops.js?v=volver" defer></script>
 <script src="/drawing.js" defer></script>
@@ -178,6 +178,10 @@
 <details id="mic-panel">
 <summary>Configurar y probar mi voz</summary>
 <label>Entrada de audio<select id="mic-device"><option value="">Predeterminada del sistema</option></select></label>
+<label class="audio-level" for="mic-sensitivity"><span>Sensibilidad del micrófono</span>
+<input id="mic-sensitivity" type="range" min="0" max="100" value="100" aria-describedby="sensitivity-help">
+<output id="sensitivity-value" for="mic-sensitivity">100 %</output></label>
+<p id="sensitivity-help">Bájala para filtrar ruido entre frases. Súbela si se corta tu voz. Al 100 % no se filtra el sonido.</p>
 <label class="audio-level" for="pitch">Tono de mi voz<input id="pitch" type="range" min="-6" max="6" value="0"><output id="pitch-value" for="pitch">Natural</output></label>
 <div class="mic-check">
 <button id="test-mic" class="secondary" aria-pressed="false">Probar en privado</button>
