@@ -71,3 +71,13 @@ La web consulta los mismos perfiles, estadísticas, saldo y catálogo que Discor
 3. Si quieres mostrar las categorías de `/tops` que requieren un canal restringido, configura `ATELIER_WEB_RANKING_CHANNEL_ID` en Railway con un canal que ya cumpla las reglas de Cami. El bot verifica que el miembro tenga acceso antes de mostrar esas categorías. No aparecen en perfiles públicos.
 
 Los perfiles públicos se pueden abrir por su enlace directo. Incluyen el nombre de Discord, el avatar, la descripción de `/descripcion`, la imagen de `/gifprofile` y solo las estadísticas que el propietario marca para publicar. Desde **Ajustes** se puede cambiar la descripción, subir una imagen, indicar una URL o quitar la imagen. Los formularios Booster reutilizan los permisos y los roles de `/booster`. La tienda web muestra los artículos activos y sus precios. Las compras se completan desde Discord.
+
+### Karaoke · voz y sincronización
+
+Las salas de karaoke libre y por puntos admiten hasta 20 personas. Cada participante puede ajustar lo que escucha de cada voz en **En la sala**, desde silencio hasta 300 %. Los ajustes son locales y se conservan al recuperar una conexión mientras la página siga abierta. El volumen de la canción sigue bajo el control del anfitrión.
+
+En **Configurar y probar mi voz**, pulsa **Probar en privado** para conceder permiso y ver los dispositivos que expone tu navegador. Elige la entrada, ajusta la ganancia de envío y mueve el tono entre −6 y +6 semitonos. Con auriculares, marca **Escucharme** para comprobar el resultado. Solo **Activar micrófono** transmite a los demás. El navegador recuerda la entrada y el volumen. El volumen inicial es 200 % si no hay una preferencia guardada.
+
+Cada navegador negocia hasta 19 conexiones WebRTC. Las conexiones interrumpidas reintentan la negociación con espera progresiva. Para redes restrictivas comprueba que el Worker tenga TURN operativo y con capacidad suficiente. Los relojes ajustan la posición del vídeo tras retrasos y pausas de carga. El audio en directo conserva la latencia de transporte de cada red.
+
+Ejecuta `node --test tests/karaoke.test.mjs` con Node 24 para comprobar capacidad, desfases de reloj y correcciones. Para validar el audio en producción, usa dos redes distintas, prueba una con retransmisión TURN, cambia de dispositivo durante la prueba privada y verifica que no se transmite hasta activar el micrófono. Repite con 20 participantes y comprueba la recuperación al cambiar de red, el silencio por turnos del concurso y la posición del vídeo después de una pausa de carga.

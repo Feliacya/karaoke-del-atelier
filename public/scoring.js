@@ -151,8 +151,8 @@ function renderKaraokeContest(view) {
   }
   updateContestClock();
   $('mic').disabled = !canUseMic();
-  if (!canUseMic() && microphone) stopMicrophone();
-  for (const [id, peer] of peers) peer.audio.muted = !canUseMic(id);
+  if (!canUseMic() && micInput) stopMicrophone();
+  for (const [id, peer] of peers) applyMix(id, peer);
   $('karaoke-contest').hidden = false;
   $('studio').classList.toggle('contest-finished', phase === 'finished');
   $('studio').classList.toggle('contest-proposals', phase === 'songs' || phase === 'selecting');

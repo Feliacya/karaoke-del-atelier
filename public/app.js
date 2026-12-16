@@ -173,6 +173,9 @@ function connect(resume) {
       clearInterval(clockTimer);
       const probeClock = () => send('clock', { sent: Date.now() });
       probeClock();
+      for (const ms of [350, 950, 2000]) setTimeout(() => {
+        if (socket === connection) probeClock();
+      }, ms);
       clockTimer = setInterval(probeClock, 6000);
       if (resume) notice('Volviste a la sala.');
       reconnectUntil = 0;
@@ -195,12 +198,8 @@ function connect(resume) {
       }
     }
     if (msg.type === 'clock') {
-      const now = Date.now();
-      const delay = now - msg.sent;
-      if (delay >= 0 && delay < 5000) {
-        clockSamples = [...clockSamples.slice(-4), { delay, offset: msg.now - (msg.sent + now) / 2 }];
-        clockOffset = clockSamples.reduce((best, sample) => sample.delay < best.delay ? sample : best).offset;
-      }
+      clockSamples = roomClock.sample(clockSamples, msg.sent, msg.now, Date.now());
+      if (clockSamples.length) clockOffset = roomClock.offset(clockSamples);
     }
     if (msg.type === 'state') {
       if (!clockSamples.length) clockOffset = msg.now - Date.now();
@@ -239,7 +238,7 @@ function connect(resume) {
     peers.clear();
     loadedKey = null;
     player?.pauseVideo?.();
-    if (microphone) stopMicrophone();
+    stopMicrophone();
     suspendTopPlayer();
     if (event.code === 4001) {
       notice('La sala se abrió en otra pestaña.');
@@ -281,6 +280,7 @@ $('entry').addEventListener('submit', event => {
   event.preventDefault();
   preferredName = $('name').value.trim();
   if (!preferredName && !gameAccount) return notice('Escribe tu nombre.');
+  if (selectedMode === 'karaoke') unlockAudio();
   connect(null);
 });
 
@@ -429,7 +429,7 @@ async function refreshRooms() {
       const name = document.createElement('strong');
       name.textContent = room.title;
       const caption = document.createElement('small');
-      caption.textContent = gameNames[room.mode] + ' · ' + room.host + ' · ' + room.count + '/' + (room.capacity ?? 10) +
+      caption.textContent = gameNames[room.mode] + ' · ' + room.host + ' · ' + room.count + '/' + (room.capacity ?? (room.mode === 'karaoke' ? 20 : 10)) +
         (room.karaokeMode ? ' · Por puntos' : '') +
         (room.hostReturnsBy ? ' · Esperando al anfitrión' : '') +
         (room.drawingMode ? ' · ' + (room.drawingMode === 'normal' ? 'Normal' : 'Libre') : '') +
@@ -531,7 +531,7 @@ function renderKaraokeControls() {
 let visibleSong;
 function render() {
   const { current, queue, members } = state;
-  $('member-count').textContent = members.length + ' / 10';
+  $('member-count').textContent = members.length + ' / 20';
   $('queue-count').textContent = queue.length;
   $('queue-empty').hidden = Boolean(queue.length);
   $('empty').hidden = Boolean(current);
@@ -566,9 +566,12 @@ function render() {
     return row;
   }));
   $('members').replaceChildren(...members.map(member => {
-    return participantRow(member, [member.id === state.host && 'Anfitrión', member.mic && 'Mic activo',
+    const row = participantRow(member, [member.id === state.host && 'Anfitrión', member.mic && 'Mic activo',
       member.online === false && 'Reconectando'].filter(Boolean).join(' · '));
+    if (member.id !== self) row.append(volumeControl(member));
+    return row;
   }));
+  refreshAudioStatus();
   updateTimeline();
 }
 
@@ -656,9 +659,15 @@ function loadYouTubeApi(onReady) {
 
 function position() {
   if (!state?.current) return 0;
-  const playback = state.playback;
-  return playback.position + (playback.playing ? Math.max(0, (Date.now() + clockOffset - playback.at) / 1000) : 0);
+  return roomClock.position(state.playback, Date.now() + clockOffset);
 }
+let lastCorrection = -Infinity;
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden && state?.playback) {
+    send('clock', { sent: Date.now() });
+    syncVideo();
+  }
+});
 function syncVideo() {
   if (!ready || !state || socket?.readyState !== WebSocket.OPEN) return;
   const current = state.current;
@@ -672,6 +681,7 @@ function syncVideo() {
   const playing = state.playback.playing;
   if (loadedKey !== current.key) {
     loadedKey = current.key;
+    lastCorrection = -Infinity;
     blocked = false;
     $('enable-video').hidden = true;
     const args = { videoId: current.video, startSeconds: target };
@@ -687,7 +697,9 @@ function syncVideo() {
   const playerState = player.getPlayerState();
   if (playerState === -1 || playerState === 3 || playerState === undefined) return;
   const duration = player.getDuration();
-  if (Math.abs(player.getCurrentTime() - target) > (playing ? 0.85 : 0.18)) {
+  const drift = Math.abs(player.getCurrentTime() - target);
+  if (roomClock.shouldSeek(drift, playing, performance.now() - lastCorrection)) {
+    lastCorrection = performance.now();
     player.seekTo(duration ? Math.min(duration, target) : target, true);
   }
   if (!playing && playerState === 1) player.pauseVideo();
@@ -730,7 +742,99 @@ setInterval(() => {
   updateTimeline();
 }, 500);
 
+const mixLevels = new Map();
+let playbackContext;
+function unlockAudio() {
+  const Audio = window.AudioContext || window.webkitAudioContext;
+  if (!Audio) return;
+  try {
+    if (!playbackContext) {
+      playbackContext = new Audio();
+      playbackContext.onstatechange = () => {
+        for (const [id, peer] of peers) applyMix(id, peer);
+      };
+    }
+    if (playbackContext.state !== 'running') playbackContext.resume().catch(() => { $('listen').hidden = false; });
+  } catch { $('listen').hidden = false; }
+}
+document.addEventListener('pointerdown', () => {
+  if (!$('studio').hidden) unlockAudio();
+}, true);
+
+function applyMix(id, peer) {
+  const level = canUseMic(id) ? (mixLevels.get(id) ?? 1) : 0;
+  // Keep a muted media element for browsers that require it for WebRTC playout.
+  const webAudio = peer.gain && playbackContext.state === 'running';
+  if (peer.gain) {
+    if (!level) peer.gain.gain.setValueAtTime(0, playbackContext.currentTime);
+    else peer.gain.gain.setTargetAtTime(webAudio ? level : 0, playbackContext.currentTime, .015);
+  }
+  peer.audio.muted = Boolean(webAudio) || !level;
+  peer.audio.volume = Math.min(1, level);
+  if (!webAudio && peer.audio.srcObject && level) {
+    peer.audio.play().catch(() => { $('listen').hidden = false; });
+  }
+}
+
+function volumeControl(member) {
+  const label = document.createElement('label');
+  label.className = 'mix';
+  label.dataset.listener = member.id;
+  const input = document.createElement('input');
+  const output = document.createElement('output');
+  input.type = 'range';
+  input.max = 300;
+  input.step = 5;
+  input.value = Math.round((mixLevels.get(member.id) ?? 1) * 100);
+  input.setAttribute('aria-label', 'Volumen local de ' + member.name);
+  output.value = input.value + ' %';
+  input.oninput = () => {
+    unlockAudio();
+    output.value = input.value + ' %';
+    mixLevels.set(member.id, Number(input.value) / 100);
+    const peer = peers.get(member.id);
+    if (peer) applyMix(member.id, peer);
+  };
+  label.append('Solo para mí', input, output);
+  return label;
+}
+
+// Only the original offerer restarts ICE to avoid simultaneous offers.
+function recoverPeer(id, peer) {
+  const { pc } = peer;
+  clearTimeout(peer.retry);
+  if (peers.get(id) !== peer || pc.connectionState === 'closed') return;
+  if (pc.connectionState === 'connected') {
+    peer.attempts = 0;
+    return;
+  }
+  const delay = pc.connectionState === 'failed' ? 1200 : pc.connectionState === 'disconnected' ? 4000 : 12000;
+  peer.retry = setTimeout(() => {
+    if (peers.get(id) !== peer || pc.connectionState === 'connected') return;
+    peer.attempts++;
+    if (self < id) offer(id, peer, true);
+    else send('signal', { to: id, data: { restart: true } });
+    recoverPeer(id, peer);
+  }, Math.min(30000, delay * 2 ** Math.min(5, peer.attempts)));
+}
+
+function offer(id, peer, restart) {
+  const { pc } = peer;
+  peer.tasks = peer.tasks.then(async () => {
+    if (peers.get(id) !== peer || (restart && Date.now() - peer.lastOffer < 1000)) return;
+    peer.lastOffer = Date.now();
+    await peer.sender.replaceTrack(microphone || null);
+    await pc.setLocalDescription(await pc.createOffer({ iceRestart: restart }));
+    if (peers.get(id) === peer) send('signal', { to: id, data: { description: pc.localDescription } });
+  }).catch(reportAudioError);
+}
+
 function closePeer(peer) {
+  clearTimeout(peer.retry);
+  peer.pc.onconnectionstatechange = peer.pc.onicecandidate = peer.pc.ontrack = null;
+  peer.source?.disconnect();
+  peer.gain?.disconnect();
+  peer.audio.srcObject = null;
   peer.pc.close();
   clearTimeout(peer.statusTimer);
   peer.audio.remove();
@@ -740,26 +844,39 @@ function connectPeer(id, generation) {
   const audio = document.createElement('audio');
   audio.autoplay = true;
   audio.playsInline = true;
-  audio.muted = !canUseMic(id);
+  audio.muted = true;
   document.body.append(audio);
-  const peer = { pc, audio, generation, created: Date.now(), candidates: [], tasks: Promise.resolve(), sender: null };
+  const peer = { pc, audio, generation, attempts: 0, lastOffer: 0, created: Date.now(), candidates: [], tasks: Promise.resolve(), sender: null };
   peers.set(id, peer);
   pc.ontrack = event => {
     audio.srcObject = new MediaStream([event.track]);
+    unlockAudio();
+    try {
+      peer.source?.disconnect();
+      peer.gain?.disconnect();
+      peer.source = playbackContext.createMediaStreamSource(audio.srcObject);
+      peer.gain = playbackContext.createGain();
+      peer.gain.gain.value = 0;
+      peer.source.connect(peer.gain).connect(playbackContext.destination);
+    } catch {
+      peer.gain = null;
+      notice('Audio básico disponible. El volumen de recepción se limita al 100 %.');
+    }
+    applyMix(id, peer);
     audio.play().catch(() => { $('listen').hidden = false; });
   };
   pc.onicecandidate = event => {
     if (event.candidate) send('signal', { to: id, data: { candidate: event.candidate.toJSON() } });
   };
-  pc.onconnectionstatechange = () => refreshAudioStatus();
+  pc.onconnectionstatechange = () => {
+    refreshAudioStatus();
+    recoverPeer(id, peer);
+  };
+  recoverPeer(id, peer);
   peer.statusTimer = setTimeout(refreshAudioStatus, 12000);
   if (self < id) {
     peer.sender = pc.addTransceiver('audio', { direction: 'sendrecv' }).sender;
-    peer.tasks = peer.tasks.then(async () => {
-      await peer.sender.replaceTrack(microphone || null);
-      await pc.setLocalDescription(await pc.createOffer());
-      send('signal', { to: id, data: { description: pc.localDescription } });
-    }).catch(reportAudioError);
+    offer(id, peer, false);
   }
   return peer;
 }
@@ -781,6 +898,10 @@ function syncPeers() {
 function handleSignal(id, data) {
   const peer = peers.get(id);
   if (!peer) return;
+  if (data.restart) {
+    if (self < id) offer(id, peer, true);
+    return;
+  }
   const { pc } = peer;
   peer.tasks = peer.tasks.then(async () => {
     if (pc.signalingState === 'closed') return;
@@ -807,97 +928,245 @@ function reportAudioError(error) {
 }
 function refreshAudioStatus() {
   const connections = [...peers.values()];
-  const unavailable = connections.some(peer => ['failed', 'disconnected'].includes(peer.pc.connectionState) ||
-    (peer.pc.connectionState !== 'connected' && Date.now() - peer.created >= 12000));
+  const interrupted = peer => ['failed', 'disconnected'].includes(peer.pc.connectionState) ||
+    (peer.pc.connectionState !== 'connected' && Date.now() - peer.created >= 12000);
+  const unavailable = connections.some(interrupted);
+  for (const label of $('members').querySelectorAll('[data-listener]')) {
+    const peer = peers.get(label.dataset.listener);
+    label.firstChild.textContent = peer && interrupted(peer) ? 'Reconectando…' : 'Solo para mí';
+  }
   const waiting = connections.some(peer => ['new', 'connecting'].includes(peer.pc.connectionState));
-  $('audio-status').textContent = unavailable ? 'Hay participantes sin conexión de audio.' :
+  const relay = iceServers?.some(server => [server.urls].flat().some(url => /^turns?:/.test(url)));
+  $('audio-status').textContent = unavailable ? 'Reconectando voces…' +
+    (!relay && host() ? ' Sin servidor TURN, algunas redes pueden bloquear el audio.' : '') :
     waiting ? 'Conectando el audio de la sala…' : 'Usa auriculares para reducir el eco.';
 }
 $('listen').onclick = async () => {
+  unlockAudio();
   const tracks = [...peers.values()].map(peer => peer.audio).filter(audio => audio.srcObject);
   const results = await Promise.allSettled(tracks.map(audio => audio.play()));
-  $('listen').hidden = results.every(result => result.status === 'fulfilled');
+  $('listen').hidden = (!playbackContext || playbackContext.state === 'running') && results.every(result => result.status === 'fulfilled');
 };
 const micVolume = $('mic-volume');
-try { micVolume.value = localStorage.getItem('atelier:mic-volume') ?? 100; } catch {}
+const device = $('mic-device');
+const monitorVoice = $('monitor');
+let preferredDevice = '';
+let capture;
+let requestNumber = 0;
+try {
+  micVolume.value = localStorage.getItem('atelier:mic-volume') ?? 200;
+  preferredDevice = localStorage.getItem('atelier:mic-device') || '';
+} catch {}
 micVolume.oninput = () => {
-  const value = Number(micVolume.value);
-  $('mic-volume-value').value = value + ' %';
-  if (micGain) micGain.gain.setTargetAtTime(value / 100, micContext.currentTime, 0.03);
-  try { localStorage.setItem('atelier:mic-volume', value); } catch {}
+  $('mic-volume-value').value = micVolume.value + ' %';
+  micGain?.gain.setTargetAtTime(Number(micVolume.value) / 100, micContext.currentTime, .02);
+  try { localStorage.setItem('atelier:mic-volume', micVolume.value); } catch {}
 };
 micVolume.oninput();
 
-function stopMicrophone() {
-  micInput?.stop();
-  if (microphone !== micInput) microphone?.stop();
-  if (micContext) micContext.close().catch(() => {});
-  microphone = micInput = micContext = micGain = null;
-  updateMic();
+// Two moving delay lines, half a cycle apart, crossfade at the wrap points.
+// At zero semitones the audio takes a direct path without added delay.
+function pitchPath(ctx, input, destination, semitones) {
+  const controls = [];
+  const branches = [];
+  if (!semitones) input.connect(destination);
+  else {
+    const ratio = 2 ** (semitones / 12);
+    const span = .045;
+    const frames = Math.round(ctx.sampleRate * span / Math.abs(1 - ratio));
+    const start = ctx.currentTime + .005;
+    for (const phase of [0, .5]) {
+      const delay = ctx.createDelay(.1);
+      const gain = ctx.createGain();
+      gain.gain.value = 0;
+      input.connect(delay).connect(gain).connect(destination);
+      branches.push(delay, gain);
+      for (const param of [delay.delayTime, gain.gain]) {
+        const buffer = ctx.createBuffer(1, frames, ctx.sampleRate);
+        const values = buffer.getChannelData(0);
+        for (let n = 0; n < frames; n++) {
+          const t = (n / frames + phase) % 1;
+          values[n] = param === gain.gain ? Math.sin(Math.PI * t) ** 2 : span * (ratio > 1 ? 1 - t : t);
+        }
+        const source = ctx.createBufferSource();
+        source.buffer = buffer;
+        source.loop = true;
+        source.connect(param);
+        source.start(start);
+        controls.push(source);
+      }
+    }
+  }
+  return () => {
+    input.disconnect();
+    for (const source of controls) { source.stop(); source.disconnect(); }
+    for (const branch of branches) branch.disconnect();
+  };
 }
+$('pitch').oninput = () => {
+  const value = Number($('pitch').value);
+  $('pitch-value').value = value ? (value > 0 ? '+' : '') + value + (Math.abs(value) === 1 ? ' semitono' : ' semitonos') : 'Natural';
+  if (capture) {
+    capture.clearPitch();
+    capture.clearPitch = pitchPath(micContext, micGain, capture.limiter, value);
+  }
+};
 
+async function listDevices() {
+  if (!navigator.mediaDevices?.enumerateDevices) return;
+  try {
+    const devices = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'audioinput' && d.deviceId);
+    device.replaceChildren(new Option('Predeterminada del sistema', ''),
+      ...devices.map((d, i) => new Option(d.label || 'Micrófono ' + (i + 1), d.deviceId)));
+    device.value = devices.some(d => d.deviceId === preferredDevice) ? preferredDevice : '';
+  } catch { notice('No se pudo consultar la lista de micrófonos.'); }
+}
+navigator.mediaDevices?.addEventListener?.('devicechange', listDevices);
+$('mic-panel').ontoggle = () => {
+  if ($('mic-panel').open) listDevices();
+  else if (capture && !microphone) stopMicrophone();
+  else {
+    monitorVoice.checked = false;
+    monitorVoice.onchange();
+  }
+};
+monitorVoice.onchange = () => {
+  if (capture) capture.monitor.gain.setTargetAtTime(monitorVoice.checked ? .65 : 0, micContext.currentTime, .01);
+};
 function canUseMic(id = self) {
   return !contestTurn || contestTurn.phase === 'songs' ||
     (['preparing', 'singing'].includes(contestTurn.phase) && contestTurn.singerId === id);
 }
 
-$('mic').onclick = async () => {
-  if (!canUseMic()) return;
-  $('listen').click();
-  const button = $('mic');
-  const connection = socket;
-  button.disabled = true;
-  let context;
-  try {
-    if (microphone) return stopMicrophone();
-    if (!navigator.mediaDevices?.getUserMedia || !window.RTCPeerConnection) {
-      return notice('Abre la sala por HTTPS en un navegador compatible para usar el micrófono.');
+function disposeCapture() {
+  if (!capture) return;
+  clearInterval(capture.timer);
+  capture.clearPitch();
+  capture.output.stop();
+  micInput.stop();
+  micContext.close().catch(() => {});
+  capture = micInput = micGain = micContext = null;
+  $('mic-meter').value = 0;
+}
+
+function stopMicrophone() {
+  requestNumber++;
+  const live = Boolean(microphone);
+  disposeCapture();
+  microphone = null;
+  monitorVoice.checked = false;
+  updateMic(live);
+}
+
+function updateMic(notify) {
+  if (notify) {
+    for (const peer of peers.values()) {
+      peer.tasks = peer.tasks.then(() => peer.sender?.replaceTrack(microphone || null)).catch(reportAudioError);
     }
-    try {
-      const Audio = window.AudioContext || window.webkitAudioContext;
-      if (Audio) {
-        context = new Audio();
-        context.resume().catch(() => {});
-      }
-    } catch {}
-    const stream = await navigator.mediaDevices.getUserMedia({
-      audio: { echoCancellation: true, noiseSuppression: false,
-        autoGainControl: { ideal: matchMedia('(pointer: coarse)').matches } }
-    });
-    if (connection !== socket || socket?.readyState !== WebSocket.OPEN || !canUseMic()) {
-      stream.getTracks().forEach(track => track.stop());
-      return;
-    }
-    const input = stream.getAudioTracks()[0];
-    micInput = microphone = input;
-    if (context?.state === 'running') {
-      try {
-        const gain = context.createGain();
-        gain.gain.value = Number(micVolume.value) / 100;
-        const limiter = context.createDynamicsCompressor();
-        limiter.threshold.value = -6;
-        limiter.ratio.value = 12;
-        const output = context.createMediaStreamDestination();
-        context.createMediaStreamSource(stream).connect(gain).connect(limiter).connect(output);
-        microphone = output.stream.getAudioTracks()[0];
-        micGain = gain;
-        micContext = context;
-      } catch {}
-    }
-    micVolume.disabled = !micGain;
-    if (!micGain) notice('Este navegador transmite el micrófono directamente y no admite el ajuste de volumen.');
-    input.onended = () => { if (micInput === input) stopMicrophone(); };
-    updateMic();
-  } catch {
-    notice('No se pudo abrir el micrófono. Revisa el permiso del navegador.');
-  } finally {
-    if (context && context !== micContext) context.close().catch(() => {});
-    button.disabled = !canUseMic();
+    send('mic', { active: Boolean(microphone) });
   }
-};
-function updateMic() {
-  for (const { sender } of peers.values()) sender?.replaceTrack(microphone || null).catch(reportAudioError);
-  send('mic', { active: Boolean(microphone) });
+  const testing = Boolean(capture && !microphone);
   $('mic').textContent = microphone ? 'Silenciar micrófono' : 'Activar micrófono';
   $('mic').setAttribute('aria-pressed', Boolean(microphone));
+  $('mic').disabled = !canUseMic();
+  $('test-mic').disabled = Boolean(microphone);
+  $('test-mic').textContent = testing ? 'Terminar prueba' : 'Probar en privado';
+  $('test-mic').setAttribute('aria-pressed', testing);
+  monitorVoice.disabled = !capture;
+  device.disabled = false;
+  $('test-status').textContent = microphone ? 'En vivo · La sala escucha tu voz.' :
+    testing ? 'Prueba privada · Solo tú puedes escucharte. Usa auriculares.' :
+    'Usa auriculares para evitar el eco. La prueba es privada.';
 }
+
+async function openMic(live, selected = preferredDevice) {
+  if (live && !canUseMic()) return;
+  if (!navigator.mediaDevices?.getUserMedia || !window.RTCPeerConnection) {
+    return notice('Abre la sala por HTTPS en un navegador compatible.');
+  }
+  const connection = socket;
+  const request = ++requestNumber;
+  device.disabled = $('test-mic').disabled = true;
+  $('mic').disabled = !microphone;
+  let ctx, stream;
+  try {
+    const Audio = window.AudioContext || window.webkitAudioContext;
+    ctx = new Audio({ latencyHint: 'interactive' });
+    await ctx.resume();
+    const audio = { echoCancellation: true, noiseSuppression: false, autoGainControl: false, channelCount: 1 };
+    if (selected) audio.deviceId = { exact: selected };
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({ audio });
+    } catch (error) {
+      if (!selected || capture || !['NotFoundError', 'OverconstrainedError'].includes(error.name)) throw error;
+      selected = '';
+      delete audio.deviceId;
+      stream = await navigator.mediaDevices.getUserMedia({ audio });
+      notice('Micrófono guardado no disponible. Se usa el predeterminado.');
+    }
+    if (request !== requestNumber || connection !== socket || socket?.readyState !== WebSocket.OPEN ||
+        (live ? !canUseMic() : !$('mic-panel').open)) return;
+    const input = stream.getAudioTracks()[0];
+    const gain = ctx.createGain();
+    gain.gain.value = Number(micVolume.value) / 100;
+    const limiter = ctx.createDynamicsCompressor();
+    limiter.threshold.value = -5;
+    limiter.knee.value = 4;
+    limiter.ratio.value = 16;
+    limiter.attack.value = .003;
+    limiter.release.value = .12;
+    const output = ctx.createMediaStreamDestination();
+    const monitor = ctx.createGain();
+    monitor.gain.value = monitorVoice.checked ? .65 : 0;
+    const meter = ctx.createAnalyser();
+    meter.fftSize = 1024;
+    const samples = new Float32Array(meter.fftSize);
+    ctx.createMediaStreamSource(stream).connect(gain);
+    const clearPitch = pitchPath(ctx, gain, limiter, Number($('pitch').value));
+    limiter.connect(output);
+    limiter.connect(monitor).connect(ctx.destination);
+    limiter.connect(meter);
+    disposeCapture();
+    micContext = ctx;
+    micGain = gain;
+    micInput = input;
+    capture = { limiter, monitor, clearPitch, output: output.stream.getAudioTracks()[0],
+      timer: setInterval(() => {
+        meter.getFloatTimeDomainData(samples);
+        let peak = 0;
+        for (const sample of samples) peak = Math.max(peak, Math.abs(sample));
+        $('mic-meter').value = Math.sqrt(peak);
+      }, 80) };
+    input.onended = () => {
+      if (micInput === input) { stopMicrophone(); notice('Se desconectó el micrófono. Elige otra entrada.'); }
+    };
+    preferredDevice = selected;
+    try { localStorage.setItem('atelier:mic-device', selected); } catch {}
+    listDevices();
+    microphone = live ? capture.output : null;
+    updateMic(live);
+  } catch {
+    device.value = preferredDevice;
+    notice('No se pudo abrir el micrófono. Revisa el dispositivo y los permisos del navegador.');
+  } finally {
+    if (ctx && ctx !== micContext) {
+      stream?.getTracks().forEach(track => track.stop());
+      ctx.close().catch(() => {});
+    }
+    if (request === requestNumber) updateMic(false);
+  }
+}
+device.onchange = () => {
+  if (capture) return openMic(Boolean(microphone), device.value);
+  preferredDevice = device.value;
+  try { localStorage.setItem('atelier:mic-device', preferredDevice); } catch {}
+};
+$('test-mic').onclick = () => capture ? stopMicrophone() : openMic(false);
+$('mic').onclick = () => {
+  if (!canUseMic()) return;
+  if (microphone) return stopMicrophone();
+  $('listen').click();
+  if (!capture) return openMic(true);
+  microphone = capture.output;
+  updateMic(true);
+};

@@ -48,7 +48,7 @@ function setMode(mode) {
   $('back-to-rooms').hidden = !roomCode;
   $('room-title-field').hidden = tops || Boolean(roomCode);
   $('lock-field').hidden = Boolean(roomCode);
-  $('capacity').textContent = 'Las salas admiten hasta ' + (mode === 'thinkie' ? 20 : 10) + ' jugadores.';
+  $('capacity').textContent = 'Las salas admiten hasta ' + (['karaoke', 'thinkie'].includes(mode) ? 20 : 10) + ' jugadores.';
   $('enter').textContent = roomCode ? 'Unirme' : 'Crear sala';
   $('headline').textContent = roomCode ? (joiningRoom?.title || 'Unirse a ' + gameNames[mode]) :
     'Tu sala de ' + gameNames[mode];

@@ -2,11 +2,11 @@ import { DurableObject } from 'cloudflare:workers';
 import { atelierOrigin, discordIdentity, discordMode, discordRoute } from './discord.js';
 import { camiRoute } from './cami.js';
 import { homepageRoute } from './homepage.js';
-import { directory, drawInput, drawingHistory, games, matchesPassword, passwordHash, roomCode, roomSummary, visibleRooms, visibleStrokes } from './game-rooms.js';
+import { directory, drawInput, drawingHistory, games, matchesPassword, passwordHash, roomCode, roomCapacity, roomSummary, visibleRooms, visibleStrokes } from './game-rooms.js';
 import { advanceTelephone, roundTimes, telephoneInput, telephoneView } from './telephone.js';
 import { countLikes, createKaraokeContest, expireKaraoke, finishScore, karaokeInput, karaokeMicAllowed, karaokeView, publicResult, scoring, vote } from './scoring.js';
 import { advanceStitch, stitchInput, stitchView } from './stitch.js';
-import { advanceThinkie, thinkieCapacity, thinkieHostGrace, thinkieInput, thinkieView } from './thinkie.js';
+import { advanceThinkie, thinkieHostGrace, thinkieInput, thinkieView } from './thinkie.js';
 import { gameRewardState, prepareGameReward, rewardDeadlines, rewardHealth, settleGameRewards } from './game-rewards.js';
 import { isTopImage, isTopImageUrl, topImage } from './top-images.js';
 export { AtelierHomepage } from './homepage.js';
@@ -468,7 +468,7 @@ export class KaraokeRoom extends DurableObject {
           return fail('Ya tienes una sesión en esta sala. Vuelve desde el navegador donde entraste.');
         }
         if (this.hostExpired(room, Date.now())) return fail('La sala se cerró porque el anfitrión no volvió.');
-        const capacity = room.thinkie ? thinkieCapacity : 10;
+        const capacity = roomCapacity(room);
         if (room.members.size >= capacity) return fail('La sala está llena (' + capacity + ' personas).');
         if (room.thinkie && room.thinkie.phase !== 'waiting') return fail('La partida ya empezó. Puedes entrar cuando vuelvan a la sala de espera.');
         if (room.top?.turns || room.drawing?.telephone || (room.stitch && room.stitch.phase !== 'waiting') || (room.contest && room.contest.phase !== 'songs')) return fail('La partida ya empezó. Puedes entrar en una nueva sala.');

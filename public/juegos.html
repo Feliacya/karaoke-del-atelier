@@ -6,14 +6,15 @@
 <meta name="theme-color" content="#101015">
 <title>Juegos del Atelier</title>
 <link rel="icon" type="image/png" href="/atelier/dona-algodon.png">
-<link rel="stylesheet" href="/style.css?v=borrar-sala">
+<link rel="stylesheet" href="/style.css?v=audio20">
 <link rel="stylesheet" href="/portal.css">
 <script src="/portal.js?v=plushmaker-cami" defer></script>
-<script src="/app.js?v=borrar-sala" defer></script>
+<script src="/karaoke-clock.js?v=audio20" defer></script>
+<script src="/app.js?v=audio20" defer></script>
 <script src="/chat.js" defer></script>
-<script src="/tops.js?v=thinkie" defer></script>
+<script src="/tops.js?v=audio20" defer></script>
 <script src="/drawing.js" defer></script>
-<script src="/scoring.js" defer></script>
+<script src="/scoring.js?v=audio20" defer></script>
 <script src="/stitch.js" defer></script>
 </head>
 <body class="games-page">
@@ -117,7 +118,7 @@
 </form>
 <button class="secondary" id="back-to-rooms" type="button" hidden>Volver a las partidas</button>
 <a class="secondary return-room" id="return-room" hidden>Volver a la última sala</a>
-<p class="capacity" id="capacity">Las salas solo admiten hasta 10 jugadores.</p>
+<p class="capacity" id="capacity">Las salas solo admiten hasta 20 jugadores.</p>
 </div>
 </div>
 </div>
@@ -173,7 +174,18 @@
 <label class="audio-level" for="karaoke-volume"><span>Volumen del video en la sala</span><input id="karaoke-volume" type="range" min="0" max="100" value="100" disabled><output id="karaoke-volume-value" for="karaoke-volume">100 %</output></label>
 </div>
 </section>
-<section class="card audio-card"><div><h2>Micrófono</h2><p id="audio-status">Usa auriculares para reducir el eco.</p></div><div class="audio-buttons"><button id="listen" class="secondary" hidden>Activar sonido</button><button id="mic" class="primary" aria-pressed="false">Activar micrófono</button></div><label class="audio-level" for="mic-volume"><span>Volumen del micrófono</span><input id="mic-volume" type="range" min="0" max="200" step="5" value="100"><output id="mic-volume-value" for="mic-volume">100 %</output></label></section>
+<section class="card audio-card"><div><h2>Micrófono</h2><p id="audio-status">Usa auriculares para reducir el eco.</p></div><div class="audio-buttons"><button id="listen" class="secondary" hidden>Activar sonido</button><button id="mic" class="primary" aria-pressed="false">Activar micrófono</button></div><label class="audio-level" for="mic-volume"><span>Mi voz · volumen de envío</span><input id="mic-volume" type="range" min="0" max="300" step="5" value="200"><output id="mic-volume-value" for="mic-volume">200 %</output></label>
+<details id="mic-panel">
+<summary>Configurar y probar mi voz</summary>
+<label>Entrada de audio<select id="mic-device"><option value="">Predeterminada del sistema</option></select></label>
+<label class="audio-level" for="pitch">Tono de mi voz<input id="pitch" type="range" min="-6" max="6" value="0"><output id="pitch-value" for="pitch">Natural</output></label>
+<div class="mic-check">
+<button id="test-mic" class="secondary" aria-pressed="false">Probar en privado</button>
+<meter id="mic-meter" min="0" max="1" high=".88" optimum=".5" aria-label="Nivel de mi voz" value="0"></meter>
+<label><input id="monitor" type="checkbox" disabled> Escucharme</label>
+</div>
+<p id="test-status" role="status">Usa auriculares para evitar el eco. La prueba es privada.</p>
+</details></section>
 </div>
 <aside>
 <section id="karaoke-queue" class="card rail"><div class="section-title"><h2>Cola de canciones</h2><span id="queue-count" class="count">0</span></div>
@@ -181,7 +193,7 @@
 <ol id="queue"></ol><p id="queue-empty">Aquí aparecerán las próximas canciones.</p>
 </section>
 <div id="studio-chat"></div>
-<section class="card rail people"><div class="section-title"><h2>En la sala</h2><span id="member-count" class="count">0 / 10</span></div><div id="current-singer" class="current-singer" hidden><span id="current-singer-avatar" class="avatar" aria-hidden="true"></span><div><small>Turno de cantar</small><strong id="current-singer-name"></strong></div></div><ul id="members"></ul>
+<section class="card rail people"><div class="section-title"><h2>En la sala</h2><span id="member-count" class="count">0 / 20</span></div><div id="current-singer" class="current-singer" hidden><span id="current-singer-avatar" class="avatar" aria-hidden="true"></span><div><small>Turno de cantar</small><strong id="current-singer-name"></strong></div></div><ul id="members" aria-label="Volúmenes individuales en este dispositivo"></ul>
 <div id="karaoke-reaction-buttons" class="karaoke-reaction-buttons" role="group" aria-label="Reacciones en vivo" hidden></div>
 </section>
 </aside>
