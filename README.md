@@ -32,7 +32,7 @@ YouTube decide qué videos se pueden reproducir insertados. Si el reproductor de
 
 ## Reconexión
 
-Si recargas, cierras la pestaña o pierdes la conexión, puedes volver desde el enlace de sala o desde **Volver a la última sala**, en el mismo navegador. El servidor reserva tu entrada durante dos minutos. La sesión recupera tu lista confirmada y la presentación en curso. El micrófono vuelve silenciado tras una desconexión y puedes activarlo cuando regreses.
+Si recargas, cierras la pestaña o pierdes la conexión, puedes volver desde el enlace de sala o desde **Volver a la última sala**, en el mismo navegador. Con la misma cuenta de Discord también puedes abrir el enlace desde otro dispositivo o pulsar **Volver** en las salas públicas, incluso si la partida está en curso o llena. En otro dispositivo se mantiene la contraseña de las salas protegidas. Solo una conexión controla tu plaza y la anterior vuelve al listado. El servidor reserva tu entrada durante dos minutos. La sesión recupera tu lista confirmada y la presentación en curso. El micrófono vuelve silenciado tras una desconexión y puedes activarlo cuando regreses.
 
 ## Chat de sala
 

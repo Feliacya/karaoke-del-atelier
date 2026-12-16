@@ -149,7 +149,12 @@ function connect(resume) {
         const url = new URL(location.href);
         url.searchParams.set('conexion', 'perdida');
         location.replace(url);
-      } else notice('La sesión anterior expiró. Puedes intentar entrar de nuevo.');
+      } else {
+        $('enter').disabled = false;
+        lastListings = null;
+        refreshRooms();
+        notice('La sesión anterior expiró. Puedes intentar entrar de nuevo.');
+      }
       return;
     }
     if (msg.type === 'error') {
@@ -177,7 +182,7 @@ function connect(resume) {
         if (socket === connection) probeClock();
       }, ms);
       clockTimer = setInterval(probeClock, 6000);
-      if (resume) notice('Volviste a la sala.');
+      if (resume || joiningRoom?.canReturn) notice('Volviste a la sala.');
       reconnectUntil = 0;
       $('lobby').hidden = true;
       const roomArea = $(msg.mode === 'karaoke' ? 'studio' : msg.mode);
@@ -241,7 +246,7 @@ function connect(resume) {
     stopMicrophone();
     suspendTopPlayer();
     if (event.code === 4001) {
-      notice('La sala se abrió en otra pestaña.');
+      location.replace('/juegos?conexion=trasladada');
       return;
     }
     if (event.code === 4004) {
@@ -353,6 +358,7 @@ function resumeOnEntry() {
 const connectionStatus = new URLSearchParams(location.search).get('conexion');
 if (connectionStatus) notice({
   anfitrion: 'La sala se cerró porque el anfitrión no volvió en cinco minutos.',
+  trasladada: 'Continuaste la partida en otra pestaña o dispositivo.',
   borrada: 'El anfitrión cerró la sala.'
 }[connectionStatus] ?? 'La sesión anterior expiró. Puedes intentar entrar de nuevo.');
 
@@ -370,11 +376,11 @@ function updatePasswordField() {
 function selectRoom(room) {
   if ($('enter').disabled) return;
   const previous = readSession(room.code);
-  if (previous) {
+  if (previous || (room.canReturn && !room.locked)) {
     roomCode = room.code;
     joiningRoom = room;
     setMode(room.mode);
-    connect(previous);
+    connect(room.canReturn && !room.locked ? null : previous);
     return;
   }
   roomCode = room.code;
@@ -438,8 +444,9 @@ async function refreshRooms() {
       const join = document.createElement('button');
       join.type = 'button';
       join.className = 'secondary';
-      join.textContent = room.available ? 'Unirme' : 'En curso o llena';
-      join.disabled = !room.available;
+      const returning = room.canReturn || (!gameAccount && Boolean(readSession(room.code)));
+      join.textContent = returning ? 'Volver' : room.available ? 'Unirme' : 'En curso o llena';
+      join.disabled = !returning && !room.available;
       join.setAttribute('aria-label', join.textContent + ' a ' + room.title);
       join.onclick = () => selectRoom(room);
       const actions = document.createElement('div');
