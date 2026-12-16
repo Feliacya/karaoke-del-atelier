@@ -47,11 +47,7 @@ export default {
       }
       const listed = await directory(env).fetch('https://rooms.internal/directory');
       const { rooms } = await listed.json();
-      const listings = visibleRooms(rooms).map(({ hostDiscordId, hostMemberId, ...room }) => ({
-        ...room,
-        canDelete: Boolean(account.user && hostDiscordId === account.user.id),
-        guestHost: account.mode === 'guest' ? hostMemberId : undefined
-      }));
+      const listings = visibleRooms(rooms, account);
       return Response.json({ rooms: listings },
         { headers: { 'Cache-Control': 'private, no-store' } });
     }
@@ -389,8 +385,31 @@ export class KaraokeRoom extends DurableObject {
     respond();
   }
 
+  restoreMember(socket, session, room, restored) {
+    for (const previous of this.ctx.getWebSockets()) {
+      if (previous === socket || previous.deserializeAttachment()?.id !== restored.id) continue;
+      previous.serializeAttachment({ ...previous.deserializeAttachment(), id: null, replaced: true });
+      if (previous.readyState === WebSocket.OPEN) previous.close(4001, 'Sesión reemplazada');
+    }
+    restored.disconnectedUntil = null;
+    if (session.identity) {
+      restored.name = session.identity.name;
+      restored.avatar = session.identity.avatar;
+      restored.username = session.identity.username;
+    }
+    restored.mic = false;
+    if (room.thinkie ? !room.members.has(room.host) :
+      room.originalHost === restored.id || room.members.get(room.host)?.disconnectedUntil) room.host = restored.id;
+    restored.generation = (restored.generation || 0) + 1;
+    session.id = restored.id;
+    socket.serializeAttachment(session);
+    this.welcome(socket, room, restored);
+    return this.broadcast(room);
+  }
+
   async webSocketMessage(socket, raw) {
     const session = socket.deserializeAttachment();
+    if (session.replaced) return;
     if (discordMode(this.env) !== 'guest' && !session.identity) return socket.close(1008, 'Conéctate con Discord');
     if (typeof raw !== 'string' || raw.length > 65536) return socket.close(1009);
     const now = Date.now();
@@ -421,25 +440,7 @@ export class KaraokeRoom extends DurableObject {
             (restored.disconnectedUntil && restored.disconnectedUntil <= now)) {
           return send(socket, { type: 'resume-unavailable' });
         }
-        const previous = this.ctx.getWebSockets().find(peer => peer.deserializeAttachment()?.id === restored.id);
-        if (previous) {
-          previous.serializeAttachment({ ...previous.deserializeAttachment(), id: null });
-          if (previous.readyState === WebSocket.OPEN) previous.close(4001, 'Sesión reemplazada');
-        }
-        restored.disconnectedUntil = null;
-        if (session.identity) {
-          restored.name = session.identity.name;
-          restored.avatar = session.identity.avatar;
-          restored.username = session.identity.username;
-        }
-        restored.mic = false;
-        if (room.thinkie ? !room.members.has(room.host) :
-          room.originalHost === restored.id || room.members.get(room.host)?.disconnectedUntil) room.host = restored.id;
-        restored.generation = (restored.generation || 0) + 1;
-        session.id = restored.id;
-        socket.serializeAttachment(session);
-        this.welcome(socket, room, restored);
-        return broadcast(room);
+        return this.restoreMember(socket, session, room, restored);
       }
       if (!['create', 'join'].includes(msg.type)) return;
       const name = session.identity?.name ??
@@ -464,10 +465,19 @@ export class KaraokeRoom extends DurableObject {
           room = this.ctx.storage.kv.get('room');
           if (!room) return fail('Esta sala ya no está disponible.');
         }
-        if (session.identity && [...room.members.values()].some(person => person.discordId === session.identity.id)) {
-          return fail('Ya tienes una sesión en esta sala. Vuelve desde el navegador donde entraste.');
+        const joinedAt = Date.now();
+        if (this.hostExpired(room, joinedAt)) return fail('La sala se cerró porque el anfitrión no volvió.');
+        // Only the Discord identity verified by the Worker can reclaim an existing seat.
+        const accountId = session.identity?.id;
+        const returning = accountId && [...room.members.values()].find(person => person.discordId === accountId);
+        if (returning) {
+          if (returning.disconnectedUntil && returning.disconnectedUntil <= joinedAt) {
+            return fail('Tu reserva venció. Actualiza la lista de salas para volver a entrar.');
+          }
+          // A delayed automatic reconnect on the old device must not interrupt this one.
+          returning.token = crypto.randomUUID();
+          return this.restoreMember(socket, session, room, returning);
         }
-        if (this.hostExpired(room, Date.now())) return fail('La sala se cerró porque el anfitrión no volvió.');
         const capacity = roomCapacity(room);
         if (room.members.size >= capacity) return fail('La sala está llena (' + capacity + ' personas).');
         if (room.thinkie && room.thinkie.phase !== 'waiting') return fail('La partida ya empezó. Puedes entrar cuando vuelvan a la sala de espera.');

@@ -26,6 +26,9 @@ export function roomSummary(room) {
     title: room.top?.title || room.title || defaultTitle,
     host: currentHost?.name || originalHost?.name || online[0]?.name,
     hostMemberId: currentHost?.id, hostDiscordId: currentHost?.discordId, hostReturnsBy: room.thinkie ? undefined : hostReturnsBy,
+    // Internal directory only. The public response exposes just the viewer's canReturn flag.
+    seats: [...room.members.values()].filter(member => member.discordId)
+      .map(member => [member.discordId, member.disconnectedUntil || null]),
     capacity, count: online.length, locked: Boolean(room.password), drawingMode,
     available: room.members.size < capacity && (!room.thinkie || room.thinkie.phase === 'waiting') && !room.top?.turns && !room.drawing?.telephone && (!room.stitch || room.stitch.phase === 'waiting') && (!room.contest || room.contest.phase === 'songs'),
     karaokeMode: room.contest ? 'points' : undefined
@@ -118,6 +121,13 @@ export function changeDrawingHistory(strokes, author, action) {
   return true;
 }
 
-export function visibleRooms(rooms) {
-  return rooms.filter(room => !room.visibility || room.visibility === 'public');
+export function visibleRooms(rooms, account, now = Date.now()) {
+  const viewer = account.user?.id;
+  return rooms.filter(room => !room.visibility || room.visibility === 'public')
+    .map(({ hostDiscordId, hostMemberId, seats, ...room }) => ({
+      ...room,
+      canReturn: Boolean(viewer && seats?.some(([id, until]) => id === viewer && (!until || until > now))),
+      canDelete: Boolean(viewer && hostDiscordId === viewer),
+      guestHost: account.mode === 'guest' ? hostMemberId : undefined
+    }));
 }
