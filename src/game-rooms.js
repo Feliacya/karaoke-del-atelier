@@ -5,13 +5,17 @@ export function directory(env) {
   return env.ROOMS.getByName('atelier-game-directory');
 }
 
+export function roomCapacity(room) {
+  return room.top || room.drawing || room.stitch ? 10 : 20;
+}
+
 export function roomSummary(room) {
   if (room.visibility && room.visibility !== 'public') return null;
   const online = [...room.members.values()].filter(member => !member.disconnectedUntil);
   const originalHost = room.members.get(room.originalHost);
   const currentHost = room.members.get(room.host);
   const hostReturnsBy = originalHost?.disconnectedUntil || undefined;
-  const capacity = room.thinkie ? 20 : 10;
+  const capacity = roomCapacity(room);
   if (!online.length && (room.thinkie || !hostReturnsBy)) return null;
   const drawingMode = room.drawing ? room.drawing.mode ?? 'free' : undefined;
   const defaultTitle = drawingMode === 'normal' ? 'Dibujos del Atelier' :
