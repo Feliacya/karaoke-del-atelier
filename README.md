@@ -90,3 +90,7 @@ En **Configurar y probar mi voz**, usa auriculares y prueba con **Suprimir ruido
 
 - **Mantener abierto entre frases** ajusta cuánto tarda en cerrarse el filtro de sensibilidad tras bajar la voz. Empieza en 300 ms. Al 100 % de sensibilidad la entrada permanece abierta y este ajuste se deshabilita.
 - **Retardo del micrófono** añade entre 0 y 1000 ms al envío y se oye durante la prueba privada. En directo la escucha local permanece sin ese retardo. Para una voz que llega tarde, deja el control en 0 ms. El retardo añadido no compensa la latencia de red.
+
+### Modos de voz
+
+En **Configurar y probar mi voz**, selecciona **Normal** para quitar los efectos o **Canto** para realzar la claridad manteniendo la afinación. **Ardilla** sube una octava, **Grave** baja cinco semitonos y **Agudo** sube cuatro. Mover el control de tono activa **Manual** y guarda el ajuste entre −12 y +12 semitonos. Cada carga de la página empieza en Normal. Los modos funcionan durante la prueba privada y en directo sin reiniciar el micrófono ni cambiar la canción.

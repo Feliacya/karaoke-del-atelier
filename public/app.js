@@ -1090,14 +1090,62 @@ function pitchPath(ctx, input, destination, semitones) {
     for (const branch of branches) branch.disconnect();
   };
 }
-$('pitch').oninput = () => {
-  const value = Number($('pitch').value);
+const voiceModes = {
+  normal: { pitch: 0, hint: 'Tu voz natural, sin efectos.' },
+  sing: { pitch: 0, hint: 'Reduce los graves muy bajos y realza la claridad sin cambiar la afinación.' },
+  chip: { pitch: 12, hint: 'Una octava más arriba, con el mismo ritmo.' },
+  low: { pitch: -5, hint: 'Una voz más profunda.' },
+  high: { pitch: 4, hint: 'Un toque más agudo que tu voz natural.' },
+  manual: { hint: 'Ajusta el tono a tu gusto. Este modo recuerda tu último ajuste.' }
+};
+const voicePanel = $('voice-modes');
+const pitchSlider = $('pitch');
+let manualPitch = 0;
+let voiceMode = 'normal';
+
+function voicePath(ctx, input, destination) {
+  if (voiceMode !== 'sing') return pitchPath(ctx, input, destination, Number(pitchSlider.value));
+  const lowCut = ctx.createBiquadFilter();
+  lowCut.type = 'highpass';
+  lowCut.frequency.value = 70;
+  lowCut.Q.value = -3;
+  const presence = ctx.createBiquadFilter();
+  presence.type = 'peaking';
+  presence.frequency.value = 2800;
+  presence.gain.value = 2.5;
+  presence.Q.value = .85;
+  input.connect(lowCut).connect(presence).connect(destination);
+  return () => {
+    input.disconnect(lowCut);
+    lowCut.disconnect();
+    presence.disconnect();
+  };
+}
+
+function selectVoice(mode) {
+  voiceMode = mode;
+  const preset = voiceModes[mode];
+  voicePanel.querySelector('input[value="' + mode + '"]').checked = true;
+  $('voice-description').textContent = preset.hint;
+  const value = preset.pitch ?? manualPitch;
+  pitchSlider.value = value;
   $('pitch-value').value = value ? (value > 0 ? '+' : '') + value + (Math.abs(value) === 1 ? ' semitono' : ' semitonos') : 'Natural';
   if (capture) {
     capture.clearPitch();
-    capture.clearPitch = pitchPath(micContext, micGain, capture.limiter, value);
+    capture.clearPitch = voicePath(micContext, micGain, capture.limiter);
   }
+}
+voicePanel.onchange = event => selectVoice(event.target.value);
+pitchSlider.oninput = () => {
+  manualPitch = Number(pitchSlider.value);
+  try { localStorage.setItem('atelier:manual-pitch', manualPitch); } catch {}
+  selectVoice('manual');
 };
+try {
+  const saved = Number(localStorage.getItem('atelier:manual-pitch'));
+  if (Number.isInteger(saved) && Math.abs(saved) <= 12) manualPitch = saved;
+} catch {}
+selectVoice('normal');
 
 async function listDevices() {
   if (!navigator.mediaDevices?.enumerateDevices) return;
@@ -1214,7 +1262,7 @@ async function openMic(live, selected = preferredDevice) {
     const source = ctx.createMediaStreamSource(stream);
     if (gate) source.connect(gate).connect(gain);
     else source.connect(gain);
-    const clearPitch = pitchPath(ctx, gain, limiter, Number($('pitch').value));
+    const clearPitch = voicePath(ctx, gain, limiter);
     const delay = ctx.createDelay(1);
     delay.delayTime.value = Number(micDelay.value) / 1000;
     limiter.connect(delay).connect(output);
