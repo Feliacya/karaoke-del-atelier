@@ -468,3 +468,6 @@
 .plushmaker-embed-preview { border-inline-start: 4px solid; border-radius: 8px; padding: 12px; background: var(--cream, #fff5f7); color: #38182f; white-space: pre-wrap; overflow-wrap: anywhere; }
 .plushmaker-embed-preview > * + * { margin-block-start: 6px; }
 .plushmaker-mention { border-radius: 4px; padding-inline: 2px; background: #eadbf7; }
+.inventory-icons{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(124px,100%),1fr));gap:10px;max-height:46vh;overflow:auto;padding:5px}
+.inventory-icons button{display:flex;flex-direction:column;gap:6px;align-items:center;justify-content:center;white-space:normal;overflow-wrap:anywhere;min-width:0}
+.inventory-icons button[aria-pressed=true]{outline:3px solid #9561bd;background:#f3e5ff;color:#552967}
