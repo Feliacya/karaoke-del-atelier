@@ -2,7 +2,7 @@ import { atelierOrigin, discordIdentity } from './discord.js';
 
 const publicPath = /^\/perfiles\/[0-9]{17,20}(?:\/imagen)?$/;
 const readPath = /^\/(cuenta(?:\/decoracion)?|saldo(?:\/historial)?|rankings|miembros|notificaciones|tienda|boosters|niveles(?:\/exportar)?|roles(?:\/editar)?|plushmaker\/(?:gifs(?:\/imagen)?|mensajes))$/;
-const writePath = /^\/(cuenta(?:\/decoracion)?|niveles|notificaciones|roles\/editar|boosters\/(?:color|titulo))$/;
+const writePath = /^\/(cuenta(?:\/decoracion)?|niveles|notificaciones|roles\/editar|boosters\/(?:color|titulo|icono))$/;
 
 function failure(error, status, { retryAfter, retryable } = {}) {
   const headers = { 'Cache-Control': 'no-store' };
