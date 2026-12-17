@@ -6,11 +6,11 @@
 <meta name="theme-color" content="#101015">
 <title>Juegos del Atelier</title>
 <link rel="icon" type="image/png" href="/atelier/dona-algodon.png">
-<link rel="stylesheet" href="/style.css?v=sensibilidad">
+<link rel="stylesheet" href="/style.css?v=canto">
 <link rel="stylesheet" href="/portal.css">
 <script src="/portal.js?v=plushmaker-cami" defer></script>
 <script src="/karaoke-clock.js?v=audio20" defer></script>
-<script src="/app.js?v=sensibilidad" defer></script>
+<script src="/app.js?v=canto" defer></script>
 <script src="/chat.js" defer></script>
 <script src="/tops.js?v=volver" defer></script>
 <script src="/drawing.js" defer></script>
@@ -181,7 +181,20 @@
 <label class="audio-level" for="mic-sensitivity"><span>Sensibilidad del micrófono</span>
 <input id="mic-sensitivity" type="range" min="0" max="100" value="100" aria-describedby="sensitivity-help">
 <output id="sensitivity-value" for="mic-sensitivity">100 %</output></label>
-<p id="sensitivity-help">Bájala para filtrar ruido entre frases. Súbela si se corta tu voz. Al 100 % no se filtra el sonido.</p>
+<p id="sensitivity-help">Bájala para filtrar ruido entre frases. Súbela si se corta tu voz. Al 100 % el micrófono permanece abierto.</p>
+<label class="audio-level" for="mic-hold"><span>Mantener abierto entre frases</span>
+<input id="mic-hold" type="range" min="0" max="1000" step="25" value="300">
+<output id="mic-hold-value" for="mic-hold">300 ms</output></label>
+<label class="audio-level" for="mic-delay"><span>Retardo del micrófono</span>
+<input id="mic-delay" type="range" min="0" max="1000" step="10" value="0" aria-describedby="delay-help">
+<output id="mic-delay-value" for="mic-delay">0 ms</output></label>
+<p class="mic-hint" id="delay-help">Retrasa tu voz para la sala y en la prueba privada. Si ya llega tarde, déjalo en 0 ms.</p>
+<div class="mic-options">
+<label><input type="checkbox" id="mic-noise"> Suprimir ruido</label>
+<label><input type="checkbox" id="mic-echo" checked> Cancelar eco</label>
+</div>
+<p class="mic-hint">Para cantar con auriculares, prueba ambos filtros apagados. Con altavoces, mantén la cancelación de eco. Cambiar un filtro reinicia brevemente el micrófono.</p>
+<p class="mic-hint" id="filter-status" role="status"></p>
 <label class="audio-level" for="pitch">Tono de mi voz<input id="pitch" type="range" min="-6" max="6" value="0"><output id="pitch-value" for="pitch">Natural</output></label>
 <div class="mic-check">
 <button id="test-mic" class="secondary" aria-pressed="false">Probar en privado</button>

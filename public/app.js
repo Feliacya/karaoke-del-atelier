@@ -971,11 +971,69 @@ micVolume.oninput = () => {
 };
 micVolume.oninput();
 
+const micDelay = $('mic-delay');
+const micHold = $('mic-hold');
+const filters = { noiseSuppression: $('mic-noise'), echoCancellation: $('mic-echo') };
+const supportedFilters = navigator.mediaDevices?.getSupportedConstraints?.() ?? {};
+function micOptions() {
+  const audio = { channelCount: 1, sampleRate: { ideal: 48000 }, autoGainControl: false };
+  for (const [key, control] of Object.entries(filters)) {
+    if (supportedFilters[key]) audio[key] = control.checked;
+  }
+  return audio;
+}
+function showFilters(track) {
+  const settings = track?.getSettings() ?? {};
+  const warnings = [];
+  for (const [key, control] of Object.entries(filters)) {
+    const name = control.parentElement.textContent.trim();
+    if (!supportedFilters[key]) warnings.push(name + ' no está disponible en este navegador.');
+    else if (typeof settings[key] === 'boolean' && settings[key] !== control.checked) {
+      control.checked = settings[key];
+      warnings.push('El dispositivo no admite el cambio de «' + name + '».');
+    }
+  }
+  $('filter-status').textContent = warnings.join(' ');
+}
+for (const [key, control] of Object.entries(filters)) {
+  try {
+    const saved = localStorage.getItem('atelier:' + control.id);
+    if (saved !== null) control.checked = saved === 'true';
+  } catch {}
+  control.disabled = !supportedFilters[key];
+  control.onchange = async () => {
+    if (capture) {
+      // Release the device first. Chromium can reuse the previous processor while
+      // a track is still open, even if the new constraints request different filters.
+      const live = Boolean(microphone);
+      const monitoring = monitorVoice.checked;
+      stopMicrophone();
+      await openMic(live);
+      if (capture && monitoring) {
+        monitorVoice.checked = true;
+        monitorVoice.onchange();
+      }
+    }
+    try { localStorage.setItem('atelier:' + control.id, control.checked); } catch {}
+  };
+}
+showFilters(null);
+for (const control of [micDelay, micHold]) {
+  try { control.value = localStorage.getItem('atelier:' + control.id) ?? control.defaultValue; } catch {}
+  control.oninput = () => {
+    $(control.id + '-value').value = control.value + ' ms';
+    if (control === micHold && capture?.gate) capture.gate.parameters.get('holdMs').value = Number(control.value);
+    if (control === micDelay && capture) capture.delay.delayTime.value = Number(control.value) / 1000;
+    try { localStorage.setItem('atelier:' + control.id, control.value); } catch {}
+  };
+  control.oninput();
+}
 const sensitivity = $('mic-sensitivity');
 const sensitivityHelp = $('sensitivity-help').textContent;
 try { sensitivity.value = localStorage.getItem('atelier:mic-sensitivity') ?? 100; } catch {}
 sensitivity.oninput = () => {
   $('sensitivity-value').value = sensitivity.value + ' %';
+  micHold.disabled = sensitivity.disabled || sensitivity.value === '100';
   if (capture?.gate) capture.gate.parameters.get('sensitivity').value = Number(sensitivity.value);
   try { localStorage.setItem('atelier:mic-sensitivity', sensitivity.value); } catch {}
 };
@@ -983,10 +1041,10 @@ sensitivity.oninput();
 
 async function createMicGate(ctx) {
   try {
-    await ctx.audioWorklet.addModule('/mic-gate.js?v=1');
+    await ctx.audioWorklet.addModule('/mic-gate.js?v=2');
     return new AudioWorkletNode(ctx, 'mic-gate', {
       channelCount: 1, channelCountMode: 'explicit', outputChannelCount: [1],
-      parameterData: { sensitivity: Number(sensitivity.value) }
+      parameterData: { sensitivity: Number(sensitivity.value), holdMs: Number(micHold.value) }
     });
   } catch {
     return null;
@@ -1103,6 +1161,7 @@ function updateMic(notify) {
   $('test-mic').setAttribute('aria-pressed', testing);
   monitorVoice.disabled = !capture;
   device.disabled = false;
+  for (const [key, control] of Object.entries(filters)) control.disabled = !supportedFilters[key];
   $('test-status').textContent = microphone ? 'En vivo · La sala escucha tu voz.' :
     testing ? 'Prueba privada · Solo tú puedes escucharte. Usa auriculares.' :
     'Usa auriculares para evitar el eco. La prueba es privada.';
@@ -1116,13 +1175,14 @@ async function openMic(live, selected = preferredDevice) {
   const connection = socket;
   const request = ++requestNumber;
   device.disabled = $('test-mic').disabled = true;
+  for (const control of Object.values(filters)) control.disabled = true;
   $('mic').disabled = !microphone;
   let ctx, stream;
   try {
     const Audio = window.AudioContext || window.webkitAudioContext;
     ctx = new Audio({ latencyHint: 'interactive' });
     await ctx.resume();
-    const audio = { echoCancellation: true, noiseSuppression: false, autoGainControl: false, channelCount: 1 };
+    const audio = micOptions();
     if (selected) audio.deviceId = { exact: selected };
     try {
       stream = await navigator.mediaDevices.getUserMedia({ audio });
@@ -1155,17 +1215,24 @@ async function openMic(live, selected = preferredDevice) {
     if (gate) source.connect(gate).connect(gain);
     else source.connect(gain);
     const clearPitch = pitchPath(ctx, gain, limiter, Number($('pitch').value));
-    limiter.connect(output);
-    limiter.connect(monitor).connect(ctx.destination);
+    const delay = ctx.createDelay(1);
+    delay.delayTime.value = Number(micDelay.value) / 1000;
+    limiter.connect(delay).connect(output);
+    // Preview the delay privately. Keep the singer's live monitor immediate.
+    (live ? limiter : delay).connect(monitor).connect(ctx.destination);
     limiter.connect(meter);
     disposeCapture();
     micContext = ctx;
     micGain = gain;
     micInput = input;
+    showFilters(input);
     sensitivity.disabled = !gate;
+    micHold.disabled = !gate || sensitivity.value === '100';
     $('sensitivity-help').textContent = gate ? sensitivityHelp :
       'Este navegador no admite el filtro de sensibilidad. El micrófono funciona sin filtro.';
-    capture = { gate, limiter, monitor, clearPitch, output: output.stream.getAudioTracks()[0],
+    const processed = output.stream.getAudioTracks()[0];
+    if ('contentHint' in processed) processed.contentHint = 'music';
+    capture = { delay, gate, limiter, monitor, clearPitch, output: processed,
       timer: setInterval(() => {
         meter.getFloatTimeDomainData(samples);
         let peak = 0;
@@ -1201,7 +1268,7 @@ $('mic').onclick = () => {
   if (!canUseMic()) return;
   if (microphone) return stopMicrophone();
   $('listen').click();
-  if (!capture) return openMic(true);
-  microphone = capture.output;
-  updateMic(true);
+  // Start with empty buffers so no private preview audio can reach the room.
+  if (capture) stopMicrophone();
+  return openMic(true);
 };

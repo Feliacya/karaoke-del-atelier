@@ -83,3 +83,10 @@ Cada navegador negocia hasta 19 conexiones WebRTC. Las conexiones interrumpidas 
 Ejecuta `node --test tests/karaoke.test.mjs` con Node 24 para comprobar capacidad, desfases de reloj y correcciones. Para validar el audio en producción, usa dos redes distintas, prueba una con retransmisión TURN, cambia de dispositivo durante la prueba privada y verifica que no se transmite hasta activar el micrófono. Repite con 20 participantes y comprueba la recuperación al cambiar de red, el silencio por turnos del concurso y la posición del vídeo después de una pausa de carga.
 
 En **Configurar y probar mi voz**, ajusta la **Sensibilidad del micrófono** mientras te escuchas con auriculares. Al 100 % el filtro está desactivado. Baja el valor si se oye ruido entre frases o súbelo si pierdes las notas suaves. La sensibilidad se aplica antes del volumen de envío y se guarda en este navegador. El filtro requiere AudioWorklet.
+
+### Ajustes para cantar
+
+En **Configurar y probar mi voz**, usa auriculares y prueba con **Suprimir ruido** y **Cancelar eco** apagados para conservar notas suaves. Con altavoces conviene cancelar el eco. La supresión del navegador puede reducir el ruido del teclado, pero también afectar a la voz. Cambiar esos interruptores reinicia brevemente la captura. Su disponibilidad depende del navegador y el dispositivo.
+
+- **Mantener abierto entre frases** ajusta cuánto tarda en cerrarse el filtro de sensibilidad tras bajar la voz. Empieza en 300 ms. Al 100 % de sensibilidad la entrada permanece abierta y este ajuste se deshabilita.
+- **Retardo del micrófono** añade entre 0 y 1000 ms al envío y se oye durante la prueba privada. En directo la escucha local permanece sin ese retardo. Para una voz que llega tarde, deja el control en 0 ms. El retardo añadido no compensa la latencia de red.
