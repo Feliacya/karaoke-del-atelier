@@ -294,10 +294,16 @@
 
 
 .booster-editor>h2{text-align:center}
-.booster-role-options{display:flex;justify-content:center;gap:12px;flex-wrap:wrap;margin:14px 0}
-.booster-role-option{display:grid;justify-items:center;gap:8px;padding:12px;width:min(100%,160px)}
-.booster-role-option img{object-fit:contain}
-.booster-role-option[aria-expanded=true]{background:#f4d9e9;border-color:#bb709b}
+.booster-role-options{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:12px;max-width:540px;margin:14px auto}
+.booster-role-options .booster-role-option{display:grid;grid-template-rows:auto 1fr;justify-items:center;align-items:center;gap:8px;padding:12px 6px;width:100%;min-width:0;white-space:normal;line-height:1.2;text-align:center}
+.booster-role-option span{min-width:0;overflow-wrap:anywhere;text-wrap:balance}
+.booster-role-option img{object-fit:contain;width:min(84px,100%);height:auto;aspect-ratio:1}
+.portal-site .booster-role-option[aria-expanded=true]{background:#f4d9e9;border-color:#bb709b}
+@media(max-width:600px){
+ .booster-role-options{display:flex;flex-direction:column;gap:8px}
+ .booster-role-options .booster-role-option{grid-template:1fr / 52px minmax(0,1fr);padding:7px 12px;gap:12px;text-align:left;justify-items:start}
+}
+
 .ranking-score:has(.ranking-coin){display:inline-flex;align-items:center;gap:5px}
 .ranking-coin{height:22px;width:22px;object-fit:contain}
 
@@ -469,5 +475,5 @@
 .plushmaker-embed-preview > * + * { margin-block-start: 6px; }
 .plushmaker-mention { border-radius: 4px; padding-inline: 2px; background: #eadbf7; }
 .inventory-icons{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(124px,100%),1fr));gap:10px;max-height:46vh;overflow:auto;padding:5px}
-.inventory-icons button{display:flex;flex-direction:column;gap:6px;align-items:center;justify-content:center;white-space:normal;overflow-wrap:anywhere;min-width:0}
+.inventory-icons button{width:100%;display:flex;flex-direction:column;gap:6px;align-items:center;justify-content:center;white-space:normal;overflow-wrap:anywhere;min-width:0}
 .inventory-icons button[aria-pressed=true]{outline:3px solid #9561bd;background:#f3e5ff;color:#552967}

@@ -1351,7 +1351,7 @@ const shopCategories = {
   peluche: 'Peluches', chupete: 'Chupetes', panal: 'Pañales', biberon: 'Biberones',
   juguete: 'Juguetes', placa: 'Placas', accesorio: 'Accesorios', especiales: 'Especiales'
 };
-const specialShopKinds = new Set(['rol', 'color', 'texto', 'voz', 'apodo', 'bot']);
+const specialShopKinds = new Set(['rol', 'color', 'texto', 'voz', 'apodo', 'bot', 'emoji']);
 const shopFields = {
   rol: [['request_name', 'Nombre del rol', 90]],
   color: [['request_name', 'Nombre del rol', 90], ['hex', 'Color hexadecimal (ej. #FFC0CB)', 7]],
@@ -1424,6 +1424,11 @@ function shopCheckout(item, dialog, onPurchase) {
       close.textContent = 'Cerrar';
       status.textContent = ({ completed: 'Compra completada.', pending: 'Solicitud enviada al equipo.',
         refunded: 'El pedido fue reembolsado.' })[order.state] ?? 'Pedido registrado.';
+      if (order.state === 'completed' && item.kind === 'emoji') {
+        status.textContent = 'Compra completada. Adjunta tu imagen con /emoji-personalizado en Discord.';
+        confirm.hidden = true;
+        close.focus();
+      }
       if (order.state === 'completed' && ['peluche', 'accesorio'].includes(item.kind)) {
         const howTo = item.kind === 'peluche'
           ? 'Equípalo en Decorar perfil, arrástralo a su sitio, ajusta el tamaño y guarda la decoración.'
@@ -1480,7 +1485,9 @@ async function shop(body) {
       const entry = make('article', '', 'card shop-item');
       const details = make('div', '', 'shop-details');
       details.append(make('h3', item.name), make('p', item.description || ''), make('strong', buttonPrice(item.price), 'shop-price'));
-      if (!Number.isSafeInteger(availableBalance) || availableBalance < item.price) {
+      if (item.kind === 'emoji' && owned.some(entry => entry.id === item.id)) {
+        details.append(make('strong', 'En propiedad · Usa /emoji-personalizado en Discord'));
+      } else if (!Number.isSafeInteger(availableBalance) || availableBalance < item.price) {
         const blocked = make('button', Number.isSafeInteger(availableBalance) ? 'Saldo insuficiente' : 'Saldo no disponible', 'primary');
         blocked.disabled = true;
         details.append(blocked);
@@ -1568,7 +1575,7 @@ function iconForm(form, picker) {
   const save = make('button', 'Guardar icono', 'primary');
   const status = make('p');
   status.setAttribute('role', 'status');
-  form.append(make('h3', 'Icono personalizado'), make('p', picker.items.length
+  form.append(make('h3', 'Emoji personalizado'), make('p', picker.items.length
     ? 'Elige un objeto de tu inventario. Se mostrará junto a tu nombre sin consumirlo y tendrá prioridad sobre los iconos automáticos.'
     : 'Necesitas un peluche, biberón, chupete, pañal o placa en tu inventario.'));
   if (!picker.items.length) return;
@@ -1631,7 +1638,7 @@ async function boosters(body, user) {
   const buttons = new Map();
   body.append(panel);
 
-  for (const [kind, title] of [['color', 'Rol de color'], ['titulo', 'Título personal'], ...(iconPicker ? [['icono', 'Icono personalizado']] : [])]) {
+  for (const [kind, title] of [['color', 'Rol de color'], ['titulo', 'Título personal'], ...(iconPicker ? [['icono', 'Emoji personalizado']] : [])]) {
     const form = make('form', '', 'booster-form');
     form.hidden = true;
     forms.set(kind, form);
