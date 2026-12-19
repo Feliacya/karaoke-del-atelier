@@ -1367,7 +1367,8 @@ function canDecorate(item) {
 
 function shopItemArt(item) {
   const art = make('div', '', 'shop-art');
-  if (!item.image && item.symbol) {
+  const personalIcon = item.id === 'atelier-099';
+  if (!personalIcon && !item.image && item.symbol) {
     art.append(make('span', item.symbol, 'shop-symbol'));
   } else {
     const image = make('img');
@@ -1375,7 +1376,7 @@ function shopItemArt(item) {
     image.alt = '';
     image.loading = 'lazy';
     image.width = image.height = 128;
-    image.src = item.image || fallback;
+    image.src = personalIcon ? '/atelier/booster-roles/icono.png' : item.image || fallback;
     image.onerror = () => { image.onerror = null; image.src = fallback; };
     art.append(image);
   }
