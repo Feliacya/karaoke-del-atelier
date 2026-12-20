@@ -2002,6 +2002,34 @@ async function plushmakerTools(body) {
   includeEmbed.onchange = toggleEmbed;
   toggleEmbed();
   sendForm.append(embedToggle, embedFields);
+  const includeReward = make('input');
+  includeReward.type = 'checkbox';
+  const rewardToggle = make('label', '', 'plushmaker-embed-toggle');
+  rewardToggle.append(includeReward, document.createTextNode('Agregar botón de recompensa'));
+  const rewardFields = make('fieldset', '', 'plushmaker-form');
+  rewardFields.append(make('legend', 'Recompensa de la publicación'));
+  const rewardAmount = make('input');
+  Object.assign(rewardAmount, { type: 'number', min: '1', max: '1000000', step: '1', value: '1000', required: true });
+  field(rewardFields, 'Botones por persona', 'plushmaker-reward-amount', rewardAmount);
+  const rewardDuration = make('input');
+  Object.assign(rewardDuration, { type: 'number', min: '1', max: '43200', step: '1', value: '24', required: true });
+  field(rewardFields, 'Disponible durante', 'plushmaker-reward-duration', rewardDuration);
+  const rewardUnit = make('select');
+  for (const [value, label] of [['1', 'Minutos'], ['60', 'Horas'], ['1440', 'Días']]) rewardUnit.add(new Option(label, value));
+  rewardUnit.value = '60';
+  field(rewardFields, 'Unidad de tiempo', 'plushmaker-reward-unit', rewardUnit);
+  const rewardInfo = make('p', 'Cada persona puede reclamar una sola vez. Duración máxima: 30 días. El importe se entrega completo, sin multiplicador Boost.');
+  const rewardEditInfo = make('p');
+  function toggleReward() {
+    includeReward.disabled = editPanel.open;
+    rewardFields.hidden = rewardFields.disabled = editPanel.open || !includeReward.checked;
+    rewardInfo.hidden = editPanel.open;
+    rewardEditInfo.hidden = !editPanel.open;
+    rewardDuration.max = String(43200 / Number(rewardUnit.value));
+  }
+  includeReward.onchange = rewardUnit.onchange = toggleReward;
+  sendForm.append(rewardToggle, rewardFields, rewardInfo, rewardEditInfo);
+  toggleReward();
   const send = make('button', 'Enviar mensaje', 'primary');
   const sendStatus = status();
   sendForm.append(send, sendStatus);
@@ -2017,6 +2045,8 @@ async function plushmakerTools(body) {
   }
   editPanel.ontoggle = () => {
     updateSendButton();
+    toggleReward();
+    rewardEditInfo.textContent = 'Las recompensas se configuran al publicar un mensaje nuevo. Editar el contenido conserva el plazo y los reclamos.';
     if (!editPanel.open && loaded) {
       loaded = undefined;
       sendStatus.textContent = '';
@@ -2048,6 +2078,9 @@ async function plushmakerTools(body) {
       embedImage.value = draft.embed?.image ?? '';
       embedColor.value = draft.embed?.color ?? embedColor.defaultValue;
       loaded.color = draft.embed?.color;
+      rewardEditInfo.textContent = draft.reward
+        ? 'Recompensa: ' + money.format(draft.reward.amount) + ' botones por persona. Vence: ' + new Date(draft.reward.expires * 1000).toLocaleString('es') + '. Editar el texto no reinicia el plazo ni los reclamos.'
+        : 'Este mensaje no tiene recompensa. Puedes configurar una al publicar un mensaje nuevo.';
       toggleEmbed();
       sendStatus.textContent = 'Mensaje cargado. Edita los campos y guarda los cambios.';
     } catch (error) {
@@ -2066,6 +2099,14 @@ async function plushmakerTools(body) {
     try {
       const payload = { channelId: channel.value, message: message.value };
       if (editing) Object.assign(payload, { action: 'edit', messageId: loaded.messageId });
+      if (!editing && includeReward.checked) {
+        const amount = Number(rewardAmount.value);
+        const durationMinutes = Number(rewardDuration.value) * Number(rewardUnit.value);
+        if (!Number.isSafeInteger(amount) || amount < 1 || amount > 1000000 || !Number.isSafeInteger(durationMinutes) || durationMinutes < 1 || durationMinutes > 43200) {
+          throw new Error('Indica un importe de 1 a 1.000.000 de botones y una duración de 1 minuto a 30 días.');
+        }
+        payload.reward = { amount, durationMinutes };
+      }
       if (includeEmbed.checked) {
         payload.embed = { title: embedTitle.value, description: embedDescription.value,
           footer: embedFooter.value, image: embedImage.value, color: embedColor.value };
