@@ -128,8 +128,30 @@ function connect(resume) {
   const connection = socket;
   let joined = false;
   let lastMessageAt = Date.now();
+  let lastClockAt = Date.now();
+  let bingoSync = '';
+  let stalled = false;
+  function bingoOffline() {
+    if (!state?.bingo) return;
+    $('bingo-connection').hidden = false;
+    $('bingo-card').inert = true;
+  }
   const watchdog = setInterval(() => {
-    if (!document.hidden && Date.now() - lastMessageAt > (joined ? 22000 : 12000)) connection.close();
+    if (document.hidden || stalled || socket !== connection) return;
+    if (Date.now() - lastMessageAt > (joined ? 22000 : 12000) ||
+        (joined && state?.bingo && Date.now() - lastClockAt > 15000)) {
+      stalled = true;
+      bingoOffline();
+      connection.close();
+      // A broken network can leave the close handshake pending.
+      setTimeout(() => {
+        if (socket === connection && connection.readyState === WebSocket.CLOSING) {
+          const cleanup = connection.onclose;
+          connection.onclose = null;
+          cleanup({code:1006});
+        }
+      }, 2000);
+    }
   }, 3000);
   socket.onopen = () => {
     if (resume) send('resume', { id: resume.id, token: resume.token });
@@ -139,7 +161,7 @@ function connect(resume) {
     });
   };
   socket.onmessage = event => {
-    if (socket !== connection) return;
+    if (socket !== connection || stalled) return;
     let msg;
     try { msg = JSON.parse(event.data); } catch { return; }
     if (!msg || typeof msg !== 'object') return;
@@ -173,12 +195,14 @@ function connect(resume) {
     }
     if (msg.type === 'welcome') {
       joined = true;
+      lastClockAt = Date.now();
       self = msg.id;
       iceServers = msg.iceServers;
       rememberSession(msg);
+      resumeSession = {id:msg.id, token:msg.token};
       clockSamples = [];
       clearInterval(clockTimer);
-      const probeClock = () => send('clock', { sent: Date.now() });
+      const probeClock = () => send('clock', { sent: Date.now(), ...(msg.mode === 'bingo' ? {bingoSync} : {}) });
       probeClock();
       for (const ms of [350, 950, 2000]) setTimeout(() => {
         if (socket === connection) probeClock();
@@ -220,6 +244,7 @@ function connect(resume) {
       refreshAudioStatus();
     }
     if (msg.type === 'clock') {
+      lastClockAt = Date.now();
       clockSamples = roomClock.sample(clockSamples, msg.sent, msg.now, Date.now());
       if (clockSamples.length) clockOffset = roomClock.offset(clockSamples);
     }
@@ -235,7 +260,12 @@ function connect(resume) {
       render();
       syncVideo();
     }
-    if (msg.type === 'bingo-state') bingoGame.render(msg);
+    if (msg.type === 'bingo-state') {
+      bingoGame.render(msg);
+      bingoSync = msg.sync ?? '';
+      $('bingo-connection').hidden = true;
+      $('bingo-card').inert = false;
+    }
     if (msg.type === 'karaoke-contest') renderKaraokeContest(msg);
     if (msg.type === 'karaoke-reaction') showKaraokeReaction(msg);
     if (msg.type === 'stitch-turn') renderStitch(msg);
@@ -286,10 +316,11 @@ function connect(resume) {
       notice('No se pudo conectar con la sala.');
       return;
     }
+    bingoOffline();
     reconnectUntil ||= Date.now() + (state?.thinkie && state.host === self ? 59000 : state?.originalHost === self ? 295000 : 115000);
     if (Date.now() < reconnectUntil) {
       notice('Se perdió la conexión. Intentando volver a la sala…');
-      setTimeout(() => connect(previous), 1600);
+      setTimeout(() => { if (socket === connection) connect(previous); }, 1600);
     } else {
       forgetSession(roomCode);
       location.replace(location.href);
@@ -400,7 +431,8 @@ function updatePasswordField() {
 }
 
 function selectRoom(room) {
-  if ($('enter').disabled) return;
+  // Creating Bingo is restricted to organizers. Joining is independent.
+  if (socket && socket.readyState <= WebSocket.OPEN) return;
   const previous = readSession(room.code);
   if (previous || (room.canReturn && !room.locked)) {
     roomCode = room.code;

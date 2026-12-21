@@ -19,7 +19,10 @@ async def main():
     await page.evaluate('''()=>{self='host';state={bingo:true,host:'host',title:'Centrado',members:[{id:'host',name:'Host'},{id:'guest',name:'Guest'}]};document.getElementById('lobby').hidden=true;document.getElementById('bingo').hidden=false;window.testView={mode:'classic',round:'centering',phase:'playing',pattern:[0,1,2,3,4],targetPattern:[],roundIndex:1,totalRounds:2,prize:1000,host:true,called:[],last:null,drawing:false,remaining:75,card:null,marks:[],canClaim:false,winner:null,nearby:[]};window.showNumber=(number,drawing=false)=>bingoGame.render({...window.testView,last:number,called:number?[number]:[],drawing});showNumber(null);}''')
     await page.evaluate('''async()=>{await document.fonts.ready;await Promise.all(['/atelier/bingo/balls-sprites.png','/atelier/bingo/props-sprites.png','/atelier/bingo/cami-sprites.png'].map(src=>new Promise((ok,no)=>{const im=new Image();im.onload=ok;im.onerror=no;im.src=src;})));}''')
     await page.evaluate('''()=>bingoGame.render({...testView,round:"setup",phase:"waiting",mode:"pattern",items:[{id:"service",name:"Canal de texto privado",voucher:true,special:true},{id:"atelier-001",name:"Peluche de prueba"}]})''')
+    assert await page.locator('#bingo-members img').count()==2
     await page.fill('#bingo-rounds','3')
+    await page.select_option('#bingo-prize-item',':custom')
+    await page.fill('#bingo-prizes input[type=text]:visible','Nitro')
     await page.select_option('#bingo-prize-item-2','service')
     await page.fill('#bingo-prize-3','7500')
     await page.fill('#bingo-rounds','1')
@@ -78,7 +81,11 @@ async def main():
     assert abs(ribbon['x']+ribbon['width']/2-avatar['x']-avatar['width']/2)<2
     assert await page.locator('#bingo-award-art').is_visible()
     await page.evaluate('''()=>bingoGame.render({...finished,prizeItem:{id:'atelier-001',name:'Peluche'},prize:0})''')
-    assert await page.locator('#bingo-award-art').is_hidden()
+    assert await page.locator('#bingo-award-art').is_visible()
+    await page.evaluate('''()=>bingoGame.render({...finished,prizeItem:{id:'atelier-099',name:'Emoji'},prize:0})''')
+    assert await page.locator('#bingo-award-art img').get_attribute('src')=='/atelier/booster-roles/icono.png'
+    await page.evaluate('''()=>bingoGame.render({...finished,prize:0,customPrize:'Nitro'})''')
+    assert 'Nitro' in await page.locator('#bingo-prize-status').text_content()
     assert not await page.evaluate('document.documentElement.scrollWidth>innerWidth')
     assert await page.locator('#bingo-summary').is_hidden()
     await page.evaluate('''()=>bingoGame.render({...finished,round:'final',roundIndex:2,winners:[
@@ -88,6 +95,38 @@ async def main():
     assert await page.locator('#bingo-winners b').all_text_contents()==['50.000 Botones','Peluche de prueba']
     assert await page.locator('#bingo-summary').is_visible()
     assert not await page.evaluate('document.documentElement.scrollWidth>innerWidth')
+    await page.evaluate('''()=>bingoGame.render({...testView,round:'new',roundIndex:2,previous:{name:'Maya',buttons:5000}})''')
+    assert await page.locator('#bingo-last-detail').text_content()=='Maya · 5000 Botones'
+    assert await page.locator('#bingo-current-icon img').get_attribute('src')=='/atelier/saldo/botones.png'
+    assert await page.evaluate('''()=>{
+      canCreateBingo=false;roomCode=null;setMode('bingo');
+      if(!document.getElementById('enter').disabled)return false;
+      const timers=new Map();
+      window.setInterval=(fn,delay)=>timers.set(delay,fn);
+      window.setTimeout=(fn,delay)=>timers.set(delay,fn);
+      window.WebSocket=class {
+        static OPEN=1; static CLOSING=2;
+        readyState=1;
+        send(raw){this.last=JSON.parse(raw);}
+        close(){this.readyState=2;}
+        receive(msg){this.onmessage({data:JSON.stringify(msg)});}
+      };
+      selectRoom({canReturn:true,mode:'bingo',code:'existing'});
+      const first=socket;
+      first.onopen();
+      if(first.last.type!=='join'||first.last.code!=='existing')return false;
+      first.receive({type:'welcome',code:'existing',mode:'bingo',id:'host',token:'test',chat:[]});
+      const now=Date.now();
+      Date.now=()=>now+18000;
+      timers.get(3000)();
+      if($('bingo-connection').hidden||!$('bingo-card').inert)return false;
+      timers.get(2000)();
+      timers.get(1600)();
+      socket.onopen();
+      if(socket===first||socket.last.type!=='resume')return false;
+      socket.receive({...testView,type:'bingo-state',sync:'updated'});
+      return $('bingo-connection').hidden&&!$('bingo-card').inert;
+    }''')
     assert not errors,errors
     print(json.dumps({'width':width,'all_75_labels_centered':True,'all_5_white_discs_centered':True,'fixed_rotor_center':True,'balanced_ball_orbits':True,'cami_label_centered':True,'page_errors':errors}),flush=True)
     await page.close()

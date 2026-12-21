@@ -63,7 +63,12 @@ export function closestCards(room, winnerId) {
 }
 function roundResult(game) {
   return { round: game.roundIndex ?? 1, name: game.winner.name,
-    item: game.prizeItem?.name ?? null, buttons: game.prize ?? 0 };
+    item: game.prizeItem?.name ?? game.customPrize ?? null, buttons: game.prize ?? 0 };
+}
+
+// Compare only this player's state on the existing clock heartbeat.
+export function bingoSync(game, id) {
+  return JSON.stringify([game.round,game.phase,game.called.length,game.deadline,game.cards[id]?.marks]);
 }
 
 export function bingoView(room, id, now = Date.now()) {
@@ -71,7 +76,8 @@ export function bingoView(room, id, now = Date.now()) {
   const own = game.cards[id];
   return { type: 'bingo-state', mode: game.mode ?? 'pattern', targetPattern: own ? [...nearestPattern(game,own)] : [], phase: game.phase, round: game.round, pattern: game.pattern, host: room.host === id,
     totalRounds: game.totalRounds ?? 1, roundIndex: game.roundIndex ?? 1, prize: game.prize ?? 0, matchCode: game.matchCode,
-    prizeItem: game.prizeItem ?? null,
+    sync: bingoSync(game,id), previous: game.previousWinners?.at(-1) ?? null,
+    prizeItem: game.prizeItem ?? null, customPrize: game.customPrize ?? null,
     winners: game.phase === 'finished' && game.winner && (game.roundIndex ?? 1) >= (game.totalRounds ?? 1)
       ? [...(game.previousWinners ?? []), roundResult(game)] : [],
     ...(room.host === id && game.phase === 'waiting' && game.roundIndex === 1 ? {items: room.bingoItems ?? [], prizes: game.prizes} : {}),
@@ -97,7 +103,10 @@ export function bingoInput(room, member, msg, now, fail, rng = random) {
         return fail('Elige entre 0 y 1.000.000 Botones por ronda.');
       const item = row.itemId == null ? null : room.bingoItems?.find(entry => entry.id === row.itemId);
       if (item === undefined || (item && row.prize !== 0)) return fail('Elige un objeto disponible o un premio en Botones.');
-      prizes.push({prize: row.prize, prizeItem: item});
+      const customPrize = typeof row.customPrize === 'string' ? row.customPrize.trim() : null;
+      if (row.customPrize != null && (!customPrize || customPrize.length > 100 || item || row.prize !== 0))
+        return fail('Escribe un premio personalizado de 1 a 100 caracteres, sin otro premio en esa ronda.');
+      prizes.push({prize: row.prize, prizeItem: item, customPrize});
     }
     Object.assign(game, {totalRounds: count, prizes}, prizes[0]);
     return true;

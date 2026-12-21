@@ -163,3 +163,23 @@ test('public audio configuration exposes only status, never the TURN key', async
   const result = await response.json();
   assert.deepEqual(result, {turnConfigured:true, provider:'cloudflare'});
 });
+
+test('Bingo repairs missed draws and marks on clock sync only for the requesting player', async()=>{
+  const {createBingo,bingoSync}=await import('../src/bingo.js');
+  const bingo=createBingo();
+  const {service,old,next}=fixture({bingo});
+  bingo.phase='playing';
+  bingo.cards.player={card:Array.from({length:25},(_,i)=>i+1),marks:[12]};
+  const before=bingoSync(bingo,'player');
+  bingo.called.push(1);
+  bingo.cards.player.marks.push(0);
+  const clock=sync=>service.webSocketMessage(old,JSON.stringify({type:'clock',sent:12,bingoSync:sync}));
+  await clock(before);
+  assert.deepEqual(old.messages.map(m=>m.type),['bingo-state','clock']);
+  assert.deepEqual(old.messages[0].marks,[12,0]);
+  assert.deepEqual(old.messages[0].called,[1]);
+  await clock(old.messages[0].sync);
+  assert.equal(old.messages.at(-1).type,'clock');
+  assert.equal(old.messages.length,3);
+  assert.equal(next.messages.length,0);
+});
