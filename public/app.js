@@ -38,6 +38,20 @@ function fadeGame(element, duration = 220) {
     { duration, easing: 'ease-out' });
 }
 
+const moderation = $('room-moderation');
+$('moderate-room').onclick = () => {
+  const target = $('moderation-target');
+  target.replaceChildren(new Option('Elige una persona', ''));
+  for (const person of state.members) {
+    if (person.id !== self) target.add(new Option(person.name + (person.username ? ' (@'+person.username+')' : ''), person.id));
+  }
+  moderation.returnValue = '';
+  moderation.showModal();
+};
+moderation.onclose = () => {
+  if (moderation.returnValue === 'remove') send('room-remove', {target:$('moderation-target').value});
+};
+
 function send(type, fields = {}) {
   if (socket?.readyState === WebSocket.OPEN) socket.send(JSON.stringify({ type, ...fields }));
 }
@@ -118,7 +132,7 @@ const thinkieFrame = $('thinkie-frame');
 function sendThinkieView() {
   if (!latestThinkie || !state?.thinkie) return;
   thinkieFrame.contentWindow?.postMessage({ type: 'thinkie-view', view: latestThinkie,
-    members: state.members, host: state.host, offset: clockOffset, visibility: state.visibility,
+    moderation: state.moderation, members: state.members, host: state.host, offset: clockOffset, visibility: state.visibility,
     rewards: state.rewards }, location.origin);
   const receipt = state.rewards;
   if (receipt?.payouts?.[self] && receipt.code !== receivedThinkieReward) {
@@ -132,6 +146,7 @@ window.addEventListener('message', event => {
   if (!state?.thinkie || event.origin !== location.origin || event.source !== thinkieFrame.contentWindow) return;
   const { type, choice, help, token } = event.data ?? {};
   if (type === 'thinkie-ready') sendThinkieView();
+  if (type === 'thinkie-moderate' && !$('moderate-room').hidden) $('moderate-room').click();
   if (['thinkie-start', 'thinkie-replay', 'thinkie-answer', 'thinkie-help'].includes(type)) {
     send(type, { choice, help, token });
   }
@@ -291,7 +306,11 @@ function connect(resume) {
     if (msg.type === 'state') {
       if (!clockSamples.length) clockOffset = msg.now - Date.now();
       state = msg;
-      $('private-room-tools').hidden = msg.visibility !== 'private';
+      const canManage = msg.moderation && msg.host === self && msg.members.length > 1;
+      $('moderate-room').hidden = !canManage;
+      $('private-room-link').hidden = msg.visibility !== 'private';
+      $('private-room-tools').hidden = msg.visibility !== 'private' && !canManage;
+      if (!canManage && moderation.open) moderation.close('cancel');
       if (state.bingo) { bingoGame.members(); return; }
       if (state.stitch || state.thinkie) return;
       if (state.top) return renderTop();
@@ -336,6 +355,12 @@ function connect(resume) {
     uploadedVideo.pause();
     stopMicrophone();
     suspendTopPlayer();
+    if (moderation.open) moderation.close('cancel');
+    if (event.code === 4007) {
+      forgetSession(roomCode);
+      location.replace('/juegos?conexion=expulsion');
+      return;
+    }
     if (event.code === 4001) {
       location.replace('/juegos?conexion=trasladada');
       return;
@@ -468,6 +493,7 @@ if (connectionStatus) notice({
   sesion: 'Tu sesión de Discord se cerró o caducó. Vuelve a iniciar sesión.',
   finbingo: 'La partida de Bingo terminó y la sala se cerró.',
   anfitrion: 'La sala se cerró porque el anfitrión no volvió en cinco minutos.',
+  expulsion: 'El anfitrión te ha expulsado de esta sala.',
   trasladada: 'Continuaste la partida en otra pestaña o dispositivo.',
   borrada: 'El anfitrión cerró la sala.'
 }[connectionStatus] ?? 'La sesión anterior expiró. Puedes intentar entrar de nuevo.');

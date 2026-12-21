@@ -3,7 +3,10 @@ export function scoring(members) {
 }
 
 export function vote(score, voter, entry, author, value) {
-  if (!score || score.result || voter === author || !score.players[voter]) return false;
+  if (!score || score.result || voter === author || !Object.hasOwn(score.players, voter) ||
+      !Object.hasOwn(score.players, author) || typeof entry !== 'string' || !entry ||
+      Object.hasOwn(Object.prototype, entry) ||
+      !(typeof value === 'boolean' || (entry === author && Number.isInteger(value) && value >= 1 && value <= 10))) return false;
   (score.votes[entry] ??= {})[voter] = value;
   return true;
 }

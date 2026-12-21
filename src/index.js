@@ -153,10 +153,21 @@ const videoId = /^[\w-]{11}$/;
 function send(socket, payload) {
   if (socket.readyState === WebSocket.OPEN) socket.send(JSON.stringify(payload));
 }
+// Do not change a competing roster while scores or turns are in progress.
+function moderationOpen(room) {
+  if (room.bingo) return room.bingo.phase === 'waiting';
+  if (room.thinkie) return room.thinkie.phase === 'waiting';
+  if (room.stitch) return room.stitch.phase === 'waiting';
+  if (room.contest) return room.contest.phase === 'songs';
+  return !room.top?.turns && !room.drawing?.telephone;
+}
+
 function publicState(room) {
   const { code, host, current, queue, playback, members } = room;
   const state = {
-    type: 'state', code, host, originalHost: room.originalHost ?? host, visibility: room.visibility ?? 'public', title: room.title, drawing: Boolean(room.drawing), drawingMode: room.drawing?.mode ?? 'free', current, queue, playback, volume: room.volume ?? 100, sharedVideoControls: room.sharedVideoControls === true, now: Date.now(),
+    type: 'state', code, host,
+    moderation: moderationOpen(room) && Boolean(members.get(host)?.discordId) && host === (room.originalHost ?? host),
+    originalHost: room.originalHost ?? host, visibility: room.visibility ?? 'public', title: room.title, drawing: Boolean(room.drawing), drawingMode: room.drawing?.mode ?? 'free', current, queue, playback, volume: room.volume ?? 100, sharedVideoControls: room.sharedVideoControls === true, now: Date.now(),
     members: [...members.values()].map(({ id, name, username, avatar, mic, disconnectedUntil, generation }) => ({ id, name, username, avatar, mic, online: !disconnectedUntil, generation }))
   };
   if (room.stitch) state.stitch = true;
@@ -290,13 +301,13 @@ export class KaraokeRoom extends DurableObject {
     if (url.pathname === '/close-public-room' && request.method === 'DELETE') {
       const room = this.ctx.storage.kv.get('room');
       if (!room) return Response.json({ closed: true }, { headers: { 'Cache-Control': 'no-store' } });
-      const host = room.members.get(room.host);
+      const host = room.members.get(room.originalHost) ?? room.members.get(room.host);
       const viewer = request.headers.get('X-Game-Viewer');
       const authorized = host && (discordMode(this.env) === 'guest'
         ? host.token && request.headers.get('X-Room-Token') === host.token
         : viewer && viewer === host.discordId);
       if (!authorized || (room.visibility && room.visibility !== 'public')) {
-        return Response.json({ error: 'Solo el anfitrión actual puede borrar esta sala pública.' }, { status: 403 });
+        return Response.json({ error: 'Solo el titular de la sala pública puede borrarla.' }, { status: 403 });
       }
       await this.closeRoom(room, 4004);
       return Response.json({ closed: true }, { headers: { 'Cache-Control': 'no-store' } });
@@ -346,16 +357,19 @@ export class KaraokeRoom extends DurableObject {
   queueTurnCredentials(socket, room, member) {
     if (room.top || room.drawing || room.stitch || room.thinkie || room.bingo) return;
     const task = Promise.resolve().then(async () => {
-      const initial = this.ctx.storage.kv.get('room');
-      if (!initial?.members.has(member.id) || socket.readyState !== WebSocket.OPEN) return;
+      const connected = () => {
+        const current = this.ctx.storage.kv.get('room');
+        return current?.code === room.code && this.activeId(current, socket) === member.id &&
+          current.members.get(member.id).token === member.token;
+      };
+      if (!connected()) return;
       const credentials = this.turnCredentials ??= new TurnCredentials(this.env);
       try {
         const result = await credentials.get(member.discordId || member.id);
-        const current = this.ctx.storage.kv.get('room');
-        if (!current || current.code !== room.code || !current.members.has(member.id) ||
-          current.members.get(member.id).token !== member.token || socket.readyState !== WebSocket.OPEN) return;
+        if (!connected()) return;
         send(socket, { type: 'ice-servers', ...result, turnConfigured: turnConfigured(this.env) });
       } catch {
+        if (!connected()) return;
         console.warn('No se pudieron generar las credenciales temporales TURN. Se mantiene la configuración de respaldo.');
         send(socket, { type: 'ice-servers', iceServers: this.iceServers(), expiresAt: null, turnError: true });
       }
@@ -409,7 +423,7 @@ export class KaraokeRoom extends DurableObject {
     this.sendToRoom(room, { ...publicState(room), rewards: gameRewardState(room, this.ctx.storage.kv) });
     if (room.contest || room.top?.scoring || room.stitch || room.thinkie || room.bingo) {
       for (const peer of this.ctx.getWebSockets()) {
-        const id = peer.deserializeAttachment()?.id;
+        const id = this.activeId(room, peer);
         if (!room.members.has(id)) continue;
         if (room.bingo) send(peer, {...bingoView(room, id, Date.now()), reward: gameRewardState(room, this.ctx.storage.kv)});
         if (room.stitch) send(peer, { type: 'stitch-turn', ...stitchView(room, id) });
@@ -425,15 +439,28 @@ export class KaraokeRoom extends DurableObject {
     if (room.drawing?.mode === 'normal') {
       const shared = !room.drawing.telephone ? telephoneView(room, null, this.ctx.storage.kv) : null;
       for (const peer of this.ctx.getWebSockets()) {
-        const id = peer.deserializeAttachment()?.id;
+        const id = this.activeId(room, peer);
         if (room.members.has(id)) send(peer, { type: 'telephone', ...(shared ?? telephoneView(room, id, this.ctx.storage.kv)) });
       }
     }
   }
 
+  activeId(room, peer) {
+    const session = peer.deserializeAttachment();
+    const member = room.members.get(session?.id);
+    if (!member || member.disconnectedUntil || session.replaced || peer.readyState !== WebSocket.OPEN) return;
+    if (member.discordId !== session.identity?.id ||
+        session.generation !== undefined && session.generation !== member.generation) return;
+    const mode = discordMode(this.env);
+    if (mode !== 'guest' && (mode !== 'discord' || !member.discordId ||
+        session.grant?.userId !== member.discordId || !(session.grant.exp > Date.now()) ||
+        !(Date.now() - session.checkedAt < 65000))) return;
+    return member.id;
+  }
+
   sendToRoom(room, payload) {
     for (const peer of this.ctx.getWebSockets()) {
-      if (room.members.has(peer.deserializeAttachment()?.id)) send(peer, payload);
+      if (this.activeId(room, peer)) send(peer, payload);
     }
   }
 
@@ -471,6 +498,7 @@ export class KaraokeRoom extends DurableObject {
     if (room.thinkie ? !room.members.has(room.host) :
       room.originalHost === restored.id || (!room.bingo && room.members.get(room.host)?.disconnectedUntil)) room.host = restored.id;
     restored.generation = (restored.generation || 0) + 1;
+    session.generation = restored.generation;
     session.id = restored.id;
     socket.serializeAttachment(session);
     this.welcome(socket, room, restored);
@@ -484,7 +512,7 @@ export class KaraokeRoom extends DurableObject {
     if (mode !== 'guest') {
       if (mode !== 'discord' || !session.identity || session.grant?.userId !== session.identity.id ||
           !(session.grant.exp > Date.now())) return socket.close(4006, 'Sesión caducada');
-      if (Date.now() - session.checkedAt >= 60000) {
+      if (!Number.isFinite(session.checkedAt) || Date.now() - session.checkedAt >= 60000) {
         try {
           if (!await sessionActive(this.env, session.grant)) return socket.close(4006, 'Sesión cerrada');
         } catch {
@@ -521,7 +549,10 @@ export class KaraokeRoom extends DurableObject {
       return;
     }
     let member = room?.members.get(session.id);
+    if (session.id && (!room || this.activeId(room, socket) !== session.id))
+      return socket.close(4001, 'Conexión anterior');
     if (!member) {
+      if (room?.excluded?.has(session.identity?.id)) return socket.close(4007, 'Acceso retirado');
       if (msg.type === 'resume') {
         const restored = room?.members.get(msg.id);
         if (!session.joining || !restored?.token || restored.token !== msg.token ||
@@ -554,6 +585,7 @@ export class KaraokeRoom extends DurableObject {
           room = this.ctx.storage.kv.get('room');
           if (!room) return fail('Esta sala ya no está disponible.');
         }
+        if (room.excluded?.has(session.identity?.id)) return socket.close(4007, 'Acceso retirado');
         const joinedAt = Date.now();
         if (this.hostExpired(room, joinedAt)) return fail('La sala se cerró porque el anfitrión no volvió.');
         // Only the Discord identity verified by the Worker can reclaim an existing seat.
@@ -619,12 +651,29 @@ export class KaraokeRoom extends DurableObject {
         id: crypto.randomUUID(), token: crypto.randomUUID(), name, mic: false, generation: 0,
         discordId: session.identity?.id, avatar: session.identity?.avatar, username: session.identity?.username
       };
+      session.generation = member.generation;
       session.id = member.id;
       socket.serializeAttachment(session);
       room.originalHost ??= room.host ?? member.id;
       room.members.set(member.id, member);
       if (!room.host || (!room.thinkie && !room.bingo && room.members.get(room.host)?.disconnectedUntil)) room.host = member.id;
       this.welcome(socket, room, member);
+      return broadcast(room);
+    }
+    if (msg.type === 'room-remove') {
+      if (!member.discordId || member.id !== room.host || member.id !== (room.originalHost ?? room.host) ||
+          !moderationOpen(room)) return fail('No puedes expulsar participantes en este momento.');
+      const target = room.members.get(msg.target);
+      if (!target?.discordId || target.id === member.id) return fail('Participante no disponible.');
+      (room.excluded ??= new Set()).add(target.discordId);
+      room.members.delete(target.id);
+      if (room.contest) delete room.contest.songs[target.id];
+      for (const peer of this.ctx.getWebSockets()) {
+        const attachment = peer.deserializeAttachment();
+        if (attachment?.identity?.id !== target.discordId) continue;
+        peer.serializeAttachment({...attachment, id:null, replaced:true});
+        if (peer.readyState === WebSocket.OPEN) peer.close(4007, 'Acceso retirado');
+      }
       return broadcast(room);
     }
     if (msg.type === 'clock' && Number.isFinite(msg.sent)) {
@@ -716,7 +765,7 @@ export class KaraokeRoom extends DurableObject {
       case 'signal': {
         const target = room.members.get(msg.to);
         if (target && target !== member && msg.data && typeof msg.data === 'object') {
-          const recipient = this.ctx.getWebSockets().find(peer => peer.deserializeAttachment()?.id === target.id);
+          const recipient = this.ctx.getWebSockets().find(peer => this.activeId(room, peer) === target.id);
           if (recipient) send(recipient, { type: 'signal', from: member.id, data: msg.data });
         }
         return;
@@ -729,7 +778,7 @@ export class KaraokeRoom extends DurableObject {
 
   sendDrawingHistory(room) {
     for (const peer of this.ctx.getWebSockets()) {
-      const id = peer.deserializeAttachment()?.id;
+      const id = this.activeId(room, peer);
       if (room.members.has(id)) send(peer, { type: 'draw-controls', ...drawingHistory(room.drawing.strokes, id) });
     }
   }
@@ -747,11 +796,13 @@ export class KaraokeRoom extends DurableObject {
   }
 
   async removeMember(socket) {
-    const id = socket.deserializeAttachment()?.id;
-    if (!id) return;
+    const attachment = socket.deserializeAttachment();
+    const id = attachment?.id;
+    if (!id || attachment.replaced) return;
     const room = this.ctx.storage.kv.get('room');
     const member = room?.members.get(id);
-    if (!member || member.disconnectedUntil) return;
+    if (!member || member.disconnectedUntil || member.discordId !== attachment.identity?.id ||
+        attachment.generation !== undefined && attachment.generation !== member.generation) return;
     room.originalHost ??= room.host;
     const grace = room.thinkie ? (id === room.host ? thinkieHostGrace : reconnectMs) :
       (id === room.originalHost ? hostReconnectMs : reconnectMs);

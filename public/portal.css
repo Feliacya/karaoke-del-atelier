@@ -477,3 +477,8 @@
 .inventory-icons{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(124px,100%),1fr));gap:10px;max-height:46vh;overflow:auto;padding:5px}
 .inventory-icons button{width:100%;display:flex;flex-direction:column;gap:6px;align-items:center;justify-content:center;white-space:normal;overflow-wrap:anywhere;min-width:0}
 .inventory-icons button[aria-pressed=true]{outline:3px solid #9561bd;background:#f3e5ff;color:#552967}
+
+#room-moderation { width:min(380px,calc(100% - 32px)); margin:auto; color:#fff9fc; background:#381a30; }
+#room-moderation::backdrop { background:#190c1dbc; }
+#room-moderation select { display:block; width:100%; margin-block:8px; }
+#room-moderation button { margin-block:4px; }
