@@ -356,7 +356,7 @@ export class KaraokeRoom extends DurableObject {
           current.members.get(member.id).token !== member.token || socket.readyState !== WebSocket.OPEN) return;
         send(socket, { type: 'ice-servers', ...result, turnConfigured: turnConfigured(this.env) });
       } catch {
-        console.warn('No se pudieron generar las credenciales temporales TURN. Revisa las claves del Worker.');
+        console.warn('No se pudieron generar las credenciales temporales TURN. Se mantiene la configuración de respaldo.');
         send(socket, { type: 'ice-servers', iceServers: this.iceServers(), expiresAt: null, turnError: true });
       }
     });

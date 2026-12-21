@@ -10,7 +10,8 @@ export function staticIceServers(env) {
   return servers;
 }
 export class TurnCredentials {
-  constructor(env, fetcher = fetch) { this.env = env; this.fetcher = fetcher; this.cache = new Map(); this.pending = new Map(); }
+  // Workers requires the native fetch receiver to be globalThis, never this service.
+  constructor(env, fetcher = (url, options) => globalThis.fetch(url, options)) { this.env = env; this.fetcher = fetcher; this.cache = new Map(); this.pending = new Map(); }
   async get(subject, now = Date.now()) {
     const { TURN_KEY_ID: id, TURN_KEY_API_TOKEN: secret } = this.env;
     if (!id || !secret) return { iceServers: staticIceServers(this.env), expiresAt: null };
@@ -29,7 +30,7 @@ export class TurnCredentials {
   async generate(id, secret, now) {
     const response = await this.fetcher(`https://rtc.live.cloudflare.com/v1/turn/keys/${id}/credentials/generate-ice-servers`, {
       method: 'POST', headers: { Authorization: 'Bearer ' + secret, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ ttl: TTL }), signal: AbortSignal.timeout(8000), redirect: 'error'
+      body: JSON.stringify({ ttl: TTL }), signal: AbortSignal.timeout(8000), redirect: 'manual'
     });
     if (!response.ok) throw new Error('TURN credential service unavailable');
     const data = await response.json();

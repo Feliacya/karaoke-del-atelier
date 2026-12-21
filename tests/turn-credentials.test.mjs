@@ -40,3 +40,18 @@ test('TURN: invalid, unavailable and relay-less responses fail without exposing 
   await assert.rejects(new TurnCredentials(config,fetcher).get('member'),error=>!error.message.includes('server-only-key')&&!error.message.includes('sensitive body'));
  }
 });
+
+test('TURN: the default transport invokes native fetch with the Workers global receiver', async t => {
+  let calls = 0;
+  t.mock.method(globalThis, 'fetch', function (url, options) {
+    assert.equal(this, globalThis);
+    assert.equal(new URL(url).origin, 'https://rtc.live.cloudflare.com');
+    assert.equal(options.method, 'POST');
+    assert.equal(options.redirect, 'manual');
+    calls++;
+    return Promise.resolve(Response.json(generated));
+  });
+  const result = await new TurnCredentials(env).get('test');
+  assert.deepEqual(result.iceServers, generated.iceServers);
+  assert.equal(calls, 1);
+});
