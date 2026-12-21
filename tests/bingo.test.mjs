@@ -276,3 +276,21 @@ test('manual prizes cannot pay currency or items and survive into the previous a
  assert.equal(view.previous.item,'Nitro');
  assert.deepEqual(view.previous,view.winners[0]);
 });
+
+test('only the final verified claim starts the three-minute room countdown',()=>{
+ const {room,input}=fixture();
+ room.bingo.totalRounds=2;
+ for(const now of [1000,5000]){
+  input('p0','bingo-start');
+  const game=room.bingo;
+  game.called=game.pattern.map(i=>game.cards.p1.card[i]);
+  game.cards.p1.marks=[...game.pattern];
+  input('p1','bingo-claim',{},now);
+  if(now===1000){
+   assert.equal(bingoView(room,'p1').closesAt,null);
+   input('p0','bingo-next');
+  }
+ }
+ input('p1','bingo-claim',{},7000);
+ assert.equal(bingoView(structuredClone(room),'p1',9000).closesAt,185000);
+});

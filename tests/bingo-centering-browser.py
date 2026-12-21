@@ -39,6 +39,13 @@ async def main():
     assert await page.locator('#bingo-ticket-last').text_content()=='Último número: 56'
     assert await page.locator('#bingo-ticket-last').evaluate('el=>el.getClientRects().length===1')
     if ARTIFACTS: await page.locator('.bingo-ticket-top').screenshot(path=str(ARTIFACTS/f'ticket-{width}.png'))
+    height={1366:768,390:844,320:640}[width]
+    await page.set_viewport_size({'width':width,'height':height})
+    await page.evaluate('''()=>bingoGame.render({...testView,mode:'pattern',last:19,called:[19],canClaim:true})''')
+    for selector in ['#bingo-called','#bingo-theatre','#bingo-card','#bingo-claim']:
+     box=await page.locator(selector).bounding_box()
+     assert box and box['y']>=0 and box['y']+box['height']<=height,(width,selector,box)
+    await page.set_viewport_size({'width':width,'height':900})
     for number in range(1,76):
      await page.evaluate('n=>showNumber(n)',number)
      delta=await page.evaluate('''sheet=>{const ball=document.getElementById('bingo-ball'),label=document.getElementById('bingo-ball-label');const r=ball.getBoundingClientRect(),t=label.getBoundingClientRect(),m=document.querySelector('.bingo-draw-machine').getBoundingClientRect();const style=getComputedStyle(ball,'::before'),size=style.backgroundSize.split(' ').map(parseFloat),pos=style.backgroundPosition.split(' ').map(parseFloat),sprite=sheet.sprites.find(s=>s.letter===ball.dataset.column);const w=r.width*size[0]/100,h=r.height*size[1]/100;return {anchorX:r.x+r.width/2-(m.x+m.width*.45),anchorY:r.y+r.height/2-(m.y+m.height*165/420),labelX:t.x+t.width/2-r.x-r.width/2,labelY:t.y+t.height/2-r.y-r.height/2,whiteX:(r.width-w)*pos[0]/100+sprite.whiteCenter[0]*w/sheet.width-r.width/2,whiteY:(r.height-h)*pos[1]/100+sprite.whiteCenter[1]*h/sheet.height-r.height/2,text:label.textContent};}''',manifest['balls'])
@@ -88,9 +95,10 @@ async def main():
     assert 'Nitro' in await page.locator('#bingo-prize-status').text_content()
     assert not await page.evaluate('document.documentElement.scrollWidth>innerWidth')
     assert await page.locator('#bingo-summary').is_hidden()
-    await page.evaluate('''()=>bingoGame.render({...finished,round:'final',roundIndex:2,winners:[
+    await page.evaluate('''()=>bingoGame.render({...finished,round:'final',roundIndex:2,now:10000,closesAt:190000,winners:[
      {round:1,name:'NombreMuyLargoParaMoviles',buttons:50000},{round:2,name:'Fibi',item:'Peluche de prueba'}
     ]})''')
+    assert await page.locator('#bingo-countdown').text_content()=='Cierre en 3:00'
     assert await page.locator('#bingo-winners li').count()==2
     assert await page.locator('#bingo-winners b').all_text_contents()==['50.000 Botones','Peluche de prueba']
     assert await page.locator('#bingo-summary').is_visible()

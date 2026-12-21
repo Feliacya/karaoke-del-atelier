@@ -6,17 +6,17 @@
 <meta name="theme-color" content="#101015">
 <title>Juegos del Atelier</title>
 <link rel="icon" type="image/png" href="/atelier/dona-algodon.png">
-<link rel="stylesheet" href="/style.css?v=bingo-final-2">
+<link rel="stylesheet" href="/style.css?v=bingo-compact-1">
 <link rel="stylesheet" href="/portal.css">
 <script src="/portal.js?v=plushmaker-cami" defer></script>
 <script src="/karaoke-clock.js?v=audio20" defer></script>
-<script src="/app.js?v=bingo-rondas" defer></script>
+<script src="/app.js?v=bingo-compact-1" defer></script>
 <script src="/chat.js?v=bingo" defer></script>
 <script src="/tops.js?v=bingo-rondas" defer></script>
 <script src="/drawing.js" defer></script>
 <script src="/scoring.js?v=videos" defer></script>
 <script src="/stitch.js" defer></script>
-<script src="/bingo.js?v=final-2" defer></script>
+<script src="/bingo.js?v=bingo-compact-1" defer></script>
 </head>
 <body class="games-page">
 <header id="site-header"></header>
@@ -386,9 +386,9 @@
 </div>
 </section>
 <section id="bingo" hidden>
-<div class="room-head"><div><p class="eyebrow">BINGO · 75 BOLAS</p><h1 id="bingo-room-name">Bingo del Atelier</h1></div><a href="/juegos" class="secondary">Salir</a></div>
+<div id="bingo-room-head" class="room-head"><div><p class="eyebrow">BINGO · 75 BOLAS</p><h1 id="bingo-room-name">Bingo del Atelier</h1></div><p id="bingo-phase" role="status"></p><span id="bingo-countdown" role="timer" hidden></span><a href="/juegos" class="secondary">Salir</a></div>
 <div id="bingo-connection" role="alert" hidden>Conexión interrumpida. Reconectando y actualizando tu cartón…</div>
-<p id="bingo-phase" role="status"></p>
+
 <section class="card bingo-board-panel" aria-labelledby="bingo-board-heading"><div class="bingo-panel-heading"><h2 id="bingo-board-heading">Números que han salido</h2><span id="bingo-revealed-count">0 / 75 bolas</span></div><div id="bingo-called" class="bingo-called"></div></section>
 <section id="bingo-result" class="card bingo-result" hidden aria-labelledby="bingo-winner">
 <div class="bingo-confetti" aria-hidden="true"></div>
