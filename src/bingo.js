@@ -61,12 +61,19 @@ export function closestCards(room, winnerId) {
   return candidates.slice(0, 2).map(person => ({...person,
     tied: candidates.some(other => other.id !== person.id && other.missing === person.missing)}));
 }
+function roundResult(game) {
+  return { round: game.roundIndex ?? 1, name: game.winner.name,
+    item: game.prizeItem?.name ?? null, buttons: game.prize ?? 0 };
+}
+
 export function bingoView(room, id, now = Date.now()) {
   const game = room.bingo;
   const own = game.cards[id];
   return { type: 'bingo-state', mode: game.mode ?? 'pattern', targetPattern: own ? [...nearestPattern(game,own)] : [], phase: game.phase, round: game.round, pattern: game.pattern, host: room.host === id,
     totalRounds: game.totalRounds ?? 1, roundIndex: game.roundIndex ?? 1, prize: game.prize ?? 0, matchCode: game.matchCode,
     prizeItem: game.prizeItem ?? null,
+    winners: game.phase === 'finished' && game.winner && (game.roundIndex ?? 1) >= (game.totalRounds ?? 1)
+      ? [...(game.previousWinners ?? []), roundResult(game)] : [],
     ...(room.host === id && game.phase === 'waiting' && game.roundIndex === 1 ? {items: room.bingoItems ?? []} : {}),
     called: [...game.called], last: game.last, drawing: Boolean(game.deadline), deadline: game.deadline, now,
     card: own?.card ?? null, marks: own?.marks ?? [], canClaim: Boolean(canBingo(game, id)), winner: game.winner, nearby: game.phase === 'finished' ? game.nearby ?? [] : [],
@@ -151,6 +158,7 @@ export function bingoInput(room, member, msg, now, fail, rng = random) {
   if (['bingo-next','bingo-reset'].includes(msg.type) && host && game.phase === 'finished') {
     if ((game.roundIndex ?? 1) >= (game.totalRounds ?? 1)) return fail('La partida de Bingo ha terminado.');
     room.bingo = createBingo(game.pattern, {mode: game.mode, totalRounds: game.totalRounds, prize: game.prize, prizeItem: game.prizeItem, roundIndex: (game.roundIndex ?? 1) + 1});
+    room.bingo.previousWinners = [...(game.previousWinners ?? []), ...(game.winner ? [roundResult(game)] : [])];
     return true;
   }
 }

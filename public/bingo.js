@@ -91,6 +91,14 @@ const bingoGame = (() => {
     $('bingo-match-ended').hidden = view.roundIndex < view.totalRounds;
     if (winnerRound !== view.round) {
       winnerRound = view.round;
+      const winners = view.winners ?? [];
+      $('bingo-summary').hidden = !winners.length;
+      $('bingo-winners').replaceChildren(...winners.map(({round, name, item, buttons}) => {
+        const row = node('li');
+        const prize = item ?? (buttons ? buttons.toLocaleString('es-ES') + ' Botones' : 'Sin premio');
+        row.append(node('span', 'Ronda ' + round), node('strong', name), node('b', prize));
+        return row;
+      }));
       const avatar = node('img');
       avatar.src = winner.avatar || '/atelier/dona-algodon.png';
       avatar.alt = 'Avatar de '+winner.name;

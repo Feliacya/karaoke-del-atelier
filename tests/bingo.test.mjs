@@ -208,3 +208,22 @@ test('only host can select an actual collectible, with no simultaneous cash awar
  assert.equal(room.bingo.prizeItem.id,'atelier-001');
  assert.equal(room.bingo.prize,0);
 });
+
+test('final summary retains each win after reconnect, including repeat winners and item prizes',()=>{
+ for(const item of [null,'Peluche rosa']){
+  const {room,input}=fixture();
+  Object.assign(room.bingo,{totalRounds:3,prize:item?0:5000,prizeItem:item?{id:'toy',name:item}:null});
+  const expected=[];
+  for(const id of ['p1','p2','p1']){
+   input('p0','bingo-start');
+   assert.deepEqual(bingoView(room,id).winners,[]);
+   const game=room.bingo;
+   game.called=game.pattern.map(i=>game.cards[id].card[i]);
+   game.cards[id].marks=[...game.pattern];
+   input(id,'bingo-claim');
+   expected.push({round:expected.length+1,name:room.members.get(id).name,item,buttons:item?0:5000});
+   assert.deepEqual(bingoView(structuredClone(room),'p0').winners,expected.length===3?expected:[]);
+   if(expected.length<3)input('p0','bingo-next');
+  }
+ }
+});
