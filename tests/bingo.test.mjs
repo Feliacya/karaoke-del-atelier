@@ -190,3 +190,21 @@ test('classic nearest cards each highlight their own best line, without revealin
  assert.deepEqual(nearby[0].pattern,[0,6,12,18,24]);assert.deepEqual(nearby[1].pattern,[0,5,10,15,20]);
  assert.deepEqual(room.bingo.winner.pattern,[0,1,2,3,4]);
 });
+
+test('only host can select an actual collectible, with no simultaneous cash award',()=>{
+ const {room,input,errors}=fixture();
+ room.bingoItems=[{id:'atelier-001',name:'Fresita'}];
+ const settings={totalRounds:2,prize:0,itemId:'atelier-001'};
+ input('p1','bingo-settings',settings);
+ assert.equal(room.bingo.prizeItem,null);
+ input('p0','bingo-settings',{...settings,prize:30});
+ input('p0','bingo-settings',{...settings,itemId:'unknown'});
+ assert.equal(errors.length,2);
+ input('p0','bingo-settings',{...settings,name:'forged'});
+ assert.equal(bingoView(room,'p1').prizeItem.name,'Fresita');
+ assert.equal(bingoView(room,'p1').items,undefined);
+ room.bingo.phase='finished';
+ input('p0','bingo-next');
+ assert.equal(room.bingo.prizeItem.id,'atelier-001');
+ assert.equal(room.bingo.prize,0);
+});

@@ -1,4 +1,4 @@
-import { bingoPermission } from './bingo-access.js';
+import { bingoPermission, bingoAccess } from './bingo-access.js';
 import { createBingo, advanceBingo, bingoInput, bingoView } from './bingo.js';
 import { TurnCredentials, staticIceServers, turnConfigured } from './turn-credentials.js';
 import { karaokeVideo, cleanKaraokeVideos } from './karaoke-videos.js';
@@ -550,9 +550,11 @@ export class KaraokeRoom extends DurableObject {
           room.password = { salt: [...salt], hash: [...new Uint8Array(hash)] };
         }
         if (msg.mode === 'bingo') {
-          if (!await bingoPermission(session.identity?.id, this.env)) return fail('Solo los Plushmakers pueden crear una partida de Bingo.');
+          const access = await bingoAccess(session.identity?.id, this.env);
+          if (!access) return fail('Solo los Plushmakers pueden crear una partida de Bingo.');
           if (socket.deserializeAttachment()?.id || this.ctx.storage.kv.get('room') || socket.readyState !== WebSocket.OPEN) return;
           room.bingo = createBingo();
+          room.bingoItems = access.items;
           room.bingoOrganizer = session.identity.id;
         }
         if (msg.mode === 'stitch') room.stitch = { phase: 'waiting' };

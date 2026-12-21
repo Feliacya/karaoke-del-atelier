@@ -1180,7 +1180,11 @@ body.unicarta-table-view {
 @media(prefers-reduced-motion:reduce){.bingo-ball.drawing{animation:none}}
 /* Bingo rounds and winner presentation. */
 .bingo-match-settings{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:16px 0 24px;padding-bottom:16px;border-bottom:1px solid var(--stroke)}
-.bingo-match-settings input{width:100%}.bingo-match-settings p{grid-column:1/-1;font-size:.8rem;color:var(--muted);margin:0}
+#bingo-ticket-last{font-size:clamp(.82rem,2vw,1rem);font-weight:800;color:#ffcae5;font-variant-numeric:tabular-nums}
+@media(max-width:370px){.bingo-ticket-title .bingo-art-paper-icon{display:none}}
+.bingo-match-settings>div{min-width:0}
+.bingo-match-settings input,.bingo-match-settings select{width:100%;min-width:0}
+#bingo-save-settings{align-self:end;white-space:normal}.bingo-match-settings p{grid-column:1/-1;font-size:.8rem;color:var(--muted);margin:0}
 .bingo-result{display:grid;grid-template-columns:1fr 1fr;gap:24px;align-items:center;min-height:350px;text-align:center;background:radial-gradient(ellipse at 25% 35%,#99547d66,transparent 70%),var(--surface)}
 .bingo-result-person{padding:20px}.bingo-result-person .eyebrow{justify-content:center;font-size:1.5rem}.bingo-result-person h2{font-size:clamp(1.2rem,3vw,1.8rem);margin:16px 0}
 #bingo-winner-identity img{width:128px;height:128px;object-fit:cover;border-radius:50%;border:4px solid #ffe2a5;box-shadow:0 0 30px #ffe2a533;animation:bingo-winner-in .7s ease-out both}
