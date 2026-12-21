@@ -1068,3 +1068,8 @@ body.unicarta-table-view {
 #voice-modes label:hover { border-color:var(--pink) }
 #voice-modes label:has(:checked) { background:var(--pink); color:var(--bg) }
 #voice-modes label:has(:focus-visible) { outline:2px solid var(--ink); outline-offset:2px }
+
+#uploaded-video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#170d14;pointer-events:none}
+#uploaded-video[hidden]{display:none}
+#video-upload-form{display:grid;gap:10px}
+#video-upload{min-width:0;max-width:100%}

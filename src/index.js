@@ -1,3 +1,4 @@
+import { karaokeVideo, cleanKaraokeVideos } from './karaoke-videos.js';
 import { DurableObject } from 'cloudflare:workers';
 import { atelierOrigin, discordIdentity, discordMode, discordRoute } from './discord.js';
 import { camiRoute } from './cami.js';
@@ -50,6 +51,18 @@ export default {
       const listings = visibleRooms(rooms, account);
       return Response.json({ rooms: listings },
         { headers: { 'Cache-Control': 'private, no-store' } });
+    }
+    if (url.pathname === '/api/juegos/video' && ['GET', 'POST'].includes(request.method)) {
+      const code = url.searchParams.get('sala');
+      if (!roomCode.test(code ?? '')) return new Response(null, { status: 404 });
+      const account = await discordIdentity(request, env, { reuseMember: true });
+      if (account.mode !== 'guest' && !account.user) return new Response(null, { status: 401 });
+      if (request.method === 'POST' && request.headers.get('Origin') !== url.origin) return new Response(null, { status: 403 });
+      url.pathname = '/karaoke-video';
+      const forwarded = new Request(url, request);
+      forwarded.headers.delete('X-Game-Viewer');
+      if (account.user) forwarded.headers.set('X-Game-Viewer', account.user.id);
+      return env.ROOMS.getByName(code).fetch(forwarded);
     }
     if (url.pathname === '/api/juegos/imagen' && ['GET', 'POST'].includes(request.method)) {
       const code = url.searchParams.get('sala');
@@ -256,6 +269,12 @@ export class KaraokeRoom extends DurableObject {
       await this.closeRoom(room, 4004);
       return Response.json({ closed: true }, { headers: { 'Cache-Control': 'no-store' } });
     }
+    if (url.pathname === '/karaoke-video') {
+      const response = await karaokeVideo(request, this.ctx.storage, this.ctx.storage.kv.get('room'), discordMode(this.env) === 'guest');
+      const room = this.ctx.storage.kv.get('room');
+      if (request.method === 'POST' && response.ok && room) await this.broadcast(room);
+      return response;
+    }
     if (url.pathname === '/top-image') return topImage(request, this.ctx.storage, this.ctx.storage.kv.get('room'), discordMode(this.env) === 'guest');
     if (url.pathname === '/directory') {
       if (request.method === 'PUT') {
@@ -289,7 +308,7 @@ export class KaraokeRoom extends DurableObject {
   }
 
   iceServers() {
-    const servers = [{ urls: 'stun:stun.l.google.com:19302' }];
+    const servers = [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun.cloudflare.com:3478'] }];
     const { TURN_URL, TURN_USERNAME, TURN_CREDENTIAL } = this.env;
     if (TURN_URL && TURN_USERNAME && TURN_CREDENTIAL) {
       servers.push({
@@ -318,6 +337,7 @@ export class KaraokeRoom extends DurableObject {
   }
 
   async broadcast(room) {
+    cleanKaraokeVideos(this.ctx.storage, room);
     const now = Date.now();
     advanceStitch(room, now);
     advanceThinkie(room, now);
@@ -660,7 +680,7 @@ export class KaraokeRoom extends DurableObject {
   async closeRoom(room, closeCode) {
     const update = this.syncDirectory(room.code, null);
     this.ctx.storage.kv.delete('room');
-    for (const prefix of ['telephone:', 'image:']) {
+    for (const prefix of ['telephone:', 'image:', 'video-meta:', 'video-chunk:']) {
       for (const [key] of this.ctx.storage.kv.list({ prefix })) this.ctx.storage.kv.delete(key);
     }
     if (closeCode) {

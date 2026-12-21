@@ -159,11 +159,12 @@ function renderKaraokeContest(view) {
   $('studio').classList.toggle('contest-voting', phase === 'rating');
   $('karaoke-reaction-buttons').hidden = phase === 'finished';
   $('karaoke-queue').hidden = true;
+  $('karaoke-upload-card').hidden = phase !== 'songs' || ready;
   $('contest-heading').textContent = {
     songs: 'Propón una canción', selecting: '¿Quién canta primero?', preparing: 'Prepárate para cantar', singing: 'Turno de ' + singer, rating: singer ? 'Puntúa a ' + singer : 'Puntúa las actuaciones', finished: 'Partida terminada'
   }[phase];
   $('contest-status').textContent = ({
-    songs: (ready ? 'Entregado. ' : 'Pega el enlace de la canción que propones. ') +
+    songs: (ready ? 'Entregado. ' : 'Pega un enlace o sube el video de la canción que propones. ') +
       readyCount + '/' + onlineCount + ' propuestas entregadas. Puedes probar tu micrófono antes de empezar.',
     selecting: '',
     preparing: singerId === self ? 'Te toca cantar. Puedes activar tu micrófono durante la preparación.' : '',

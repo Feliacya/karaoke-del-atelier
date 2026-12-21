@@ -243,6 +243,7 @@ function connect(resume) {
     peers.clear();
     loadedKey = null;
     player?.pauseVideo?.();
+    uploadedVideo.pause();
     stopMicrophone();
     suspendTopPlayer();
     if (event.code === 4001) {
@@ -518,10 +519,77 @@ $('queue-form').onsubmit = event => {
   $('link').value = '';
 };
 
+const uploadedVideo = $('uploaded-video');
+let uploadedKey;
+let uploadedCorrection = -Infinity;
+let uploadInProgress = false;
+function uploadedTrack() { return state?.current?.video?.startsWith('upload:'); }
+function uploadedPlay() {
+  if (!uploadedVideo.paused) return;
+  uploadedVideo.play().catch(error => {
+    if (uploadedTrack() && state.playback?.playing && error.name === 'NotAllowedError') {
+      blocked = true;
+      $('enable-video').hidden = false;
+    }
+  });
+}
+function syncUploadedVideo() {
+  if (!state || socket?.readyState !== WebSocket.OPEN) return;
+  const current = state.current;
+  if (uploadedKey !== current.key) {
+    uploadedKey = current.key;
+    uploadedCorrection = -Infinity;
+    blocked = false;
+    const url = new URL('/api/juegos/video', location.origin);
+    url.searchParams.set('sala', roomCode);
+    url.searchParams.set('video', current.video);
+    const session = readSession(roomCode);
+    if (session?.token) url.searchParams.set('token', session.token);
+    uploadedVideo.src = url.href;
+    uploadedVideo.load();
+  }
+  if (!uploadedVideo.readyState) return;
+  const target = Math.min(position(), Number.isFinite(uploadedVideo.duration) ? Math.max(0, uploadedVideo.duration - .05) : position());
+  if (roomClock.shouldSeek(Math.abs(uploadedVideo.currentTime - target), state.playback.playing, performance.now() - uploadedCorrection)) {
+    uploadedVideo.currentTime = target;
+    uploadedCorrection = performance.now();
+  }
+  if (!state.playback.playing) { uploadedVideo.pause(); blocked = false; $('enable-video').hidden = true; }
+  else if (!blocked) uploadedPlay();
+}
+uploadedVideo.onloadedmetadata = () => { if (uploadedTrack()) syncUploadedVideo(); };
+uploadedVideo.onended = () => {
+  if (uploadedTrack() && uploadedKey === state.current.key && state.playback?.playing &&
+      (host() || (contestTurn?.phase === 'singing' && contestTurn.singerId === self))) command('ended');
+};
+uploadedVideo.onerror = () => { if (uploadedTrack()) notice('No se pudo reproducir el archivo. Prueba un MP4 con video H.264 y audio AAC.'); };
+$('video-upload-form').onsubmit = async event => {
+  event.preventDefault();
+  if (uploadInProgress || !roomCode || socket?.readyState !== WebSocket.OPEN) return;
+  const file = $('video-upload').files[0];
+  if (!file || !/\.(mp4|webm)$/i.test(file.name) || file.size > 50 * 1024 * 1024 || !file.size) return notice('Selecciona un MP4 o WebM de hasta 50 MB.');
+  const session = readSession(roomCode);
+  if (!session?.token) return notice('Vuelve a entrar a la sala antes de subir el video.');
+  const code = roomCode;
+  uploadInProgress = true;
+  $('video-upload-button').disabled = true;
+  $('video-upload-status').textContent = 'Subiendo video…';
+  try {
+    const url = '/api/juegos/video?sala=' + encodeURIComponent(code) + '&name=' + encodeURIComponent(file.name);
+    const response = await fetch(url, { method: 'POST', headers: { 'X-Room-Token': session.token,
+      'Content-Type': /\.webm$/i.test(file.name) ? 'video/webm' : 'video/mp4' }, body: file });
+    const result = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(result.error || 'No se pudo subir el video. Comprueba tu conexión y la sala.');
+    if (code === roomCode) { $('video-upload').value = ''; $('video-upload-status').textContent = 'Video compartido con la sala.'; }
+  } catch (error) { $('video-upload-status').textContent = error.message; }
+  finally { uploadInProgress = false; $('video-upload-button').disabled = false; }
+};
+
 const karaokeVolume = $('karaoke-volume');
 let appliedKaraokeVolume;
 function applyKaraokeVolume(value) {
   $('karaoke-volume-value').value = value + ' %';
+  uploadedVideo.volume = value / 100;
   if (ready && appliedKaraokeVolume !== value) {
     player.setVolume?.(value);
     appliedKaraokeVolume = value;
@@ -543,7 +611,8 @@ function render() {
   $('queue-empty').hidden = Boolean(queue.length);
   $('empty').hidden = Boolean(current);
   renderWaitingPlayers('karaoke-waiting-players', !current && !contestTurn);
-  $('player').style.visibility = current ? 'visible' : 'hidden';
+  $('player').style.visibility = current && !uploadedTrack() ? 'visible' : 'hidden';
+  uploadedVideo.hidden = !uploadedTrack();
   if (visibleSong !== current?.key) {
     visibleSong = current?.key;
     fadeGame($('player').closest('.stage'));
@@ -557,15 +626,15 @@ function render() {
     const row = document.createElement('li');
     row.className = 'track';
     const thumb = document.createElement('img');
-    thumb.src = 'https://i.ytimg.com/vi/' + item.video + '/default.jpg';
+    thumb.src = item.video.startsWith('upload:') ? '/atelier/portada/karaoke.webp' : 'https://i.ytimg.com/vi/' + item.video + '/default.jpg';
     thumb.alt = '';
     thumb.loading = 'lazy';
     const details = document.createElement('div');
-    const link = document.createElement('a');
-    link.href = 'https://www.youtube.com/watch?v=' + item.video;
+    const link = document.createElement(item.video.startsWith('upload:') ? 'span' : 'a');
+    if (!item.video.startsWith('upload:')) link.href = 'https://www.youtube.com/watch?v=' + item.video;
     link.target = '_blank';
     link.rel = 'noopener noreferrer';
-    link.textContent = (index + 1) + '. Video de YouTube';
+    link.textContent = (index + 1) + '. ' + (item.title || (item.video.startsWith('upload:') ? 'Video subido' : 'Video de YouTube'));
     const credit = document.createElement('small');
     credit.textContent = 'Agregado por ' + item.addedBy;
     details.append(link, credit);
@@ -636,12 +705,12 @@ function loadYouTube() {
           syncVideo();
         },
         onAutoplayBlocked: () => {
-          if (!state?.current || !state.playback.playing) return;
+          if (!state?.current || uploadedTrack() || !state.playback.playing) return;
           blocked = true;
           $('enable-video').hidden = false;
         },
         onError: () => {
-          if (!state?.current) return;
+          if (!state?.current || uploadedTrack()) return;
           failedKey = state.current.key;
           notice('YouTube no pudo reproducir este video en la sala.');
         },
@@ -676,6 +745,9 @@ document.addEventListener('visibilitychange', () => {
   }
 });
 function syncVideo() {
+  if (uploadedTrack()) { player?.pauseVideo?.(); loadedKey = null; syncUploadedVideo(); return; }
+  uploadedVideo.pause();
+  if (uploadedKey) { uploadedKey = null; uploadedVideo.removeAttribute('src'); uploadedVideo.load(); }
   if (!ready || !state || socket?.readyState !== WebSocket.OPEN) return;
   const current = state.current;
   if (!current) {
@@ -715,11 +787,18 @@ function syncVideo() {
 $('enable-video').onclick = () => {
   blocked = false;
   $('enable-video').hidden = true;
-  player?.playVideo?.();
+  if (uploadedTrack()) uploadedPlay();
+  else player?.playVideo?.();
   syncVideo();
 };
 $('play').onclick = () => {
   const playing = !state.playback.playing;
+  if (uploadedTrack()) {
+    blocked = false;
+    if (playing) uploadedPlay(); else uploadedVideo.pause();
+    command('playback', { position: position(), playing });
+    return;
+  }
   if (ready && playing) {
     blocked = false;
     player.playVideo();
@@ -738,7 +817,7 @@ $('seek').onchange = event => {
 function updateTimeline() {
   const seconds = Math.floor(position());
   if (!rangeActive) {
-    $('seek').max = state?.current && ready ? player.getDuration() || 0 : 0;
+    $('seek').max = uploadedTrack() ? (Number.isFinite(uploadedVideo.duration) ? uploadedVideo.duration : 0) : state?.current && ready ? player.getDuration() || 0 : 0;
     $('seek').value = seconds;
   }
   $('time').textContent = Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0');
@@ -806,39 +885,77 @@ function volumeControl(member) {
   return label;
 }
 
-// Only the original offerer restarts ICE to avoid simultaneous offers.
+const pendingAudioSignals = new Map();
+const maxVoiceRetries = 3;
+
+// The same participant owns offers and resets, so the pair never creates colliding offers.
+function rebuildPeer(id, peer, attempts = peer.attempts) {
+  if (peers.get(id) !== peer || self >= id) return;
+  const epoch = peer.epoch + 1;
+  if (epoch > 10000) return;
+  closePeer(peer);
+  peers.delete(id);
+  send('signal', { to: id, data: { reset: epoch, attempts } });
+  connectPeer(id, peer.generation, epoch, attempts);
+}
 function recoverPeer(id, peer) {
   const { pc } = peer;
   clearTimeout(peer.retry);
   if (peers.get(id) !== peer || pc.connectionState === 'closed') return;
-  if (pc.connectionState === 'connected') {
+  if (pc.connectionState === 'connected' && !['failed', 'disconnected'].includes(pc.iceConnectionState)) {
     peer.attempts = 0;
+    peer.exhausted = false;
+    refreshAudioStatus();
     return;
   }
-  const delay = pc.connectionState === 'failed' ? 1200 : pc.connectionState === 'disconnected' ? 4000 : 12000;
+  if (peer.exhausted) return;
+  const delay = pc.connectionState === 'failed' || pc.iceConnectionState === 'failed' ? 2500 : pc.connectionState === 'disconnected' ? 4000 : 12000;
   peer.retry = setTimeout(() => {
-    if (peers.get(id) !== peer || pc.connectionState === 'connected') return;
+    if (peers.get(id) !== peer || pc.connectionState === 'connected' && !['failed', 'disconnected'].includes(pc.iceConnectionState)) return;
+    if (peer.attempts >= maxVoiceRetries) {
+      peer.exhausted = true;
+      refreshAudioStatus();
+      return;
+    }
     peer.attempts++;
-    if (self < id) offer(id, peer, true);
-    else send('signal', { to: id, data: { restart: true } });
-    recoverPeer(id, peer);
-  }, Math.min(30000, delay * 2 ** Math.min(5, peer.attempts)));
+    if (self < id) rebuildPeer(id, peer);
+    else {
+      send('signal', { to: id, data: { restart: true } });
+      recoverPeer(id, peer);
+    }
+  }, Math.min(15000, delay * 2 ** Math.min(3, peer.attempts)));
 }
+function retryVoices() {
+  for (const [id, peer] of peers) {
+    if (peer.pc.connectionState === 'connected' && !['failed', 'disconnected'].includes(peer.pc.iceConnectionState)) continue;
+    peer.attempts = 0;
+    peer.exhausted = false;
+    if (self < id) rebuildPeer(id, peer, 0);
+    else {
+      send('signal', { to: id, data: { restart: true, manual: true } });
+      recoverPeer(id, peer);
+    }
+  }
+  refreshAudioStatus();
+}
+$('retry-voices').onclick = retryVoices;
+window.addEventListener('online', retryVoices);
 
 function offer(id, peer, restart) {
   const { pc } = peer;
   peer.tasks = peer.tasks.then(async () => {
     if (peers.get(id) !== peer || (restart && Date.now() - peer.lastOffer < 1000)) return;
     peer.lastOffer = Date.now();
+    if (pc.signalingState !== 'stable') return;
     await peer.sender.replaceTrack(microphone || null);
     await pc.setLocalDescription(await pc.createOffer({ iceRestart: restart }));
-    if (peers.get(id) === peer) send('signal', { to: id, data: { description: pc.localDescription } });
-  }).catch(reportAudioError);
+    if (peers.get(id) === peer) send('signal', { to: id, data: { description: pc.localDescription, epoch: peer.epoch } });
+  }).catch(error => { if (peers.get(id) === peer) reportAudioError(error); });
 }
 
 function closePeer(peer) {
   clearTimeout(peer.retry);
-  peer.pc.onconnectionstatechange = peer.pc.onicecandidate = peer.pc.ontrack = null;
+  peer.pc.onconnectionstatechange = peer.pc.oniceconnectionstatechange = peer.pc.onicecandidate = peer.pc.ontrack = null;
   peer.source?.disconnect();
   peer.gain?.disconnect();
   peer.audio.srcObject = null;
@@ -846,14 +963,14 @@ function closePeer(peer) {
   clearTimeout(peer.statusTimer);
   peer.audio.remove();
 }
-function connectPeer(id, generation) {
+function connectPeer(id, generation, epoch = 0, attempts = 0) {
   const pc = new RTCPeerConnection({ iceServers });
   const audio = document.createElement('audio');
   audio.autoplay = true;
   audio.playsInline = true;
   audio.muted = true;
   document.body.append(audio);
-  const peer = { pc, audio, generation, attempts: 0, lastOffer: 0, created: Date.now(), candidates: [], tasks: Promise.resolve(), sender: null };
+  const peer = { pc, audio, generation, epoch, attempts, exhausted: false, lastOffer: 0, created: Date.now(), candidates: [], tasks: Promise.resolve(), sender: null };
   peers.set(id, peer);
   pc.ontrack = event => {
     audio.srcObject = new MediaStream([event.track]);
@@ -873,9 +990,9 @@ function connectPeer(id, generation) {
     audio.play().catch(() => { $('listen').hidden = false; });
   };
   pc.onicecandidate = event => {
-    if (event.candidate) send('signal', { to: id, data: { candidate: event.candidate.toJSON() } });
+    if (event.candidate) send('signal', { to: id, data: { candidate: event.candidate.toJSON(), epoch: peer.epoch } });
   };
-  pc.onconnectionstatechange = () => {
+  pc.onconnectionstatechange = pc.oniceconnectionstatechange = () => {
     refreshAudioStatus();
     recoverPeer(id, peer);
   };
@@ -900,18 +1017,45 @@ function syncPeers() {
   for (const [id, generation] of others) {
     if (!peers.has(id)) connectPeer(id, generation);
   }
+  for (const [id, queued] of pendingAudioSignals) {
+    if (peers.has(id) && Date.now() - queued.at < 10000) {
+      pendingAudioSignals.delete(id);
+      for (const data of queued.items) handleSignal(id, data);
+    } else if (!others.has(id) || Date.now() - queued.at >= 10000) pendingAudioSignals.delete(id);
+  }
   refreshAudioStatus();
 }
 function handleSignal(id, data) {
-  const peer = peers.get(id);
-  if (!peer) return;
-  if (data.restart) {
-    if (self < id) offer(id, peer, true);
+  if (!data || typeof data !== 'object') return;
+  let peer = peers.get(id);
+  if (!peer) {
+    if (id === self || pendingAudioSignals.size >= 20) return;
+    const queued = pendingAudioSignals.get(id) ?? { at: Date.now(), items: [] };
+    if (queued.items.length < 50) queued.items.push(data);
+    pendingAudioSignals.set(id, queued);
     return;
   }
+  if (Number.isInteger(data.reset)) {
+    if (self <= id || data.reset <= peer.epoch || data.reset > peer.epoch + 10 || data.reset > 10000) return;
+    const attempts = Number.isInteger(data.attempts) && data.attempts >= 0 && data.attempts <= maxVoiceRetries ? data.attempts : 0;
+    closePeer(peer);
+    peers.delete(id);
+    connectPeer(id, peer.generation, data.reset, attempts);
+    return;
+  }
+  if (data.restart) {
+    if (self < id && (!peer.exhausted || data.manual === true) && Date.now() - peer.lastOffer > 1000) {
+      if (data.manual === true) peer.attempts = 0;
+      else if (peer.attempts >= maxVoiceRetries) { peer.exhausted = true; refreshAudioStatus(); return; }
+      else peer.attempts++;
+      rebuildPeer(id, peer);
+    }
+    return;
+  }
+  if ((data.epoch ?? 0) !== peer.epoch) return;
   const { pc } = peer;
   peer.tasks = peer.tasks.then(async () => {
-    if (pc.signalingState === 'closed') return;
+    if (peers.get(id) !== peer || pc.signalingState === 'closed') return;
     if (data.description) {
       await pc.setRemoteDescription(data.description);
       if (data.description.type === 'offer') {
@@ -920,14 +1064,14 @@ function handleSignal(id, data) {
         peer.sender = transceiver.sender;
         await peer.sender.replaceTrack(microphone || null);
         await pc.setLocalDescription(await pc.createAnswer());
-        send('signal', { to: id, data: { description: pc.localDescription } });
+        send('signal', { to: id, data: { description: pc.localDescription, epoch: peer.epoch } });
       }
       for (const candidate of peer.candidates.splice(0)) await pc.addIceCandidate(candidate);
     } else if (data.candidate) {
       if (pc.remoteDescription) await pc.addIceCandidate(data.candidate);
       else peer.candidates.push(data.candidate);
     }
-  }).catch(reportAudioError);
+  }).catch(error => { if (peers.get(id) === peer) reportAudioError(error); });
 }
 function reportAudioError(error) {
   console.warn('WebRTC', error);
@@ -938,13 +1082,16 @@ function refreshAudioStatus() {
   const interrupted = peer => ['failed', 'disconnected'].includes(peer.pc.connectionState) ||
     (peer.pc.connectionState !== 'connected' && Date.now() - peer.created >= 12000);
   const unavailable = connections.some(interrupted);
+  const exhausted = connections.some(peer => peer.exhausted);
+  $('retry-voices').hidden = !unavailable && !exhausted;
   for (const label of $('members').querySelectorAll('[data-listener]')) {
     const peer = peers.get(label.dataset.listener);
-    label.firstChild.textContent = peer && interrupted(peer) ? 'Reconectando…' : 'Solo para mí';
+    label.firstChild.textContent = peer?.exhausted ? 'Sin conexión' : peer && interrupted(peer) ? 'Reconectando…' : 'Solo para mí';
   }
   const waiting = connections.some(peer => ['new', 'connecting'].includes(peer.pc.connectionState));
   const relay = iceServers?.some(server => [server.urls].flat().some(url => /^turns?:/.test(url)));
-  $('audio-status').textContent = unavailable ? 'Reconectando voces…' +
+  $('audio-status').textContent = exhausted ? 'No se pudo conectar con algunas voces. Pulsa «Reconectar voces» para volver a intentarlo.' +
+    (!relay ? ' Esta red puede necesitar un servidor TURN configurado por el administrador.' : '') : unavailable ? 'Reconectando voces…' +
     (!relay && host() ? ' Sin servidor TURN, algunas redes pueden bloquear el audio.' : '') :
     waiting ? 'Conectando el audio de la sala…' : 'Usa auriculares para reducir el eco.';
 }

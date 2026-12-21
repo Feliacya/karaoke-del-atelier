@@ -6,15 +6,15 @@
 <meta name="theme-color" content="#101015">
 <title>Juegos del Atelier</title>
 <link rel="icon" type="image/png" href="/atelier/dona-algodon.png">
-<link rel="stylesheet" href="/style.css?v=voces">
+<link rel="stylesheet" href="/style.css?v=videos">
 <link rel="stylesheet" href="/portal.css">
 <script src="/portal.js?v=plushmaker-cami" defer></script>
 <script src="/karaoke-clock.js?v=audio20" defer></script>
-<script src="/app.js?v=voces" defer></script>
+<script src="/app.js?v=videos-voces" defer></script>
 <script src="/chat.js" defer></script>
 <script src="/tops.js?v=volver" defer></script>
 <script src="/drawing.js" defer></script>
-<script src="/scoring.js?v=audio20" defer></script>
+<script src="/scoring.js?v=videos" defer></script>
 <script src="/stitch.js" defer></script>
 </head>
 <body class="games-page">
@@ -165,6 +165,7 @@
 <section class="card video-card" aria-label="Reproductor de YouTube">
 <div class="stage">
 <div id="player"></div>
+<video id="uploaded-video" playsinline preload="auto" hidden aria-label="Video de la sala"></video>
 <div id="empty"><span aria-hidden="true">♫</span><strong>El escenario está listo</strong><p>Agrega un video de YouTube para empezar.</p><ul id="karaoke-waiting-players" class="waiting-players" aria-label="Participantes en espera" hidden></ul></div>
 <button id="enable-video" class="primary video-unlock" hidden>Activar reproducción</button>
 </div>
@@ -174,7 +175,7 @@
 <label class="audio-level" for="karaoke-volume"><span>Volumen del video en la sala</span><input id="karaoke-volume" type="range" min="0" max="100" value="100" disabled><output id="karaoke-volume-value" for="karaoke-volume">100 %</output></label>
 </div>
 </section>
-<section class="card audio-card"><div><h2>Micrófono</h2><p id="audio-status">Usa auriculares para reducir el eco.</p></div><div class="audio-buttons"><button id="listen" class="secondary" hidden>Activar sonido</button><button id="mic" class="primary" aria-pressed="false">Activar micrófono</button></div><label class="audio-level" for="mic-volume"><span>Mi voz · volumen de envío</span><input id="mic-volume" type="range" min="0" max="300" step="5" value="200"><output id="mic-volume-value" for="mic-volume">200 %</output></label>
+<section class="card audio-card"><div><h2>Micrófono</h2><p id="audio-status">Usa auriculares para reducir el eco.</p></div><div class="audio-buttons"><button id="retry-voices" class="secondary" hidden>Reconectar voces</button><button id="listen" class="secondary" hidden>Activar sonido</button><button id="mic" class="primary" aria-pressed="false">Activar micrófono</button></div><label class="audio-level" for="mic-volume"><span>Mi voz · volumen de envío</span><input id="mic-volume" type="range" min="0" max="300" step="5" value="200"><output id="mic-volume-value" for="mic-volume">200 %</output></label>
 <details id="mic-panel">
 <summary>Configurar y probar mi voz</summary>
 <label>Entrada de audio<select id="mic-device"><option value="">Predeterminada del sistema</option></select></label>
@@ -219,8 +220,10 @@
 <aside>
 <section id="karaoke-queue" class="card rail"><div class="section-title"><h2>Cola de canciones</h2><span id="queue-count" class="count">0</span></div>
 <form id="queue-form"><label for="link">Enlace de YouTube</label><div class="form-row"><input id="link" required placeholder="https://youtu.be/…" inputmode="url"><button class="primary" aria-label="Agregar video" title="Agregar video">+</button></div></form>
+
 <ol id="queue"></ol><p id="queue-empty">Aquí aparecerán las próximas canciones.</p>
 </section>
+<section id="karaoke-upload-card" class="card rail"><form id="video-upload-form"><label for="video-upload">O sube un video</label><input id="video-upload" type="file" accept="video/mp4,video/webm,.mp4,.webm" required><button id="video-upload-button" class="secondary">Subir video</button><p id="video-upload-status" role="status">MP4 o WebM · Hasta 50 MB por video.</p></form></section>
 <div id="studio-chat"></div>
 <section class="card rail people"><div class="section-title"><h2>En la sala</h2><span id="member-count" class="count">0 / 20</span></div><div id="current-singer" class="current-singer" hidden><span id="current-singer-avatar" class="avatar" aria-hidden="true"></span><div><small>Turno de cantar</small><strong id="current-singer-name"></strong></div></div><ul id="members" aria-label="Volúmenes individuales en este dispositivo"></ul>
 <div id="karaoke-reaction-buttons" class="karaoke-reaction-buttons" role="group" aria-label="Reacciones en vivo" hidden></div>

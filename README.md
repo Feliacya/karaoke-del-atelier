@@ -94,3 +94,15 @@ En **Configurar y probar mi voz**, usa auriculares y prueba con **Suprimir ruido
 ### Modos de voz
 
 En **Configurar y probar mi voz**, selecciona **Normal** para quitar los efectos o **Canto** para realzar la claridad manteniendo la afinación. **Ardilla** sube una octava, **Grave** baja cinco semitonos y **Agudo** sube cuatro. Mover el control de tono activa **Manual** y guarda el ajuste entre −12 y +12 semitonos. Cada carga de la página empieza en Normal. Los modos funcionan durante la prueba privada y en directo sin reiniciar el micrófono ni cambiar la canción.
+
+## Videos subidos en Karaoke
+
+En la sala, usa **O sube un video** para compartir MP4 o WebM de hasta 50 MB (máximo 100 MB almacenados por sala). MP4 con H.264 y AAC ofrece mayor compatibilidad entre navegadores. El archivo entra en la cola libre o se convierte en tu propuesta durante la selección del concurso. Solo pueden subirlo y reproducirlo los participantes de esa sala.
+
+El reproductor nativo usa el reloj compartido: reproducción, pausa, saltos y entrada tardía mantienen la posición de la sala; los permisos de control siguen siendo del anfitrión. Si el navegador bloquea el sonido automático, pulsa **Activar video**. Los archivos se guardan temporalmente en fragmentos en el almacenamiento ya existente del Durable Object, sin servicios adicionales; los videos libres se liberan al salir de la cola y todos los archivos se eliminan al cerrar o expirar la sala.
+
+Verificación: `node --test tests/*.test.mjs`.
+
+### Recuperación de voces
+
+La sala reconstruye las conexiones WebRTC fallidas y descarta señales de conexiones anteriores. Tras tres intentos automáticos ofrece **Reconectar voces**; al recuperar la conexión de red también vuelve a intentarlo. Los mensajes que llegan antes del estado de la sala se conservan brevemente para completar la negociación. Se usan STUN de Google y Cloudflare; STUN no sustituye a TURN en redes que bloquean el audio directo. Para esas redes deben configurarse `TURN_URL`, `TURN_USERNAME` y `TURN_CREDENTIAL` con un servicio autorizado, incluyendo transporte TCP/TLS cuando esté disponible.
