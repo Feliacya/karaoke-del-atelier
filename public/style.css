@@ -1095,11 +1095,12 @@ body.unicarta-table-view {
 .bingo-main,.bingo-player-panel{display:grid;gap:14px;min-width:0}
 .bingo-stage{
   text-align:center;position:relative;overflow:hidden;
-  background:radial-gradient(ellipse at 32% 58%,#b84e866b,transparent 50%),
-    radial-gradient(ellipse at 76% 45%,#9455ae6b,transparent 48%),
-    linear-gradient(145deg,#482039,#2c132b);
+  background-color:#39182f;
+  background-image:linear-gradient(180deg,#230d204d,transparent 32%,#230d2026),
+    url('/atelier/bingo/stage-backdrop.png');
+  background-size:cover;background-position:center;background-repeat:no-repeat;
 }
-.bingo-stage .bingo-panel-heading h2{font-size:1.1rem}
+.bingo-stage .bingo-panel-heading h2{font-size:1.1rem;text-shadow:0 1px 4px #230d20}
 .bingo-live-label{
   display:inline-flex;align-items:center;gap:9px;padding:6px 12px;border-radius:99px;
   font:800 .78rem/1.2 "Nunito",sans-serif;letter-spacing:.08em;color:white;
