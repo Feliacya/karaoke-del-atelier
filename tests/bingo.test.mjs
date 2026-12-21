@@ -227,3 +227,28 @@ test('final summary retains each win after reconnect, including repeat winners a
   }
  }
 });
+
+test('mixed round schedule validates the entire list and pays the selected round',()=>{
+ const {room,input,errors}=fixture();
+ room.bingoItems=[{id:'channel',name:'Canal',special:true,voucher:true}];
+ const prizes=[{prize:500},{prize:0,itemId:'channel'},{prize:9000}];
+ for(const invalid of [prizes.slice(1),[...prizes.slice(0,2),{prize:0,itemId:'fake'}]]){
+  input('p0','bingo-settings',{totalRounds:3,prizes:invalid});
+  assert.equal(room.bingo.totalRounds,1);
+ }
+ assert.equal(errors.length,2);
+ input('p0','bingo-settings',{totalRounds:3,prizes});
+ assert.equal(bingoView(room,'p0').prizes.length,3);
+ assert.equal(bingoView(room,'p1').prizes,undefined);
+ for(const [i,entry] of prizes.entries()){
+  input('p0','bingo-start');
+  const game=room.bingo;
+  assert.equal(game.prize,entry.prize);
+  assert.equal(game.prizeItem?.id,entry.itemId);
+  game.called=game.pattern.map(j=>game.cards.p1.card[j]);
+  game.cards.p1.marks=[...game.pattern];
+  input('p1','bingo-claim');
+  if(i<2)input('p0','bingo-next');
+ }
+ assert.deepEqual(bingoView(room,'p1').winners.map(w=>w.item??w.buttons),[500,'Canal',9000]);
+});

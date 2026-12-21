@@ -37,10 +37,55 @@ const bingoGame = (() => {
     $('bingo-start').disabled = changed || $('bingo-rule-mode').value !== (view.mode ?? 'pattern') || settingsChanged() || state.members.filter(m=>m.online!==false).length<2;
     $('bingo-pattern-help').textContent = changed ? 'Guarda la figura para que todos la vean antes de empezar.' : 'Figura guardada. Se repartirá un cartón distinto por persona.';
   }
+  let prizeRows = [];
+  function resizePrizes() {
+    const count = Number($('bingo-rounds').value);
+    if (!Number.isInteger(count) || count < 1 || count > 20) return;
+    while (prizeRows.length < count) {
+      const i = prizeRows.length;
+      const row = node('div', undefined, 'bingo-prize-row');
+      const select = node('select'), amount = node('input'), label = node('label', 'Ronda ' + (i+1));
+      const suffix = i ? '-' + (i+1) : '';
+      label.htmlFor = select.id = 'bingo-prize-item' + suffix;
+      const currency = node('option','Botones');
+      currency.value = '';
+      select.append(currency);
+      for (const special of [true,false]) {
+        const group = node('optgroup');
+        group.label = special ? 'Objetos especiales' : 'Coleccionables';
+        for (const item of (view.items ?? []).filter(x=>Boolean(x.special)===special).sort((a,b)=>a.name.localeCompare(b.name,'es'))) {
+          const option = node('option',item.name + (item.voucher ? ' · Vale' : ''));
+          option.value = item.id;
+          group.append(option);
+        }
+        if (group.children.length) select.append(group);
+      }
+      const saved = view.prizes?.[i] ?? view;
+      select.value = saved.prizeItem?.id ?? '';
+      const field = node('label','Cantidad de botones');
+      field.id = 'bingo-amount' + suffix;
+      Object.assign(amount,{id:'bingo-prize'+suffix,type:'number',min:0,max:1000000,step:1,required:true,value:saved.prizeItem ? 1000 : saved.prize});
+      field.append(amount);
+      field.hidden = Boolean(select.value);
+      select.oninput = ()=>{field.hidden = Boolean(select.value);};
+      label.append(select);
+      row.append(label,field);
+      prizeRows.push({row,select,amount});
+      $('bingo-prizes').append(row);
+    }
+    prizeRows.forEach(({row},i)=>{row.hidden=i>=count;});
+  }
+  function chosenPrizes() {
+    return prizeRows.slice(0,Number($('bingo-rounds').value)).map(({select,amount})=>({
+      prize:select.value ? 0 : amount.valueAsNumber, itemId:select.value || null
+    }));
+  }
   function settingsChanged() {
-    const itemId = $('bingo-prize-item').value;
-    return view.roundIndex === 1 && (Number($('bingo-rounds').value)!==view.totalRounds ||
-      itemId !== (view.prizeItem?.id ?? '') || (!itemId && Number($('bingo-prize').value)!==view.prize));
+    if (!view.host || view.phase !== 'waiting' || view.roundIndex !== 1) return false;
+    return Number($('bingo-rounds').value)!==view.totalRounds || chosenPrizes().some(({prize,itemId},i)=>{
+      const saved=view.prizes?.[i] ?? view;
+      return prize !== saved.prize || itemId !== (saved.prizeItem?.id ?? null);
+    });
   }
   function renderNearby() {
     const nearby = view.nearby ?? [];
@@ -126,7 +171,7 @@ const bingoGame = (() => {
     const reward = view.reward;
     const paid = reward?.payouts?.[winner.id];
     if (view.prizeItem) {
-      const status = reward?.payouts ? 'Entregado en el inventario del ganador.' :
+      const status = reward?.payouts ? (view.prizeItem.voucher ? 'Vale entregado. Canjéalo en /tienda → Objetos especiales.' : 'Entregado en el inventario del ganador.') :
         ['failed','skipped'].includes(reward?.status) ? 'El equipo debe revisar la entrega.' : 'Entregando el objeto…';
       $('bingo-prize-status').textContent = view.prizeItem.name + ' · ' + status;
     } else $('bingo-prize-status').textContent = !view.prize ? 'Ronda sin premio.' : paid ?
@@ -150,24 +195,11 @@ const bingoGame = (() => {
   function render(next) {
     view = next;
     members();
-    if (draftRound !== view.round) { draftRound=view.round;draft=[...view.pattern];shownBall=undefined;$('bingo-preset').value='custom';$('bingo-rounds').value=view.totalRounds;$('bingo-prize').value=view.prizeItem ? 1000 : view.prize;
-      const select = $('bingo-prize-item');
-      const currency = node('option', 'Botones');
-      currency.value = '';
-      select.replaceChildren(currency);
-      if (view.items?.length) {
-        const group = node('optgroup');
-        group.label = 'Objetos de la tienda';
-        for (const item of [...view.items].sort((a,b)=>a.name.localeCompare(b.name,'es'))) {
-          const option = node('option', item.name);
-          option.value = item.id;
-          group.append(option);
-        }
-        select.append(group);
-      }
-      select.value = view.prizeItem?.id ?? '';
-      $('bingo-amount').hidden = Boolean(select.value);
+    if (draftRound !== view.round) { draftRound=view.round;draft=[...view.pattern];shownBall=undefined;$('bingo-preset').value='custom';$('bingo-rounds').value=view.totalRounds;
+      prizeRows = [];
+      $('bingo-prizes').replaceChildren();
     }
+    if (view.host && view.phase==='waiting' && view.roundIndex===1 && !prizeRows.length) resizePrizes();
     const classic=view.mode==='classic';
     $('bingo-rule-mode').value=view.mode ?? 'pattern';
     $('bingo-pattern-controls').hidden=classic;
@@ -252,19 +284,24 @@ const bingoGame = (() => {
   $('bingo-claim').onclick=()=>action('bingo-claim');
   $('bingo-reset').onclick=()=>action('bingo-next');
   $('bingo-save-settings').onclick=()=>{
-    const itemId = $('bingo-prize-item').value;
-    action('bingo-settings',{totalRounds:Number($('bingo-rounds').value),
-      prize:itemId ? 0 : Number($('bingo-prize').value), itemId:itemId || null});
+    if (!$('bingo-rounds').value || !$('bingo-rounds').reportValidity()) return;
+    for (const {row,select,amount} of prizeRows) {
+      if (!row.hidden && !select.value && !amount.reportValidity()) return;
+    }
+    action('bingo-settings',{totalRounds:Number($('bingo-rounds').value),prizes:chosenPrizes()});
   };
-  for (const id of ['bingo-rounds','bingo-prize','bingo-prize-item']) $(id).oninput=()=>{
-    $('bingo-amount').hidden = Boolean($('bingo-prize-item').value);
+  $('bingo-match-settings').oninput=event=>{
+    if(event.target === $('bingo-rounds')) resizePrizes();
     if (!view) return;
     $('bingo-settings-status').textContent = settingsChanged() ? 'Guarda la configuración antes de empezar.' : 'Configuración guardada: premio por ronda.';
     drawEditor();
   };
   $('bingo-preset').onchange=event=>{
     const presets={line:[0,1,2,3,4],column:[0,5,10,15,20],x:[0,4,6,8,12,16,18,20,24],corners:[0,4,20,24],full:Array.from({length:25},(_,i)=>i)};
-    if(presets[event.target.value]){draft=[...presets[event.target.value]];drawEditor();}
+    if (/^[01]{25}$/.test(event.target.value)) {
+      draft=Array.from(event.target.value,(bit,i)=>bit==='1'?i:-1).filter(i=>i>=0);
+      drawEditor();
+    } else if(presets[event.target.value]){draft=[...presets[event.target.value]];drawEditor();}
   };
   return { render, members };
 })();

@@ -1316,3 +1316,12 @@ body.unicarta-table-view {
   #bingo-winners span{grid-row:span 2}
   #bingo-winners b{text-align:left}
 }
+
+#bingo-prizes,#bingo-save-settings{grid-column:1/-1}
+#bingo-prizes{display:grid;gap:10px}
+.bingo-prize-row:not([hidden]){display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:12px;align-items:end;padding:12px;background:#ffffff06;border:1px solid var(--stroke);border-radius:14px}
+.bingo-prize-row label{min-width:0;margin:0}
+.bingo-prize-row label:only-child,.bingo-prize-row label:has(+ [hidden]){grid-column:1/-1}
+.bingo-prize-row select,#bingo-preset{background:#301626;color:#fff;border:1px solid var(--stroke);padding:10px;border-radius:10px;min-height:46px;font:inherit}
+.bingo-prize-row :is(input,select){display:block;margin-top:6px}
+@media(max-width:540px){.bingo-prize-row:not([hidden]){grid-template-columns:1fr}}
