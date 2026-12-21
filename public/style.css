@@ -1151,3 +1151,12 @@ body.unicarta-table-view {
 @keyframes bingo-winner-in{from{transform:translateY(15px) scale(.7);opacity:0}to{transform:translateY(0) scale(1);opacity:1}}
 @media(max-width:650px){.bingo-result{grid-template-columns:1fr;gap:0}.bingo-result-person{padding:14px}.bingo-match-settings{grid-template-columns:1fr}}
 @media(prefers-reduced-motion:reduce){#bingo-winner-identity img{animation:none}}
+/* The two closest cards are revealed only after a valid winning claim. */
+.bingo-nearby{grid-column:1/-1;border-top:1px solid var(--stroke);padding:20px 12px 8px}
+.bingo-nearby>h3{margin:0 0 18px}.bingo-nearby-cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;max-width:800px;margin:auto}
+.bingo-nearby-ticket{background:#ffffff08;border:1px solid var(--stroke);padding:18px;border-radius:16px;min-width:0}
+.bingo-nearby-person{display:flex;align-items:center;gap:10px;text-align:left;max-width:270px;margin:0 auto 16px}
+.bingo-nearby-person img{width:48px;height:48px;border-radius:50%;object-fit:cover;flex:none}.bingo-nearby-person h4{margin:0 0 4px;overflow-wrap:anywhere}.bingo-nearby-person p{font-size:.8rem;margin:0;color:var(--muted)}.bingo-nearby-person small{display:block;margin-top:4px;color:#ffe2a5;font-size:.7rem}
+.bingo-nearby-ticket .bingo-cell{display:grid;place-items:center}.bingo-cell.bingo-nearby-drawn{background:#c3e9d5;color:#254638;outline-color:#549372}.bingo-cell.bingo-nearby-missing{background:#ffe6b2;color:#583d14;outline:3px dashed #986f25;outline-offset:-5px}
+.bingo-nearby-legend,.bingo-nearby-note{font-size:.74rem;color:var(--muted);margin:12px 0 0}.bingo-nearby-note{margin-top:18px}
+@media(max-width:650px){.bingo-nearby-cards{grid-template-columns:1fr;gap:14px}.bingo-nearby{padding:18px 0 4px}.bingo-nearby-ticket{padding:14px}}

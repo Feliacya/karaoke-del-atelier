@@ -109,3 +109,37 @@ test('winner reveals only their card and retains verified marks; next round pres
  input('p0','bingo-pattern',{pattern:[24]});assert.deepEqual(room.bingo.pattern,[24]);
  room.bingo.phase='finished';input('p0','bingo-next');assert.equal(room.bingo.phase,'finished');assert.equal(room.bingo.roundIndex,2);
 });
+
+test('two closest cards are ranked by uncalled pattern numbers, ignoring manual marks and the free center',()=>{
+ const {room,input}=fixture(4);input('p0','bingo-pattern',{pattern:[0,1,12]});input('p0','bingo-start');
+ for(let i=0;i<4;i++){room.bingo.cards['p'+i].card[0]=1+i;room.bingo.cards['p'+i].card[1]=16+i;}
+ room.bingo.called=[1,16,2,17,3];
+ // Another player has all the necessary draws, but did not mark or claim first.
+ assert.deepEqual(bingoView(room,'p1').nearby,[]);
+ input('p0','bingo-mark',{cell:0});input('p0','bingo-mark',{cell:1});input('p0','bingo-claim');
+ const nearby=bingoView(room,'p3').nearby;
+ assert.deepEqual(nearby.map(p=>[p.id,p.missing,p.matched,p.tied]),[['p1',0,2,false],['p2',1,1,false]]);
+ assert.equal(nearby.some(p=>p.id==='p0'),false);assert.equal(nearby.length,2);
+ assert.equal('discordId' in nearby[0],false);assert.equal('marks' in nearby[0],false);
+ assert.deepEqual(room.bingo.cards.p1.marks,[12]);
+ const saved=structuredClone(nearby);room.bingo.cards.p1.card[0]=99;assert.deepEqual(bingoView(room,'p2').nearby,saved);
+ assert.equal(room.bingo.result.filter(p=>p.score===1).length,1);
+});
+
+test('tied closest cards are labelled as ties, captured with names and reset on the next round',()=>{
+ const {room,input}=fixture(4);room.bingo.totalRounds=2;
+ input('p0','bingo-pattern',{pattern:[0]});input('p0','bingo-start');
+ for(let i=0;i<4;i++)room.bingo.cards['p'+i].card[0]=1+i;
+ // Retain identity for a participant who left before the winning claim.
+ room.members.delete('p1');room.bingo.called=[1];input('p0','bingo-mark',{cell:0});input('p0','bingo-claim');
+ const nearby=room.bingo.nearby;assert.equal(nearby.length,2);assert.ok(nearby.every(p=>p.tied));assert.equal(nearby[0].name,'Persona 1');
+ const restored=structuredClone(room);assert.deepEqual(bingoView(restored,'p2').nearby,nearby);
+ input('p0','bingo-next');assert.deepEqual(bingoView(room,'p2').nearby,[]);assert.deepEqual(room.bingo.nearby,[]);
+});
+
+test('a two-player round reveals only its single runner-up and never exposes other cards during play',()=>{
+ const {room,input}=fixture(2);input('p0','bingo-pattern',{pattern:[0]});input('p0','bingo-start');
+ room.bingo.nearby=[{card:['private-sentinel']}];assert.deepEqual(bingoView(room,'p0').nearby,[]);
+ room.bingo.called=[room.bingo.cards.p0.card[0]];input('p0','bingo-mark',{cell:0});input('p0','bingo-claim');
+ assert.equal(bingoView(room,'p0').nearby.length,1);assert.equal(bingoView(room,'p0').nearby[0].id,'p1');
+});

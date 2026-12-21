@@ -39,6 +39,41 @@ const bingoGame = (() => {
   function settingsChanged() {
     return view.roundIndex === 1 && (Number($('bingo-rounds').value)!==view.totalRounds || Number($('bingo-prize').value)!==view.prize);
   }
+  function renderNearby() {
+    const nearby = view.nearby ?? [];
+    $('bingo-nearby').hidden = nearby.length === 0;
+    $('bingo-nearby-cards').replaceChildren(...nearby.map(person => {
+      const panel = node('article', undefined, 'bingo-nearby-ticket');
+      const identity = node('div', undefined, 'bingo-nearby-person');
+      const avatar = node('img');
+      avatar.src = person.avatar || '/atelier/dona-algodon.png';
+      avatar.alt = 'Avatar de '+person.name;
+      avatar.width = avatar.height = 48;
+      avatar.onerror = () => { avatar.onerror = null; avatar.src='/atelier/dona-algodon.png'; };
+      const info = node('div');
+      info.append(node('h4',person.name),node('p',person.missing===0 ? 'Todos sus números habían salido' :
+        person.missing===1 ? 'Le faltaba 1 número' : 'Le faltaban '+person.missing+' números'));
+      if (person.tied) info.append(node('small','Empate en cercanía'));
+      identity.append(avatar,info);
+      const heading = node('div',undefined,'bingo-card-heading');
+      heading.setAttribute('aria-hidden','true');
+      heading.append(...Array.from(letters,letter=>node('b',letter)));
+      const card = node('div',undefined,'bingo-card');
+      card.append(...person.card.map((value,cell)=>{
+        const required = cell!==12 && view.pattern.includes(cell);
+        const called = view.called.includes(value);
+        const tile = node('span',cell===12?'★':String(value),'bingo-cell');
+        tile.classList.toggle('required',required);
+        tile.classList.toggle('bingo-nearby-drawn',required && called);
+        tile.classList.toggle('bingo-nearby-missing',required && !called);
+        tile.setAttribute('aria-label',cell===12?'Centro libre':label(value)+(required ? ', necesaria para la figura, '+(called?'ya había salido':'faltaba por salir'):''));
+        return tile;
+      }));
+      const legend = node('p','Verde: ya salió · Dorado: faltaba por salir','bingo-nearby-legend');
+      panel.append(identity,heading,card,legend);
+      return panel;
+    }));
+  }
   function renderWinner() {
     const winner = view.winner;
     const finished = Boolean(winner);
@@ -66,6 +101,7 @@ const bingoGame = (() => {
         tile.setAttribute('aria-label',cell===12?'Centro libre':label(value)+(view.pattern.includes(cell)?', figura completada':''));
         return tile;
       }));
+      renderNearby();
       fadeGame($('bingo-result'),650);
       $('bingo').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth',block:'start'});
     }
