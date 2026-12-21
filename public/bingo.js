@@ -97,7 +97,7 @@ const bingoGame = (() => {
       avatar.width = avatar.height = 128;
       avatar.onerror = () => { avatar.onerror = null; avatar.src='/atelier/dona-algodon.png'; };
       $('bingo-winner-identity').replaceChildren(avatar);
-      $('bingo-winner').textContent = winner.name+' cantó Bingo primero';
+      $('bingo-winner').textContent = winner.name;
       const proof = winner.pattern ?? view.pattern;
       const required = proof.filter(i=>i!==12).length;
       $('bingo-winner-proof').textContent = (view.mode==='classic'?'Línea completada: ':'Figura completada: ')+required+' de '+required+' casillas verificadas.';
@@ -114,6 +114,7 @@ const bingoGame = (() => {
       fadeGame($('bingo-result'),650);
       $('bingo').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth',block:'start'});
     }
+    $('bingo-award-art').hidden = !view.prize || Boolean(view.prizeItem);
     const reward = view.reward;
     const paid = reward?.payouts?.[winner.id];
     if (view.prizeItem) {
@@ -206,7 +207,6 @@ const bingoGame = (() => {
     theatre.querySelector('.bingo-cami-number').textContent=view.last && !view.drawing ? String(view.last) : '';
     if (!view.drawing && view.last!==null && view.last!==shownBall && !reduced) { shownBall=view.last;ball.animate?.([{transform:'translateY(14px) scale(.7)',opacity:.4},{transform:'translateY(0) scale(1)',opacity:1}],{duration:500,easing:'ease-out'}); }
     $('bingo-ticket-last').textContent = 'Último número: ' + (view.last ?? '—');
-    $('bingo-ball-status').textContent = view.drawing ? 'El anfitrión está sacando una bola…' : view.last ? 'Último número: '+label(view.last) : 'Esperando la primera bola';
     $('bingo-called').replaceChildren(...Array.from({length:5},(_,column)=>{
       const group=node('div',undefined,'bingo-number-column');group.append(node('strong',letters[column]));
       for(let i=1;i<=15;i++){

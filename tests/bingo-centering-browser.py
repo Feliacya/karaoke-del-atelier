@@ -45,10 +45,31 @@ async def main():
      assert all(abs(result[k])<.15 for k in ['hubX','hubY','rotorX','rotorY']),(width,angle,result)
      assert all(abs(d-result['radius'])<.2 for d in result['distances']),(width,angle,result)
     if ARTIFACTS: await page.locator('#bingo-stage').screenshot(path=str(ARTIFACTS/f'spinning-{width}.png'))
+    for frame in [0,1]:
+     offset=await page.evaluate('''frame=>{
+      const cami=document.querySelector('#bingo-theatre>.bingo-cami'),lever=document.querySelector('.bingo-lever');
+      for(const el of [cami,lever]) for(const anim of el.getAnimations()){anim.pause();anim.currentTime=frame*300;}
+      const grip=lever.querySelector('rect').getBoundingClientRect(),pose=cami.getBoundingClientRect();
+      // Fist centers measured on the two drawing sprites.
+      return [grip.x+grip.width/2-pose.x-pose.width*(frame?.82:.815),
+              grip.y+grip.height/2-pose.y-pose.height*(frame?.765:.588)];
+     }''',frame)
+     assert max(map(abs,offset))<5,(width,frame,offset)
     # Optionally capture representative colors for visual review.
     for number in [12,27,32,57,72]:
      await page.emulate_media(reduced_motion='reduce');await page.evaluate('n=>showNumber(n)',number)
      if ARTIFACTS: await page.locator('#bingo-stage').screenshot(path=str(ARTIFACTS/f'centered-{width}-{number}.png'))
+    await page.evaluate('''()=>{
+     window.finished={...testView,phase:'finished',winner:{name:'Fibi',id:'host',pattern:testView.pattern,card:testView.card,marks:testView.pattern},reward:{payouts:{host:1000}},last:56};
+     bingoGame.render(finished);
+    }''')
+    ribbon=await page.locator('#bingo-result .bingo-art-victory').bounding_box()
+    avatar=await page.locator('#bingo-winner-identity img').bounding_box()
+    assert ribbon['y']+ribbon['height']<=avatar['y']
+    assert abs(ribbon['x']+ribbon['width']/2-avatar['x']-avatar['width']/2)<2
+    assert await page.locator('#bingo-award-art').is_visible()
+    await page.evaluate('''()=>bingoGame.render({...finished,prizeItem:{id:'atelier-001',name:'Peluche'},prize:0})''')
+    assert await page.locator('#bingo-award-art').is_hidden()
     assert not await page.evaluate('document.documentElement.scrollWidth>innerWidth')
     assert not errors,errors
     print(json.dumps({'width':width,'all_75_labels_centered':True,'all_5_white_discs_centered':True,'fixed_rotor_center':True,'balanced_ball_orbits':True,'cami_label_centered':True,'page_errors':errors}),flush=True)
