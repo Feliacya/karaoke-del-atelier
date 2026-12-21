@@ -10,7 +10,7 @@
 <link rel="stylesheet" href="/portal.css">
 <script src="/portal.js?v=plushmaker-cami" defer></script>
 <script src="/karaoke-clock.js?v=audio20" defer></script>
-<script src="/app.js?v=bingo-compact-1" defer></script>
+<script src="/app.js?v=salas-3" defer></script>
 <script src="/chat.js?v=bingo" defer></script>
 <script src="/tops.js?v=bingo-rondas" defer></script>
 <script src="/drawing.js" defer></script>
@@ -134,7 +134,17 @@
 </div>
 </details>
 </section>
-<div id="private-room-tools" class="private-room-tools" hidden><button id="private-room-link" class="secondary" type="button">Copiar enlace privado</button></div>
+<div id="private-room-tools" class="private-room-tools" hidden><button id="private-room-link" class="secondary" type="button">Copiar enlace privado</button>
+<button id="moderate-room" class="secondary" type="button" hidden>Gestionar participantes</button></div>
+<dialog id="room-moderation" class="card" aria-labelledby="moderation-title">
+  <form method="dialog">
+    <h2 id="moderation-title">Expulsar de la sala</h2>
+    <label>Participante<select id="moderation-target" required></select></label>
+    <p>Esta cuenta no podrá volver a entrar mientras exista la sala.</p>
+    <button value="cancel" class="secondary" formnovalidate>Cancelar</button>
+    <button value="remove">Confirmar expulsión</button>
+  </form>
+</dialog>
 <section id="studio" hidden>
 <div id="karaoke-reaction-stream" class="karaoke-reaction-stream" aria-hidden="true"></div>
 <div class="room-head"><div><p class="eyebrow"><span></span> EN VIVO</p><h1>Sala de karaoke</h1></div><a href="/juegos" class="secondary">Salir</a></div>

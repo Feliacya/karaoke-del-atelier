@@ -161,7 +161,8 @@ if (thinkieRoomMode && parent !== window) {
     frame = requestAnimationFrame(refreshClock);
   }
 
-  function renderRoom({ view, members, host, visibility, offset: serverOffset, rewards }) {
+  function renderRoom({ view, members, host, moderation, visibility, offset: serverOffset, rewards }) {
+    document.getElementById('thinkie-moderate').hidden = !moderation || host !== view.self || members.length < 2;
     connected = true;
     clearInterval(readyTimer);
     connection.hidden = true;
@@ -234,6 +235,7 @@ if (thinkieRoomMode && parent !== window) {
   }, true);
   start.addEventListener('click', () => dispatch('thinkie-start'));
   share.addEventListener('click', () => dispatch('thinkie-share'));
+  document.getElementById('thinkie-moderate').onclick = () => dispatch('thinkie-moderate');
   document.querySelector('.exit-link').addEventListener('click', event => {
     event.preventDefault();
     dispatch('thinkie-exit');

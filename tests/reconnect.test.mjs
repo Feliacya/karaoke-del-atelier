@@ -129,6 +129,7 @@ test('TURN credentials are sent privately to the active socket after welcome', a
   const { service, next, room, player } = fixture({});
   service.turnCredentials = { get: async () => ({ iceServers: [{ urls: 'turns:relay.example:443', username: 'temporary', credential: 'temporary-password' }], expiresAt: 1234 }) };
   service.env = { TURN_KEY_ID: 'server-key-id', TURN_KEY_API_TOKEN: 'server-key-secret' };
+  next.serializeAttachment({...next.deserializeAttachment(),id:player.id,generation:player.generation});
   service.queueTurnCredentials(next, room, player);
   await Promise.all(service.turnTasks);
   assert.equal(next.messages[0].type, 'ice-servers');
@@ -142,7 +143,8 @@ test('TURN failures keep the room open, with no provider response or key in clie
   const warn = console.warn;
   console.warn = () => {};
   try {
-    service.queueTurnCredentials(next, room, player);
+    next.serializeAttachment({...next.deserializeAttachment(),id:player.id,generation:player.generation});
+  service.queueTurnCredentials(next, room, player);
     await Promise.all(service.turnTasks);
     assert.equal(next.messages[0].turnError, true);
     assert.equal(next.closed, undefined);
@@ -153,6 +155,7 @@ test('TURN failures keep the room open, with no provider response or key in clie
 test('a departed member cannot receive newly generated TURN credentials', async () => {
   const { service, next, room, player } = fixture({});
   service.turnCredentials = { get: async () => { room.members.delete(player.id); return { iceServers: [] }; } };
+  next.serializeAttachment({...next.deserializeAttachment(),id:player.id,generation:player.generation});
   service.queueTurnCredentials(next, room, player);
   await Promise.all(service.turnTasks);
   assert.equal(next.messages.length, 0);
@@ -216,4 +219,96 @@ test('authenticated room stops processing messages when the login expires or is 
     assert.equal(checks,expired?0:1);
     assert.equal(old.messages.length,0);
   }
+});
+
+test('solo el creador puede expulsar y la exclusión persiste entre dispositivos',async()=>{
+  const {service,room,old,next,join}=fixture({bingo:{phase:'waiting'}},'B');
+  await join();
+  const id=next.deserializeAttachment().id;
+  const token=room.members.get(id).token;
+  const remove=(socket,target)=>service.webSocketMessage(socket,JSON.stringify({type:'room-remove',target}));
+  await remove(next,'player');
+  await remove(old,'player');
+  assert.equal(room.members.size,2);
+  room.bingo.phase='playing';
+  await remove(old,id);
+  assert.equal(room.members.size,2);
+  room.bingo.phase='waiting';
+  await remove(old,id);
+  assert.equal(room.members.size,1);
+  assert.equal(next.closed,4007);
+  const stored=structuredClone(room);
+  service.ctx.storage.kv.get=()=>stored;
+  for(const msg of [{type:'join',code},{type:'resume',id,token}]) {
+    const another=connection('B');
+    await service.webSocketMessage(another,JSON.stringify(msg));
+    assert.equal(another.closed,4007);
+  }
+  const other=connection('C');
+  await service.webSocketMessage(other,JSON.stringify({type:'join',code}));
+  assert.equal(other.messages[0].type,'welcome');
+});
+
+test('una conexión anterior o de otra cuenta no puede recibir datos ni desconectar al titular',async()=>{
+  for(const changes of [{generation:1},{identity:{id:'B'}}]){
+    const {old,service,room,player}=fixture({});
+    old.serializeAttachment({...old.deserializeAttachment(),...changes});
+    service.sendToRoom(room,{type:'state'});
+    await service.webSocketMessage(old,JSON.stringify({type:'mic',active:false}));
+    await service.removeMember(old);
+    assert.equal(old.messages.length,0);
+    assert.equal(old.closed,4001);
+    assert.equal(player.mic,true);
+    assert.ok(!player.disconnectedUntil);
+  }
+});
+
+test('las valoraciones requieren participantes distintos y puntuaciones válidas',async()=>{
+  const {scoring,vote}=await import('../src/scoring.js');
+  const score=scoring([{id:'one'},{id:'two'}]);
+  for(const bad of [-1,0,11,3.5,'8',null]) assert.equal(vote(score,'one','two','two',bad),false);
+  assert.equal(vote(score,'one','one','one',5),false);
+  assert.equal(vote(score,'one','absent','absent',5),false);
+  assert.deepEqual(score.votes,{});
+  assert.equal(vote(score,'one','two','two',10),true);
+  score.result=[];
+  assert.equal(vote(score,'one','two','two',1),false);
+  assert.equal(score.votes.two.one,10);
+});
+
+test('el directorio oculta las exclusiones y conserva el titular durante una desconexión',()=>{
+  const {room,player}=fixture({});
+  player.disconnectedUntil=Date.now()+30000;
+  room.host='temporary';
+  room.members.set('temporary',{id:'temporary',discordId:'B'});
+  room.excluded=new Set(['removed-account']);
+  const listing=roomSummary(room);
+  const visible=id=>visibleRooms([listing],{user:{id}});
+  assert.deepEqual(visible('removed-account'),[]);
+  assert.equal(visible('B')[0].canDelete,false);
+  assert.equal(visible('A')[0].canDelete,true);
+  assert.equal(JSON.stringify(visible('B')).includes('removed-account'),false);
+});
+
+test('el anfitrión provisional no puede cerrar la sala del creador',async()=>{
+  const {room,service,player}=fixture({});
+  player.disconnectedUntil=Date.now()+30000;
+  room.host='temporary';
+  room.members.set('temporary',{id:'temporary',discordId:'B',token:'temporary-token'});
+  const response=await service.fetch(new Request('https://room.test/close-public-room',{
+    method:'DELETE',headers:{'X-Room-Token':'temporary-token'}
+  }));
+  assert.equal(response.status,403);
+});
+
+test('al caducar la sesión deja de recibir actualizaciones aunque siga conectada',()=>{
+  const {service,old,room}=fixture({});
+  service.env={ATELIER_ORIGIN:'https://atelier.test',ATELIER_SESSION_SECRET:'test-only-session-secret-32-characters',
+    DISCORD_CLIENT_ID:'example',DISCORD_CLIENT_SECRET:'example-secret',DISCORD_BOT_TOKEN:'test',
+    DISCORD_GUILD_ID:'123456789012345678',SESSION_REVOCATIONS:{}};
+  for(const exp of [Date.now()-1000,Date.now()+60000]){
+    old.serializeAttachment({...old.deserializeAttachment(),checkedAt:Date.now(),grant:{userId:'A',exp}});
+    service.sendToRoom(room,{type:'state'});
+  }
+  assert.equal(old.messages.length,1);
 });
