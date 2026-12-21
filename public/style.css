@@ -1130,16 +1130,21 @@ body.unicarta-table-view {
   border-radius:6px;border:1px solid #63223f;background:linear-gradient(#fff4d8,#ffce9e 53%,#d87c69);
   box-shadow:0 3px 5px #290b2459;
 }
-#bingo-ball-status{
-  max-width:510px;margin:0 auto 12px;padding:16px 6px 13px;
-  display:flex;align-items:center;justify-content:center;gap:4%;
+.bingo-apron{
+  max-width:510px;margin:0 auto 12px;height:22px;
   background:linear-gradient(100deg,#813359,#ae446b 50%,#813359);
   border:1px solid #d37594;border-bottom:3px solid #edac8e;border-radius:0 0 16px 16px;
-  font-weight:700;font-size:clamp(.82rem,1.4vw,1rem);color:#fff7ef;
 }
-#bingo-ball-status::before,#bingo-ball-status::after{
-  content:"";flex:none;width:5px;height:5px;border-radius:50%;background:#ffe5b1;box-shadow:-9px 0 #ffe5b1,9px 0 #ffe5b1;margin-inline:9px;
+.bingo-crank{position:absolute;bottom:0;right:0;width:54%;overflow:visible;pointer-events:none}
+.bingo-theatre>.bingo-cami{z-index:0}
+.bingo-theatre .bingo-draw-machine{max-width:none}
+/* Hide the original right handle, preserving the rotor, base and numerals. */
+.bingo-theatre .bingo-machine-art{clip-path:polygon(0 0,76.6% 0,76.6% 56%,100% 56%,100% 100%,0 100%)}
+.bingo-lever{transform-origin:21px 310px}
+@media(prefers-reduced-motion:no-preference){
+  .bingo-theatre[data-scene=drawing] .bingo-lever{animation:bingo-lever .6s steps(1,end) infinite}
 }
+@keyframes bingo-lever{0%{transform:scaleY(1)}50%{transform:scaleY(-1)}}
 #bingo .panel-controls{justify-content:center;gap:8px}
 .bingo-ticket{background:linear-gradient(135deg,#4a203b,#35172e)}
 .bingo-ticket-top{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:12px}
@@ -1180,7 +1185,11 @@ body.unicarta-table-view {
 @media(prefers-reduced-motion:reduce){.bingo-ball.drawing{animation:none}}
 /* Bingo rounds and winner presentation. */
 .bingo-match-settings{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:16px 0 24px;padding-bottom:16px;border-bottom:1px solid var(--stroke)}
-.bingo-match-settings input{width:100%}.bingo-match-settings p{grid-column:1/-1;font-size:.8rem;color:var(--muted);margin:0}
+#bingo-ticket-last{font-size:clamp(.82rem,2vw,1rem);font-weight:800;color:#ffcae5;font-variant-numeric:tabular-nums}
+@media(max-width:370px){.bingo-ticket-title .bingo-art-paper-icon{display:none}}
+.bingo-match-settings>div{min-width:0}
+.bingo-match-settings input,.bingo-match-settings select{width:100%;min-width:0}
+#bingo-save-settings{align-self:end;white-space:normal}.bingo-match-settings p{grid-column:1/-1;font-size:.8rem;color:var(--muted);margin:0}
 .bingo-result{display:grid;grid-template-columns:1fr 1fr;gap:24px;align-items:center;min-height:350px;text-align:center;background:radial-gradient(ellipse at 25% 35%,#99547d66,transparent 70%),var(--surface)}
 .bingo-result-person{padding:20px}.bingo-result-person .eyebrow{justify-content:center;font-size:1.5rem}.bingo-result-person h2{font-size:clamp(1.2rem,3vw,1.8rem);margin:16px 0}
 #bingo-winner-identity img{width:128px;height:128px;object-fit:cover;border-radius:50%;border:4px solid #ffe2a5;box-shadow:0 0 30px #ffe2a533;animation:bingo-winner-in .7s ease-out both}
@@ -1239,9 +1248,25 @@ body.unicarta-table-view {
 .bingo-cell[aria-label="Centro libre"]::after{content:'';position:absolute;inset:12%;background-image:url('/atelier/bingo/props-sprites.png');background-repeat:no-repeat}
 .bingo-cell.marked:not([aria-label="Centro libre"])::after{content:'';position:absolute;width:13px;height:13px;right:1px;bottom:1px;background-image:url('/atelier/bingo/props-sprites.png');background-repeat:no-repeat;pointer-events:none}
 .bingo-art-paper-icon{width:42px}.bingo-setup-heading{display:flex;align-items:center;justify-content:space-between}.bingo-setup-heading h2{margin:0}.bingo-setup-heading .bingo-cami{width:72px;height:72px}
-.bingo-result{position:relative;overflow:hidden}.bingo-celebration{grid-column:1/-1;display:flex;justify-content:center;align-items:center;gap:20px;margin:-8px 0 -28px;position:relative;z-index:1;pointer-events:none}
-.bingo-victory-host{width:130px;background-position:100% 100%;animation:bingo-cheer .7s ease-out both}.bingo-celebration .bingo-art-prize{width:90px;animation:bingo-prize-pop .65s .15s ease-out both}
-.bingo-art-victory{width:250px;position:relative;animation:bingo-ribbon-open .65s ease-out both}.bingo-art-victory>span{position:absolute;top:53%;left:50%;translate:-50% -50%;font-size:1.65rem;font-weight:900;color:#4b2941;letter-spacing:.08em}
+.bingo-result{position:relative;overflow:hidden;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.bingo-result-person{padding:0 8px;min-width:0;overflow-wrap:anywhere}
+.bingo-result-person h2{margin:8px 0 4px;color:#fff0cd;font-family:Nunito,sans-serif;font-weight:900}
+#bingo-winner-proof{color:var(--muted);font-size:.84rem;margin:0}
+#bingo-winner-identity img{width:104px;height:104px}
+.bingo-award{display:flex;align-items:center;justify-content:center;gap:10px;max-width:405px;margin:16px auto;padding:5px 12px 0 4px;border-radius:18px;border:1px solid #ffb6cd55;background:linear-gradient(110deg,#733857,#4b2244);overflow:hidden}
+.bingo-award #bingo-prize-status{margin:8px 0 12px;line-height:1.4;font-size:.9rem}
+.bingo-victory-host{width:22%;align-self:end;background-position:100% 100%;animation:bingo-cheer .7s ease-out both}
+.bingo-award .bingo-art-prize{width:16%;flex:none;animation:bingo-prize-pop .65s .15s ease-out both}
+.bingo-result-ticket h3{display:flex;justify-content:center;align-items:center;gap:12px;margin:0 0 6px;color:#ffe1ab;font:1000 clamp(1.22rem,2.4vw,1.7rem)/1.25 Nunito,sans-serif;letter-spacing:.01em;text-shadow:0 2px #752c50}
+.bingo-result-ticket h3::before,.bingo-result-ticket h3::after{content:"✦";color:#ffadd2;font-size:.75em}
+@media(max-width:760px){
+  .bingo-result{grid-template-columns:minmax(0,1fr);gap:22px}
+  .bingo-result-ticket{padding:0}
+  .bingo-result-person{padding:0}
+  #bingo-winner-identity img{width:82px;height:82px}
+  .bingo-award{margin:12px auto}
+}
+.bingo-art-victory{margin:0 auto 5px;width:194px;position:relative;animation:bingo-ribbon-open .65s ease-out both}.bingo-art-victory>span{position:absolute;top:53%;left:50%;translate:-50% -50%;font-size:1.28rem;font-weight:900;color:#4b2941;letter-spacing:.08em}
 .bingo-nearby>h3{display:flex;align-items:center;justify-content:center;gap:12px}.bingo-art-nearby{width:55px;position:relative}.bingo-art-nearby>span{position:absolute;top:37%;left:50%;translate:-50% -50%;font-size:.65rem;color:#4b2941;white-space:nowrap}
 .bingo-confetti{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:2}.bingo-confetti i{position:absolute;top:-16px;left:calc(var(--i)*3.8%);width:7px;height:12px;background:#f1afd5;border-radius:2px;animation:bingo-confetti-fall 1.6s calc(var(--i)*.018s) ease-out both}.bingo-confetti i:nth-child(3n){background:#ffe2a5}.bingo-confetti i:nth-child(3n+1){background:#c3e9d5}.bingo-confetti i:nth-child(4n){background:#c5aee6;border-radius:50%}
 @keyframes bingo-cami-crank{0%,49%{background-position:50% 0}50%,100%{background-position:100% 0}}
@@ -1253,13 +1278,13 @@ body.unicarta-table-view {
 @keyframes bingo-prize-pop{from{transform:translateY(14px);opacity:0}to{transform:translateY(0);opacity:1}}
 @keyframes bingo-confetti-fall{0%{transform:translateY(-20px) rotate(0deg);opacity:0}10%{opacity:1}100%{transform:translateY(480px) rotate(400deg);opacity:0}}
 @media(max-width:800px){.bingo-theatre{min-height:190px}.bingo-theatre .bingo-ball{width:74px;height:74px;font-size:.9rem}}
-@media(max-width:650px){.bingo-theatre{min-height:170px}.bingo-theatre .bingo-ball{width:64px;height:64px;font-size:.8rem}.bingo-celebration{gap:5px;margin:0 0 -8px}.bingo-victory-host{width:90px}.bingo-art-victory{width:160px}.bingo-art-victory>span{font-size:1.1rem}.bingo-celebration .bingo-art-prize{width:55px}.bingo-paper{padding:82px 23px 28px}.bingo-cell{min-height:40px}.bingo-setup-heading .bingo-cami{width:60px;height:60px}}
+@media(max-width:650px){.bingo-theatre{min-height:170px}.bingo-theatre .bingo-ball{width:64px;height:64px;font-size:.8rem}.bingo-art-victory{width:160px}.bingo-art-victory>span{font-size:1.1rem}.bingo-paper{padding:82px 23px 28px}.bingo-cell{min-height:40px}.bingo-setup-heading .bingo-cami{width:60px;height:60px}}
 @media(prefers-reduced-motion:reduce){#bingo .bingo-cami,#bingo .bingo-machine-drum,#bingo .bingo-ball,#bingo .bingo-tumble-ball,#bingo .bingo-art-victory,#bingo .bingo-art-prize{animation:none!important}.bingo-theatre[data-scene=drawing]>.bingo-cami{background-position:50% 0}.bingo-confetti{display:none}}
 /* Keep the B-I-N-G-O heading below the decorative bow. */
 .bingo-paper{padding:116px 35px 38px}.bingo-paper .bingo-card,.bingo-paper .bingo-card-heading{max-width:240px}
 @media(max-width:650px){.bingo-paper{padding:112px 32px 36px}}
-.bingo-cami{clip-path:inset(0 4% 1% 0)}.bingo-celebration .bingo-art-confetti{width:65px;animation:bingo-cheer .8s ease-out both}
-@media(max-width:650px){.bingo-celebration .bingo-art-confetti{display:none}}
+.bingo-cami{clip-path:inset(0 4% 1% 0)}
+
 @media(prefers-reduced-motion:reduce){#bingo .bingo-art-confetti{animation:none!important}}
 #bingo-rule-mode{width:100%;margin-bottom:14px}#bingo-classic-help{font-size:.9rem;line-height:1.6;padding:14px;border:1px solid var(--stroke);border-radius:12px;background:#ffffff08}#bingo-pattern-controls{margin-bottom:14px}
 #bingo-rule-summary{font-size:.65rem;line-height:1.4;margin:4px 0;color:var(--muted)}

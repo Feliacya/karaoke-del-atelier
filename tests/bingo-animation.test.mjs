@@ -38,3 +38,11 @@ test('reduced motion presents immediately and reconnection preserves the reveale
  const p=player(true);p.render(p.view);p.render({...p.view,last:22,called:[22]});assert.equal(p.get('bingo-theatre').dataset.scene,'shown');assert.equal(p.get('.bingo-cami-number').textContent,'22');assert.equal(p.timers.size,0);
  const resumed=player();resumed.render({...resumed.view,last:30,called:[30]});assert.equal(resumed.get('bingo-theatre').dataset.scene,'shown');assert.equal(resumed.timers.size,0);
 });
+
+test('the ticket keeps the last revealed number while the next ball spins',()=>{
+ const p=player(true);
+ for(const [last,drawing] of [[null,false],[56,false],[56,true],[75,false]]) {
+  p.render({...p.view,last,drawing});
+  assert.equal(p.get('bingo-ticket-last').textContent,'Último número: '+(last??'—'));
+ }
+});

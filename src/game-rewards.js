@@ -7,7 +7,7 @@ function rewardMatch(room) {
   if (room.bingo) return room.bingo.result && {
     game: 'bingo', code: room.bingo.matchCode, result: room.bingo.result,
     separateJob: true, winner: room.bingo.winner?.id,
-    eligible: room.bingo.prize > 0, prize: room.bingo.prize, organizer: room.bingoOrganizer
+    eligible: room.bingo.prize > 0 || Boolean(room.bingo.prizeItem), itemId: room.bingo.prizeItem?.id, prize: room.bingo.prize, organizer: room.bingoOrganizer
   };
   if (room.thinkie) return room.thinkie.result && {
     game: 'thinkie', code: room.thinkie.matchCode, result: room.thinkie.result,
@@ -42,7 +42,7 @@ export function prepareGameReward(room, storage, now) {
     storage.put(key, { skipped: true });
     return;
   }
-  storage.put(key, { game: match.game, code: match.code, players, ...(match.game === 'bingo' ? {prize: match.prize, organizer: match.organizer} : {}), queued: now, next: now, attempts: 0, transport: transportVersion });
+  storage.put(key, { game: match.game, code: match.code, players, ...(match.game === 'bingo' ? {prize: match.prize, ...(match.itemId ? {itemId: match.itemId} : {}), organizer: match.organizer} : {}), queued: now, next: now, attempts: 0, transport: transportVersion });
 }
 
 export function gameRewardState(room, storage) {
@@ -83,7 +83,7 @@ async function rewardRequest(job, env) {
   return fetch(new URL(job.game === 'bingo' ? '/juegos/bingo/recompensas' : '/juegos/recompensas', origin), {
     method: 'POST',
     headers: { Authorization: 'Bearer ' + env.ATELIER_WEB_TOKEN, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ game: job.game, code: job.code, players: job.players, ...(job.game === 'bingo' ? {prize: job.prize, organizer: job.organizer} : {}) }),
+    body: JSON.stringify({ game: job.game, code: job.code, players: job.players, ...(job.game === 'bingo' ? {prize: job.prize, ...(job.itemId ? {itemId: job.itemId} : {}), organizer: job.organizer} : {}) }),
     redirect: 'manual', signal: AbortSignal.timeout(rewardTimeoutMs)
   });
 }
@@ -110,8 +110,9 @@ async function sendReward(job, env) {
       permanent: [400, 409, 422].includes(response.status)
     });
   }
-  const { payouts } = await response.json();
-  if (!payouts || job.players.some(player => !Number.isSafeInteger(payouts[player.id]) || payouts[player.id] < (job.game === 'bingo' && player.score === 0 ? 0 : 1))) {
+  const { payouts, itemId } = await response.json();
+  if (job.itemId && itemId !== job.itemId) throw new Error('Recibo de objeto de Bingo inválido');
+  if (!payouts || job.players.some(player => !Number.isSafeInteger(payouts[player.id]) || payouts[player.id] < (job.game === 'bingo' && (job.itemId || player.score === 0) ? 0 : 1))) {
     throw new Error('Recibo de abono inválido');
   }
   if (job.game === 'bingo' && job.players.some(player => payouts[player.id] !== (player.score ? job.prize : 0))) throw new Error('Importe de Bingo inválido');

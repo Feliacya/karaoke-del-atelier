@@ -10,7 +10,7 @@ function shuffle(values, rng = random) {
   return result;
 }
 export function createBingo(pattern = defaultPattern, options = {}) {
-  return { mode: options.mode ?? 'pattern', totalRounds: options.totalRounds ?? 1, roundIndex: options.roundIndex ?? 1, prize: options.prize ?? 1000, matchCode: crypto.randomUUID().replaceAll('-', '').slice(0,12), phase: 'waiting', round: crypto.randomUUID(), pattern: [...pattern], cards: {}, deck: [], called: [], last: null, pending: null, deadline: null, winner: null, nearby: [] };
+  return { mode: options.mode ?? 'pattern', totalRounds: options.totalRounds ?? 1, roundIndex: options.roundIndex ?? 1, prize: options.prize ?? 1000, prizeItem: options.prizeItem ?? null, matchCode: crypto.randomUUID().replaceAll('-', '').slice(0,12), phase: 'waiting', round: crypto.randomUUID(), pattern: [...pattern], cards: {}, deck: [], called: [], last: null, pending: null, deadline: null, winner: null, nearby: [] };
 }
 export function bingoCard(rng = random) {
   const columns = Array.from({ length: 5 }, (_, c) => shuffle(Array.from({ length: 15 }, (_, n) => c * 15 + n + 1), rng).slice(0, 5));
@@ -66,6 +66,8 @@ export function bingoView(room, id, now = Date.now()) {
   const own = game.cards[id];
   return { type: 'bingo-state', mode: game.mode ?? 'pattern', targetPattern: own ? [...nearestPattern(game,own)] : [], phase: game.phase, round: game.round, pattern: game.pattern, host: room.host === id,
     totalRounds: game.totalRounds ?? 1, roundIndex: game.roundIndex ?? 1, prize: game.prize ?? 0, matchCode: game.matchCode,
+    prizeItem: game.prizeItem ?? null,
+    ...(room.host === id && game.phase === 'waiting' && game.roundIndex === 1 ? {items: room.bingoItems ?? []} : {}),
     called: [...game.called], last: game.last, drawing: Boolean(game.deadline), deadline: game.deadline, now,
     card: own?.card ?? null, marks: own?.marks ?? [], canClaim: Boolean(canBingo(game, id)), winner: game.winner, nearby: game.phase === 'finished' ? game.nearby ?? [] : [],
     players: Object.keys(game.cards).length, remaining: 75 - game.called.length };
@@ -81,6 +83,9 @@ export function bingoInput(room, member, msg, now, fail, rng = random) {
         !Number.isSafeInteger(msg.prize) || msg.prize < 0 || msg.prize > 1000000) {
       return fail('Elige entre 1 y 20 rondas y un premio de 0 a 1.000.000 Botones por ronda.');
     }
+    const item = room.bingoItems?.find(entry => entry.id === msg.itemId);
+    if (msg.itemId != null && (!item || msg.prize !== 0)) return fail('Elige un objeto disponible o un premio en Botones.');
+    game.prizeItem = item ?? null;
     game.totalRounds = msg.totalRounds;
     game.prize = msg.prize;
     return true;
@@ -145,7 +150,7 @@ export function bingoInput(room, member, msg, now, fail, rng = random) {
   }
   if (['bingo-next','bingo-reset'].includes(msg.type) && host && game.phase === 'finished') {
     if ((game.roundIndex ?? 1) >= (game.totalRounds ?? 1)) return fail('La partida de Bingo ha terminado.');
-    room.bingo = createBingo(game.pattern, {mode: game.mode, totalRounds: game.totalRounds, prize: game.prize, roundIndex: (game.roundIndex ?? 1) + 1});
+    room.bingo = createBingo(game.pattern, {mode: game.mode, totalRounds: game.totalRounds, prize: game.prize, prizeItem: game.prizeItem, roundIndex: (game.roundIndex ?? 1) + 1});
     return true;
   }
 }

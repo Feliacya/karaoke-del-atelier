@@ -18,6 +18,15 @@ async def main():
     await page.wait_for_function("typeof bingoGame!=='undefined'")
     await page.evaluate('''()=>{self='host';state={bingo:true,host:'host',title:'Centrado',members:[{id:'host',name:'Host'},{id:'guest',name:'Guest'}]};document.getElementById('lobby').hidden=true;document.getElementById('bingo').hidden=false;window.testView={mode:'classic',round:'centering',phase:'playing',pattern:[0,1,2,3,4],targetPattern:[],roundIndex:1,totalRounds:2,prize:1000,host:true,called:[],last:null,drawing:false,remaining:75,card:null,marks:[],canClaim:false,winner:null,nearby:[]};window.showNumber=(number,drawing=false)=>bingoGame.render({...window.testView,last:number,called:number?[number]:[],drawing});showNumber(null);}''')
     await page.evaluate('''async()=>{await document.fonts.ready;await Promise.all(['/atelier/bingo/balls-sprites.png','/atelier/bingo/props-sprites.png','/atelier/bingo/cami-sprites.png'].map(src=>new Promise((ok,no)=>{const im=new Image();im.onload=ok;im.onerror=no;im.src=src;})));}''')
+    await page.evaluate('''()=>bingoGame.render({...testView,round:"setup",phase:"waiting",items:[{id:"atelier-001",name:"Peluche de prueba"}]})''')
+    await page.select_option('#bingo-prize-item','atelier-001')
+    assert await page.locator('#bingo-amount').is_hidden()
+    assert await page.locator('#bingo-start').is_disabled()
+    assert not await page.evaluate('document.documentElement.scrollWidth>innerWidth')
+    await page.evaluate('''()=>{testView.card=Array.from({length:25},(_,i)=>i+1);showNumber(56);}''')
+    assert await page.locator('#bingo-ticket-last').text_content()=='Último número: 56'
+    assert await page.locator('#bingo-ticket-last').evaluate('el=>el.getClientRects().length===1')
+    if ARTIFACTS: await page.locator('.bingo-ticket-top').screenshot(path=str(ARTIFACTS/f'ticket-{width}.png'))
     for number in range(1,76):
      await page.evaluate('n=>showNumber(n)',number)
      delta=await page.evaluate('''sheet=>{const ball=document.getElementById('bingo-ball'),label=document.getElementById('bingo-ball-label');const r=ball.getBoundingClientRect(),t=label.getBoundingClientRect(),m=document.querySelector('.bingo-draw-machine').getBoundingClientRect();const style=getComputedStyle(ball,'::before'),size=style.backgroundSize.split(' ').map(parseFloat),pos=style.backgroundPosition.split(' ').map(parseFloat),sprite=sheet.sprites.find(s=>s.letter===ball.dataset.column);const w=r.width*size[0]/100,h=r.height*size[1]/100;return {anchorX:r.x+r.width/2-(m.x+m.width*.45),anchorY:r.y+r.height/2-(m.y+m.height*165/420),labelX:t.x+t.width/2-r.x-r.width/2,labelY:t.y+t.height/2-r.y-r.height/2,whiteX:(r.width-w)*pos[0]/100+sprite.whiteCenter[0]*w/sheet.width-r.width/2,whiteY:(r.height-h)*pos[1]/100+sprite.whiteCenter[1]*h/sheet.height-r.height/2,text:label.textContent};}''',manifest['balls'])
@@ -36,10 +45,31 @@ async def main():
      assert all(abs(result[k])<.15 for k in ['hubX','hubY','rotorX','rotorY']),(width,angle,result)
      assert all(abs(d-result['radius'])<.2 for d in result['distances']),(width,angle,result)
     if ARTIFACTS: await page.locator('#bingo-stage').screenshot(path=str(ARTIFACTS/f'spinning-{width}.png'))
+    for frame in [0,1]:
+     offset=await page.evaluate('''frame=>{
+      const cami=document.querySelector('#bingo-theatre>.bingo-cami'),lever=document.querySelector('.bingo-lever');
+      for(const el of [cami,lever]) for(const anim of el.getAnimations()){anim.pause();anim.currentTime=frame*300;}
+      const grip=lever.querySelector('rect').getBoundingClientRect(),pose=cami.getBoundingClientRect();
+      // Fist centers measured on the two drawing sprites.
+      return [grip.x+grip.width/2-pose.x-pose.width*(frame?.82:.815),
+              grip.y+grip.height/2-pose.y-pose.height*(frame?.765:.588)];
+     }''',frame)
+     assert max(map(abs,offset))<5,(width,frame,offset)
     # Optionally capture representative colors for visual review.
     for number in [12,27,32,57,72]:
      await page.emulate_media(reduced_motion='reduce');await page.evaluate('n=>showNumber(n)',number)
      if ARTIFACTS: await page.locator('#bingo-stage').screenshot(path=str(ARTIFACTS/f'centered-{width}-{number}.png'))
+    await page.evaluate('''()=>{
+     window.finished={...testView,phase:'finished',winner:{name:'Fibi',id:'host',pattern:testView.pattern,card:testView.card,marks:testView.pattern},reward:{payouts:{host:1000}},last:56};
+     bingoGame.render(finished);
+    }''')
+    ribbon=await page.locator('#bingo-result .bingo-art-victory').bounding_box()
+    avatar=await page.locator('#bingo-winner-identity img').bounding_box()
+    assert ribbon['y']+ribbon['height']<=avatar['y']
+    assert abs(ribbon['x']+ribbon['width']/2-avatar['x']-avatar['width']/2)<2
+    assert await page.locator('#bingo-award-art').is_visible()
+    await page.evaluate('''()=>bingoGame.render({...finished,prizeItem:{id:'atelier-001',name:'Peluche'},prize:0})''')
+    assert await page.locator('#bingo-award-art').is_hidden()
     assert not await page.evaluate('document.documentElement.scrollWidth>innerWidth')
     assert not errors,errors
     print(json.dumps({'width':width,'all_75_labels_centered':True,'all_5_white_discs_centered':True,'fixed_rotor_center':True,'balanced_ball_orbits':True,'cami_label_centered':True,'page_errors':errors}),flush=True)

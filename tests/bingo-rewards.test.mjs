@@ -34,3 +34,22 @@ test('unpaid rounds retry independently after moving on, without minting partici
  t.mock.method(globalThis,'fetch',async()=>Response.json({payouts:{[uid]:5000,[other]:0}}));await settleGameRewards(ctx,env);
  assert.deepEqual(kv.get('reward-job:Round0000001').payouts,{[uid]:5000,[other]:0});
 });
+
+test('a collectible uses the retained round job and requires the matching receipt',async t=>{
+ const kv=storage(),r=room(),ctx={storage:{kv,getAlarm:async()=>null,setAlarm:async()=>{}}};
+ r.bingo.prize=0;
+ r.bingo.prizeItem={id:'atelier-001',name:'Fresita'};
+ prepareGameReward(r,kv,Date.now());
+ let calls=0;
+ t.mock.method(globalThis,'fetch',async(url,options)=>{
+   calls++;
+   const body=JSON.parse(options.body);
+   assert.equal(body.itemId,'atelier-001');
+   assert.equal(body.prize,0);
+   return Response.json({itemId:body.itemId,payouts:{[uid]:0,[other]:0}});
+ });
+ await settleGameRewards(ctx,env);
+ await settleGameRewards(ctx,env);
+ assert.equal(calls,1);
+ assert.deepEqual(gameRewardState(r,kv).payouts,{one:0,two:0});
+});
