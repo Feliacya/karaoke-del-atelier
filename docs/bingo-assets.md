@@ -1,4 +1,4 @@
-# Propuesta visual para Bingo del Atelier
+# Assets y animaciones de Bingo del Atelier
 
 ## Dirección artística
 
@@ -10,14 +10,14 @@ Paleta orientativa: rosa `#F1AFD5`, lavanda `#C5AEE6`, menta `#C3E9D5`, dorado `
 
 | Elemento | Propuesta | Formato y tamaño base | Uso |
 | --- | --- | --- | --- |
-| Bombo | Jaula rosa con soporte menta, corazón y pequeñas bolas. Mejorar el SVG ya existente. | SVG transparente, 360 × 280 | Sala y extracción de bolas. |
-| Bolas B-I-N-G-O | Cinco variantes de color con reflejo y costura suave. Letras y números como texto dinámico. | SVG transparente, 128 × 128 | Animación de extracción; no hacen falta 75 imágenes diferentes. |
-| Cartón | Marco de papel marfil con borde cosido y cabecera B-I-N-G-O. Reutilizar el icono actual para los accesos. | SVG de marco adaptable; icono 80 × 80 | Cartón privado, ganador y cartones cercanos. |
-| Marcadores | Estrella para centro libre, ficha menta para número salido y borde dorado discontinuo para pendiente. | SVG, 40 × 40 y estilos CSS | Mostrar estados sin depender solo del color. La estrella ya existe. |
-| Victoria | Lazo con texto «¡Bingo!», estrellas y confeti suave alrededor del avatar real del ganador. | SVG, 640 × 220; animación CSS de 0,8–1,2 s | Presentación del ganador. |
-| Cartones cercanos | Pequeño lazo «¡Casi!» o estrella de reconocimiento. Evitar medallas de segundo y tercer puesto porque puede haber empates. | SVG, 160 × 64 | Los dos cartones que más se acercaron a completar la figura. |
-| Premio | Bolsa de tela con el botón del Atelier; usar el emoji oficial de Botones junto a la cantidad real. | SVG transparente, 128 × 128 | Configuración del premio y recibo del ganador. |
-| Cami anfitriona | Cami con un cartón y una bola en la mano, conservando su estilo de dibujo habitual. | Original transparente de 1024 × 1024; exportación WebP | Portada o sala de espera; no tapar el tablero durante la partida. |
+| Bombo | Jaula rosa con soporte menta, corazón y pequeñas bolas. Versión ilustrada integrada; el SVG anterior se conserva. | PNG transparente en lámina; región 400 × 420 | Sala y extracción de bolas. |
+| Bolas B-I-N-G-O | Cinco variantes de color con reflejo y costura suave. Letras y números como texto dinámico. | PNG transparente en lámina | Animación de extracción; no hacen falta 75 imágenes diferentes. |
+| Cartón | Marco de papel marfil con borde cosido y cabecera B-I-N-G-O. Reutilizar el icono actual para los accesos. | PNG de marco adaptable con CSS | Cartón privado, ganador y cartones cercanos. |
+| Marcadores | Estrella para centro libre, ficha menta para número salido y borde dorado discontinuo para pendiente. | PNG en lámina y estilos CSS | Mostrar estados sin depender solo del color. La estrella ya existe. |
+| Victoria | Lazo con texto «¡Bingo!», estrellas y confeti suave alrededor del avatar real del ganador. | PNG en lámina y animación CSS breve | Presentación del ganador. |
+| Cartones cercanos | Pequeño lazo «¡Casi!» o estrella de reconocimiento. Evitar medallas de segundo y tercer puesto porque puede haber empates. | PNG en lámina | Los dos cartones que más se acercaron a completar la figura. |
+| Premio | Bolsa de tela con el botón del Atelier; usar el emoji oficial de Botones junto a la cantidad real. | PNG transparente en lámina | Configuración del premio y recibo del ganador. |
+| Cami anfitriona | Cami con su chaqueta marrón y camiseta crema, en seis poses que conservan el estilo angular y plano aprobado. | PNG transparente de 1536 × 1024, seis poses | Espera, extracción, presentación y victoria; junto al bombo sin tapar el cartón. |
 
 ## Movimiento y accesibilidad
 
@@ -27,4 +27,12 @@ Paleta orientativa: rosa `#F1AFD5`, lavanda `#C5AEE6`, menta `#C3E9D5`, dorado `
 - Conservar letras, números, nombres, importes y estados como texto accesible. Los dibujos son complementarios.
 - Los cartones cercanos distinguen con borde continuo los números que salieron y con borde discontinuo los pendientes; acompañarlos con una leyenda.
 
-Esta es la propuesta para el siguiente trabajo gráfico. Los SVG actuales de bombo, cartón y estrella siguen disponibles; las ilustraciones nuevas de esta lista todavía no se han producido.
+## Integración publicada
+
+Los nuevos recursos están en `public/atelier/bingo/cami-sprites.png` (1536 × 1024, seis poses en 3 × 2) y `public/atelier/bingo/props-sprites.png` (1774 × 887, ocho grupos de objetos). Ambas láminas tienen transparencia real. CSS recorta sus regiones como sprites; no se cargan imágenes separadas por número ni se incrustan los nombres o premios en las ilustraciones.
+
+La extracción alterna las dos poses de manivela de Cami, gira el tambor y mezcla pequeñas bolas. La presentación pasa de sostener la bola a mostrarla al jugador; el número en la mano y en la bola es texto dinámico y solo aparece después de la revelación del servidor. Al cantar Bingo aparecen el lazo, la pose de celebración, la bolsa y una lluvia breve de confeti. Los cartones cercanos reciben el distintivo «¡Casi!».
+
+Las animaciones no añaden espera ni bloquean controles. Se respeta `prefers-reduced-motion`; las poses y los resultados siguen siendo visibles sin movimiento. Las pruebas cubren cancelación de la presentación al cambiar de ronda, reconexión y ausencia de números antes de su revelación.
+
+Los SVG anteriores se conservan para compatibilidad. Las ilustraciones PNG son las exportaciones de producción de los diseños aprobados.

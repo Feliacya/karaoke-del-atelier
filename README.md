@@ -143,4 +143,4 @@ La sala conserva cartones, marcas, extracciones y figura tras hibernaciones y re
 
 Pruebas: `node --test tests/*.test.mjs`. La prueba `tests/bingo-runtime.test.mjs` verifica que un invitado no puede crear Bingo en `wrangler dev` (`BINGO_TEST_URL=http://127.0.0.1:3003`). La prueba completa de WebSocket requiere `BINGO_AUTH_TEST_URL`, un entorno de pruebas con identidades de Discord autenticadas y un anfitrión Plushmaker; no existe una excepción de permisos para modo invitado. Las pruebas unitarias cubren rondas, ganador, privacidad, permisos y reintentos de premios.
 
-Propuesta de assets de Bingo: [docs/bingo-assets.md](docs/bingo-assets.md).
+Assets y animaciones de Bingo: [docs/bingo-assets.md](docs/bingo-assets.md).

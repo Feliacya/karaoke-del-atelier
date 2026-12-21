@@ -2,6 +2,7 @@
 const bingoGame = (() => {
   const letters = 'BINGO';
   let view, draft, draftRound, shownBall, winnerRound, rewardedRound;
+  let sceneRound, sceneBall, presentationTimer;
   const node = (tag, text, cls) => {
     const element = document.createElement(tag);
     if (text !== undefined) element.textContent = text;
@@ -70,7 +71,9 @@ const bingoGame = (() => {
         return tile;
       }));
       const legend = node('p','Verde: ya salió · Dorado: faltaba por salir','bingo-nearby-legend');
-      panel.append(identity,heading,card,legend);
+      const paper=node('div',undefined,'bingo-paper');
+      paper.append(heading,card);
+      panel.append(identity,paper,legend);
       return panel;
     }));
   }
@@ -102,6 +105,8 @@ const bingoGame = (() => {
         return tile;
       }));
       renderNearby();
+      const confetti=$('bingo-result').querySelector('.bingo-confetti');
+      confetti.replaceChildren(...Array.from({length:26},(_,i)=>{const piece=node('i');piece.style.setProperty('--i',i);return piece;}));
       fadeGame($('bingo-result'),650);
       $('bingo').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth',block:'start'});
     }
@@ -143,10 +148,29 @@ const bingoGame = (() => {
     $('bingo-board-heading').textContent = view.winner ? 'Números del cartón ganador' : 'Números que han salido';
     $('bingo-revealed-count').textContent = view.called.length+' / 75 bolas';
     const ball=$('bingo-ball');
+    const theatre=$('bingo-theatre');
+    const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (sceneRound!==view.round) {
+      sceneRound=view.round;sceneBall=view.last;
+      clearTimeout(presentationTimer);
+      theatre.dataset.scene=view.drawing?'drawing':view.last?'shown':'idle';
+    } else if (view.drawing) {
+      clearTimeout(presentationTimer);
+      theatre.dataset.scene='drawing';
+    } else if (view.last!==sceneBall) {
+      clearTimeout(presentationTimer);sceneBall=view.last;
+      theatre.dataset.scene=reduced?'shown':'revealing';
+      if (!reduced) presentationTimer=setTimeout(()=>{
+        if (view.round===sceneRound && !view.drawing && !view.winner) theatre.dataset.scene='shown';
+      },550);
+    } else if (view.winner) {
+      clearTimeout(presentationTimer);
+    }
     ball.classList.toggle('drawing',view.drawing);
-    ball.dataset.column = view.last ? letters[Math.floor((view.last-1)/15)] : '';
+    ball.dataset.column = view.last ? letters[Math.floor((view.last-1)/15)] : 'B';
     ball.textContent = view.drawing ? '…' : view.last ? label(view.last) : 'BINGO';
-    if (!view.drawing && view.last!==shownBall && !matchMedia('(prefers-reduced-motion: reduce)').matches) { shownBall=view.last;ball.animate?.([{transform:'scale(.75)',opacity:.5},{transform:'scale(1)',opacity:1}],{duration:300}); }
+    theatre.querySelector('.bingo-cami-number').textContent=view.last && !view.drawing ? String(view.last) : '';
+    if (!view.drawing && view.last!==null && view.last!==shownBall && !reduced) { shownBall=view.last;ball.animate?.([{transform:'translateY(14px) scale(.7)',opacity:.4},{transform:'translateY(0) scale(1)',opacity:1}],{duration:500,easing:'ease-out'}); }
     $('bingo-ball-status').textContent = view.drawing ? 'El anfitrión está sacando una bola…' : view.last ? 'Último número: '+label(view.last) : 'Esperando la primera bola';
     $('bingo-called').replaceChildren(...Array.from({length:5},(_,column)=>{
       const group=node('div',undefined,'bingo-number-column');group.append(node('strong',letters[column]));

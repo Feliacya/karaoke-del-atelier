@@ -1,0 +1,32 @@
+{
+  "cami": {
+    "file": "cami-sprites.png",
+    "width": 1536,
+    "height": 1024,
+    "columns": 3,
+    "rows": 2,
+    "poses": [
+      "idle",
+      "crank-start",
+      "crank-end",
+      "hold-ball",
+      "present-ball",
+      "victory"
+    ]
+  },
+  "props": {
+    "file": "props-sprites.png",
+    "width": 1774,
+    "height": 887,
+    "groups": [
+      "machine",
+      "balls",
+      "paper",
+      "markers",
+      "victory",
+      "recognition",
+      "prize",
+      "confetti"
+    ]
+  }
+}
