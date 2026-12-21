@@ -3,7 +3,7 @@ import { createBingo, advanceBingo, bingoInput, bingoSync, bingoView } from './b
 import { TurnCredentials, staticIceServers, turnConfigured } from './turn-credentials.js';
 import { karaokeVideo, cleanKaraokeVideos } from './karaoke-videos.js';
 import { DurableObject } from 'cloudflare:workers';
-import { atelierOrigin, discordIdentity, discordMode, discordRoute } from './discord.js';
+import { atelierOrigin, discordIdentity, discordMode, discordRoute, sessionActive } from './discord.js';
 import { camiRoute } from './cami.js';
 import { homepageRoute } from './homepage.js';
 import { directory, drawInput, drawingHistory, games, matchesPassword, passwordHash, roomCode, roomCapacity, roomSummary, visibleRooms, visibleStrokes } from './game-rooms.js';
@@ -15,7 +15,24 @@ import { gameRewardState, prepareGameReward, rewardDeadlines, rewardHealth, sett
 import { isTopImage, isTopImageUrl, topImage } from './top-images.js';
 export { AtelierHomepage } from './homepage.js';
 
+export { SessionRevocation } from './session-revocation.js';
+
 export default {
+  async fetch(request, env, ctx) {
+    const response = await routes.fetch(request, env, ctx);
+    if (response.status === 101) return response;
+    const result = new Response(response.body, response);
+    const h = result.headers;
+    if (request.url.startsWith('https:')) h.set('Strict-Transport-Security','max-age=31536000');
+    h.set('X-Content-Type-Options','nosniff');
+    if (!h.has('Referrer-Policy')) h.set('Referrer-Policy','strict-origin-when-cross-origin');
+    if (!h.has('X-Frame-Options')) h.set('X-Frame-Options','SAMEORIGIN');
+    if (!h.has('Permissions-Policy')) h.set('Permissions-Policy','camera=(), geolocation=(), microphone=(self), display-capture=()');
+    return result;
+  }
+};
+
+const routes = {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
     if (url.pathname === '/api/portada' || url.pathname.startsWith('/api/portada/')) return homepageRoute(request, env, url);
@@ -118,6 +135,8 @@ export default {
     const forwarded = new Request(url, request);
     forwarded.headers.delete('Cookie');
     forwarded.headers.delete('x-atelier-user');
+    forwarded.headers.delete('x-room-grant');
+    if (account.grant) forwarded.headers.set('x-room-grant', JSON.stringify(account.grant));
     forwarded.headers.set('x-room-client', account.user?.id ?? request.headers.get('CF-Connecting-IP') ?? 'guest');
     if (account.user) forwarded.headers.set('x-atelier-user', encodeURIComponent(JSON.stringify(account.user)));
     return env.ROOMS.getByName(code).fetch(forwarded);
@@ -311,6 +330,8 @@ export class KaraokeRoom extends DurableObject {
     server.serializeAttachment({
       code: url.searchParams.get('code'),
       clientKey: request.headers.get('x-room-client'),
+      grant: JSON.parse(request.headers.get('x-room-grant') || 'null'),
+      checkedAt: Date.now(),
       joining: url.searchParams.has('sala'),
       identity: request.headers.has('x-atelier-user') ?
         JSON.parse(decodeURIComponent(request.headers.get('x-atelier-user'))) : null,
@@ -457,9 +478,23 @@ export class KaraokeRoom extends DurableObject {
   }
 
   async webSocketMessage(socket, raw) {
-    const session = socket.deserializeAttachment();
+    let session = socket.deserializeAttachment();
     if (session.replaced) return;
-    if (discordMode(this.env) !== 'guest' && !session.identity) return socket.close(1008, 'Conéctate con Discord');
+    const mode = discordMode(this.env);
+    if (mode !== 'guest') {
+      if (mode !== 'discord' || !session.identity || session.grant?.userId !== session.identity.id ||
+          !(session.grant.exp > Date.now())) return socket.close(4006, 'Sesión caducada');
+      if (Date.now() - session.checkedAt >= 60000) {
+        try {
+          if (!await sessionActive(this.env, session.grant)) return socket.close(4006, 'Sesión cerrada');
+        } catch {
+          return socket.close(1011, 'No se pudo verificar la sesión');
+        }
+        session = socket.deserializeAttachment();
+        if (session.replaced || socket.readyState !== WebSocket.OPEN) return;
+        session.checkedAt = Date.now();
+      }
+    }
     if (typeof raw !== 'string' || raw.length > 65536) return socket.close(1009);
     const now = Date.now();
     if (!session.id && now - session.windowStart > 20000) return socket.close(1008);

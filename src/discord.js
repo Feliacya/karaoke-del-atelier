@@ -116,16 +116,34 @@ function identity(user, member) {
 
 const recentMembers = new Map();
 
+async function loginGrant(request, env) {
+  const session = await unseal(cookie(request, sessionCookie), env);
+  if (session?.kind !== 'session' || !snowflake.test(session.userId) ||
+      !Number.isSafeInteger(session.exp)) return null;
+  // Cookies issued before this migration have no sid and expire within eight hours.
+  const id = session.sid ?? ('legacy-' + session.userId + '-' + session.exp);
+  return { id, exp:session.exp, userId:session.userId };
+}
+
+export async function sessionActive(env, grant) {
+  if (!grant?.id || !(grant.exp > Date.now())) return false;
+  const active = await env.SESSION_REVOCATIONS.getByName(grant.id).active();
+  return active === true && grant.exp > Date.now();
+}
+
 export async function discordIdentity(request, env, { reuseMember = false } = {}) {
   const mode = discordMode(env);
   if (mode !== 'discord') return { mode };
-  const session = await unseal(cookie(request, sessionCookie), env);
-  if (session?.kind !== 'session' || !snowflake.test(session.userId)) return { mode };
-
+  const session = await loginGrant(request, env);
+  try {
+    if (!await sessionActive(env, session)) return { mode };
+  } catch {
+    return { mode, problem:'discord' };
+  }
   const key = env.DISCORD_GUILD_ID + ':' + session.userId;
   const recent = recentMembers.get(key);
   if (reuseMember && recent?.expires > Date.now()) {
-    return { mode, user: identity(recent.member.user, recent.member), member: recent.member };
+    return { mode, grant:session, user: identity(recent.member.user, recent.member), member: recent.member };
   }
 
   try {
@@ -144,7 +162,7 @@ export async function discordIdentity(request, env, { reuseMember = false } = {}
     member.guildId = env.DISCORD_GUILD_ID;
     if (recentMembers.size >= 256) recentMembers.delete(recentMembers.keys().next().value);
     recentMembers.set(key, { member, expires: Date.now() + 12_000 });
-    return { mode, user: identity(member.user, member), member };
+    return { mode, grant:session, user: identity(member.user, member), member };
   } catch {
     return { mode, problem: 'discord' };
   }
@@ -179,7 +197,15 @@ export async function discordRoute(request, env, url) {
     if (request.method !== 'POST' || request.headers.get('Origin') !== expectedOrigin) {
       return json({ error: 'Solicitud inválida' }, 403);
     }
-    return redirect('/', [setCookie(sessionCookie, '', 0)]);
+    const grant = await loginGrant(request, env);
+    if (grant) {
+      try {
+        await env.SESSION_REVOCATIONS.getByName(grant.id).revoke(grant.exp);
+      } catch {
+        return json({error:'No se pudo cerrar la sesión. Inténtalo de nuevo.'}, 503);
+      }
+    }
+    return redirect('/', [setCookie(sessionCookie, '', 0), setCookie(loginCookie, '', 0)]);
   }
   if (!['/auth/discord', callback].includes(url.pathname)) return json({ error: 'Ruta no encontrada' }, 404);
   if (request.method !== 'GET') return json({ error: 'Método no permitido' }, 405);
@@ -234,6 +260,6 @@ export async function discordRoute(request, env, url) {
   if (!memberResponse.ok) return redirect('/perfil?login=discord', [clear]);
   const member = await memberResponse.json();
   if (member.pending || member.user?.id !== user.id) return redirect('/perfil?login=miembro', [clear]);
-  const session = await seal({ kind: 'session', userId: user.id, exp: Date.now() + sessionSeconds * 1000 }, env);
+  const session = await seal({ kind: 'session', sid: crypto.randomUUID(), userId: user.id, exp: Date.now() + sessionSeconds * 1000 }, env);
   return redirect(login.returnTo, [clear, setCookie(sessionCookie, session, sessionSeconds)]);
 }

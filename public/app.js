@@ -54,14 +54,38 @@ function sessionKey(key) {
   return 'atelier:' + (gameAccount ? 'discord:' + gameAccount.id + ':' : '') + key;
 }
 
+const roomSessionMs = 8 * 60 * 60 * 1000;
 function readSession(code) {
-  try { return JSON.parse(localStorage.getItem(sessionKey('room:' + code))); }
-  catch { return null; }
+  try {
+    const data = JSON.parse(sessionStorage.getItem(sessionKey('room:' + code)));
+    if (data?.expires > Date.now() && data.id && data.token) return data;
+    if (data) forgetSession(code);
+  } catch {}
+  return null;
 }
 function forgetSession(code) {
   try {
-    localStorage.removeItem(sessionKey('room:' + code));
-    if (localStorage.getItem(sessionKey('lastRoom')) === code) localStorage.removeItem(sessionKey('lastRoom'));
+    sessionStorage.removeItem(sessionKey('room:' + code));
+    if (sessionStorage.getItem(sessionKey('lastRoom')) === code) sessionStorage.removeItem(sessionKey('lastRoom'));
+  } catch {}
+}
+function migrateRoomSession() {
+  // Retain at most the current room across the upgrade, never drafts or settings.
+  try {
+    const last = roomCode || localStorage.getItem(sessionKey('lastRoom'));
+    const prefix = sessionKey('room:');
+    for (const key of Object.keys(localStorage)) {
+      if (!key.startsWith(prefix)) continue;
+      const raw = localStorage.getItem(key);
+      localStorage.removeItem(key);
+      if (key !== prefix + last || sessionStorage.getItem(key)) continue;
+      let old;
+      try { old = JSON.parse(raw); } catch { continue; }
+      if (!old?.id || !old.token) continue;
+      sessionStorage.setItem(key, JSON.stringify({...old,expires:Date.now()+300000}));
+      sessionStorage.setItem(sessionKey('lastRoom'),last);
+    }
+    localStorage.removeItem(sessionKey('lastRoom'));
   } catch {}
 }
 function rememberSession(message) {
@@ -73,10 +97,10 @@ function rememberSession(message) {
   if (message.karaokeMode) url.searchParams.set('karaoke', message.karaokeMode);
   history.replaceState(null, '', url);
   try {
-    localStorage.setItem(sessionKey('room:' + roomCode), JSON.stringify({
-      id: message.id, token: message.token, mode: message.mode, karaokeMode: message.karaokeMode
+    sessionStorage.setItem(sessionKey('room:' + roomCode), JSON.stringify({
+      expires: Date.now()+roomSessionMs, id: message.id, token: message.token, mode: message.mode, karaokeMode: message.karaokeMode
     }));
-    localStorage.setItem(sessionKey('lastRoom'), roomCode);
+    sessionStorage.setItem(sessionKey('lastRoom'), roomCode);
   } catch {}
 }
 
@@ -300,6 +324,11 @@ function connect(resume) {
       location.replace('/juegos?conexion=trasladada');
       return;
     }
+    if (event.code === 4006) {
+      forgetSession(roomCode);
+      location.replace('/juegos?conexion=sesion');
+      return;
+    }
     if (event.code === 4005) {
       forgetSession(roomCode);
       location.replace('/juegos?modo=bingo&conexion=finbingo');
@@ -363,6 +392,7 @@ async function prepareGameAccount() {
       return;
     }
     gameAccount = user;
+    migrateRoomSession();
     if (user) {
       try { canCreateBingo = (await api('/api/juegos/bingo/permisos')).canCreate === true; } catch {}
     }
@@ -406,7 +436,7 @@ function resumeOnEntry() {
   if (previous) return connect(previous);
   if (roomCode) return;
   try {
-    const last = localStorage.getItem(sessionKey('lastRoom'));
+    const last = sessionStorage.getItem(sessionKey('lastRoom'));
     const session = last && readSession(last);
     if (!session) return;
     const url = new URL('/juegos', location.origin);
@@ -419,6 +449,7 @@ function resumeOnEntry() {
 }
 const connectionStatus = new URLSearchParams(location.search).get('conexion');
 if (connectionStatus) notice({
+  sesion: 'Tu sesión de Discord se cerró o caducó. Vuelve a iniciar sesión.',
   finbingo: 'La partida de Bingo terminó y la sala se cerró.',
   anfitrion: 'La sala se cerró porque el anfitrión no volvió en cinco minutos.',
   trasladada: 'Continuaste la partida en otra pestaña o dispositivo.',
@@ -607,7 +638,7 @@ function syncUploadedVideo() {
     url.searchParams.set('sala', roomCode);
     url.searchParams.set('video', current.video);
     const session = readSession(roomCode);
-    if (session?.token) url.searchParams.set('token', session.token);
+    if (!gameAccount && session?.token) url.searchParams.set('token', session.token);
     uploadedVideo.src = url.href;
     uploadedVideo.load();
   }

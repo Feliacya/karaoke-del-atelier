@@ -144,3 +144,11 @@ La sala conserva cartones, marcas, extracciones y figura tras hibernaciones y re
 Pruebas: `node --test tests/*.test.mjs`. La prueba `tests/bingo-runtime.test.mjs` verifica que un invitado no puede crear Bingo en `wrangler dev` (`BINGO_TEST_URL=http://127.0.0.1:3003`). La prueba completa de WebSocket requiere `BINGO_AUTH_TEST_URL`, un entorno de pruebas con identidades de Discord autenticadas y un anfitrión Plushmaker; no existe una excepción de permisos para modo invitado. Las pruebas unitarias cubren rondas, ganador, privacidad, permisos y reintentos de premios.
 
 Assets y animaciones de Bingo: [docs/bingo-assets.md](docs/bingo-assets.md).
+
+### Seguridad de las sesiones
+
+La migración v3 de Wrangler crea el Durable Object `SessionRevocation`. Debe desplegarse con el binding `SESSION_REVOCATIONS`. La cookie de Discord dura ocho horas. Cada consulta autenticada comprueba la revocación, incluso si la pertenencia al servidor está en caché. El cierre de sesión invalida solo el inicio de sesión actual. Los registros de revocación se eliminan al caducar la cookie. Si Cloudflare no puede confirmar el cierre, la aplicación devuelve un error para que se reintente.
+
+Las conexiones de juegos comprueban el vencimiento en cada mensaje y la revocación en el primer mensaje tras 60 segundos desde la comprobación anterior. Las conexiones antiguas sin estos datos deben volver a entrar. Los datos de recuperación se guardan en sessionStorage por pestaña durante un máximo de ocho horas. En la primera visita a Juegos se conserva la última sala del almacenamiento anterior durante cinco minutos para permitir la transición. La cuenta de Discord sigue permitiendo volver desde otro dispositivo. Los invitados deben conservar su pestaña.
+
+Las cabeceras de las páginas estáticas se definen en public/_headers. Thinkie se incrusta desde el mismo origen. Karaoke permite el micrófono del propio sitio y el reproductor de YouTube. Antes de integrar proveedores nuevos revisa las directivas de contenido correspondientes.

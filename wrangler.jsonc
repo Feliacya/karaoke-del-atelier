@@ -15,6 +15,12 @@
         "AtelierHomepage"
       ],
       "tag": "v2"
+    },
+    {
+      "tag": "v3",
+      "new_sqlite_classes": [
+        "SessionRevocation"
+      ]
     }
   ],
   "durable_objects": {
@@ -26,6 +32,10 @@
       {
         "class_name": "AtelierHomepage",
         "name": "HOMEPAGE"
+      },
+      {
+        "class_name": "SessionRevocation",
+        "name": "SESSION_REVOCATIONS"
       }
     ]
   },

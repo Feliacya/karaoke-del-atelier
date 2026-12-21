@@ -121,7 +121,7 @@ test('native video follows the shared clock when joining, pausing, seeking and r
   const nodes={'uploaded-video':video,'video-upload-form':{},'enable-video':{hidden:true}};
   const state={current:{key:'entry1',video:'upload:123'},playback:{playing:true}};
   let at=42;
-  const context={$:id=>nodes[id],state,socket:{readyState:1},WebSocket:{OPEN:1},location:{origin:'https://atelier.test'},roomCode:'room1',
+  const context={gameAccount:null,$:id=>nodes[id],state,socket:{readyState:1},WebSocket:{OPEN:1},location:{origin:'https://atelier.test'},roomCode:'room1',
     readSession:()=>({token:'private-token'}),URL,position:()=>at,performance:{now:()=>5000},
     roomClock:{shouldSeek:(drift)=>drift>.2},blocked:false,host:()=>true,contestTurn:null,command:()=>{},notice:()=>{}};
   runInNewContext(block+'\nthis.sync=syncUploadedVideo;',context);
@@ -133,6 +133,8 @@ test('native video follows the shared clock when joining, pausing, seeking and r
   state.playback.playing=true; at=80; context.sync();
   assert.equal(video.currentTime,80); assert.equal(video.paused,false);
   assert.equal(video.loads,1);
+  context.gameAccount={id:'member'}; state.current.key='entry2'; context.sync();
+  assert.equal(new URL(video.src).searchParams.has('token'),false);
 });
 
 test('shared controls enable skip only, while play/pause and seeking remain host controls', async()=>{
