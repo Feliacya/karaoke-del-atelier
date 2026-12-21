@@ -20,6 +20,7 @@ async def main():
     await page.evaluate('''async()=>{await document.fonts.ready;await Promise.all(['/atelier/bingo/balls-sprites.png','/atelier/bingo/props-sprites.png','/atelier/bingo/cami-sprites.png'].map(src=>new Promise((ok,no)=>{const im=new Image();im.onload=ok;im.onerror=no;im.src=src;})));}''')
     await page.evaluate('''()=>bingoGame.render({...testView,round:"setup",phase:"waiting",mode:"pattern",items:[{id:"service",name:"Canal de texto privado",voucher:true,special:true},{id:"atelier-001",name:"Peluche de prueba"}]})''')
     assert await page.locator('#bingo-members img').count()==2
+    assert await page.locator('#bingo-phase').is_visible()
     await page.fill('#bingo-rounds','3')
     await page.select_option('#bingo-prize-item',':custom')
     await page.fill('#bingo-prizes input[type=text]:visible','Nitro')
@@ -39,6 +40,8 @@ async def main():
     assert await page.locator('#bingo-ticket-last').text_content()=='Último número: 56'
     assert await page.locator('#bingo-ticket-last').evaluate('el=>el.getClientRects().length===1')
     if ARTIFACTS: await page.locator('.bingo-ticket-top').screenshot(path=str(ARTIFACTS/f'ticket-{width}.png'))
+    assert await page.locator('#bingo-phase').is_hidden()
+    assert await page.locator('#bingo-phase').text_content()==''
     height={1366:768,390:844,320:640}[width]
     await page.set_viewport_size({'width':width,'height':height})
     await page.evaluate('''()=>bingoGame.render({...testView,mode:'pattern',last:19,called:[19],canClaim:true})''')
