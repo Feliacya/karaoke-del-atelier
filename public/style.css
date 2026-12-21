@@ -1304,3 +1304,15 @@ body.unicarta-table-view {
 .bingo-ball[data-column="G"]::before{background-size:560.89893676% 186.96631225%;background-position:72.83925624% 51.07427238%;}
 .bingo-ball[data-column="O"]::before{background-size:560.89419275% 186.96473092%;background-position:96.06371066% 51.07476911%;}
 .bingo-ball[data-empty=true] #bingo-ball-label{font-size:.78em}
+
+#bingo-summary{grid-column:1/-1;border-top:1px solid var(--stroke);padding:18px 0}
+#bingo-summary h3{text-align:center;color:#ffe2a5;margin:0 0 14px}
+#bingo-winners{display:grid;gap:8px;max-width:640px;margin:auto;padding:0;list-style:none}
+#bingo-winners li{display:grid;grid-template-columns:auto 1fr 1fr;align-items:center;gap:4px 12px;padding:12px;background:#ffffff09;border:1px solid var(--stroke);border-radius:14px;text-align:left;overflow-wrap:anywhere}
+#bingo-winners span{color:#ffb5d6;font-size:.82rem}
+#bingo-winners b{color:#ffe2a5;text-align:right;font-size:.9rem}
+@media(max-width:540px){
+  #bingo-winners li{grid-template-columns:auto 1fr}
+  #bingo-winners span{grid-row:span 2}
+  #bingo-winners b{text-align:left}
+}

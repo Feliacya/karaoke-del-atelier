@@ -71,6 +71,14 @@ async def main():
     await page.evaluate('''()=>bingoGame.render({...finished,prizeItem:{id:'atelier-001',name:'Peluche'},prize:0})''')
     assert await page.locator('#bingo-award-art').is_hidden()
     assert not await page.evaluate('document.documentElement.scrollWidth>innerWidth')
+    assert await page.locator('#bingo-summary').is_hidden()
+    await page.evaluate('''()=>bingoGame.render({...finished,round:'final',roundIndex:2,winners:[
+     {round:1,name:'NombreMuyLargoParaMoviles',buttons:50000},{round:2,name:'Fibi',item:'Peluche de prueba'}
+    ]})''')
+    assert await page.locator('#bingo-winners li').count()==2
+    assert await page.locator('#bingo-winners b').all_text_contents()==['50.000 Botones','Peluche de prueba']
+    assert await page.locator('#bingo-summary').is_visible()
+    assert not await page.evaluate('document.documentElement.scrollWidth>innerWidth')
     assert not errors,errors
     print(json.dumps({'width':width,'all_75_labels_centered':True,'all_5_white_discs_centered':True,'fixed_rotor_center':True,'balanced_ball_orbits':True,'cami_label_centered':True,'page_errors':errors}),flush=True)
     await page.close()
