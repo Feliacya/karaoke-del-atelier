@@ -1,5 +1,5 @@
 import { bingoPermission, bingoAccess } from './bingo-access.js';
-import { createBingo, advanceBingo, bingoInput, bingoView } from './bingo.js';
+import { createBingo, advanceBingo, bingoInput, bingoSync, bingoView } from './bingo.js';
 import { TurnCredentials, staticIceServers, turnConfigured } from './turn-credentials.js';
 import { karaokeVideo, cleanKaraokeVideos } from './karaoke-videos.js';
 import { DurableObject } from 'cloudflare:workers';
@@ -587,6 +587,9 @@ export class KaraokeRoom extends DurableObject {
       return broadcast(room);
     }
     if (msg.type === 'clock' && Number.isFinite(msg.sent)) {
+      if (room.bingo && typeof msg.bingoSync === 'string' && msg.bingoSync !== bingoSync(room.bingo, member.id)) {
+        send(socket, {...bingoView(room, member.id, now), reward: gameRewardState(room, this.ctx.storage.kv)});
+      }
       return send(socket, { type: 'clock', sent: msg.sent, now: Date.now() });
     }
     if (msg.type === 'ice-refresh') {

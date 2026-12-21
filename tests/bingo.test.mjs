@@ -252,3 +252,27 @@ test('mixed round schedule validates the entire list and pays the selected round
  }
  assert.deepEqual(bingoView(room,'p1').winners.map(w=>w.item??w.buttons),[500,'Canal',9000]);
 });
+
+test('manual prizes cannot pay currency or items and survive into the previous and final results',()=>{
+ const {room,input,errors}=fixture();
+ room.bingoItems=[{id:'bear',name:'Oso'}];
+ for(const row of [{customPrize:' '},{customPrize:'x'.repeat(101)},{customPrize:'Nitro',prize:2},{customPrize:'Nitro',itemId:'bear'}])
+  input('p0','bingo-settings',{totalRounds:1,prizes:[{prize:0,...row}]});
+ assert.equal(errors.length,4);
+ input('p0','bingo-settings',{totalRounds:2,prizes:[{customPrize:' Nitro ',prize:0},{prize:500}]});
+ assert.equal(room.bingo.customPrize,'Nitro');
+ assert.equal(room.bingo.prize,0);
+ assert.equal(room.bingo.prizeItem,null);
+ for(let i=0;i<2;i++){
+  input('p0','bingo-start');
+  const game=room.bingo;
+  game.called=game.pattern.map(j=>game.cards.p1.card[j]);
+  game.cards.p1.marks=[...game.pattern];
+  input('p1','bingo-claim');
+  if(!i)input('p0','bingo-next');
+ }
+ const view=bingoView(room,'p1');
+ assert.equal(view.customPrize,null);
+ assert.equal(view.previous.item,'Nitro');
+ assert.deepEqual(view.previous,view.winners[0]);
+});
