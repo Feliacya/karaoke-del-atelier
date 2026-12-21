@@ -269,7 +269,8 @@ const bingoGame = (() => {
     $('bingo-rule-summary').hidden=!classic;
     $('bingo-rule-title').textContent=classic?'Bingo clásico':'Figura requerida';
     $('bingo-required-legend').textContent=classic?'El borde orienta hacia tu línea más cercana. Puedes ganar con cualquier fila, columna o diagonal.':'El borde indica las casillas necesarias para ganar.';
-    $('bingo-phase').textContent = (classic?'Bingo clásico · ':'')+'Ronda '+view.roundIndex+' de '+view.totalRounds+' · '+({waiting:'El anfitrión prepara la figura y reparte los cartones.',playing:'Marca en tu cartón los números que vayan saliendo.',finished:'Ronda terminada.'})[view.phase];
+    $('bingo-phase').hidden = view.phase === 'playing';
+    $('bingo-phase').textContent = view.phase === 'playing' ? '' : (classic?'Bingo clásico · ':'')+'Ronda '+view.roundIndex+' de '+view.totalRounds+' · '+({waiting:'El anfitrión prepara la figura y reparte los cartones.',finished:'Ronda terminada.'})[view.phase];
     patternGrid($('bingo-pattern-preview'), view.pattern, false);
     $('bingo-host-setup').hidden = !view.host || view.phase!=='waiting';
     $('bingo-stage').hidden = view.host && view.phase==='waiting';
