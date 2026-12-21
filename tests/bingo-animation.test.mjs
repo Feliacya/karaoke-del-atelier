@@ -27,7 +27,7 @@ function player(reduced=false){
 
 test('draw animation never presents a number before reveal; presentation cancels on the next draw or round',()=>{
  const p=player();p.render(p.view);
- p.render({...p.view,drawing:true});assert.equal(p.get('bingo-theatre').dataset.scene,'drawing');assert.equal(p.get('bingo-ball').textContent,'…');assert.equal(p.get('.bingo-cami-number').textContent,'');assert.equal(p.get('bingo-draw').disabled,true);
+ p.render({...p.view,drawing:true});assert.equal(p.get('bingo-theatre').dataset.scene,'drawing');assert.equal(p.get('bingo-ball-label').textContent,'…');assert.equal(p.get('.bingo-cami-number').textContent,'');assert.equal(p.get('bingo-draw').disabled,true);
  const shown={...p.view,last:7,called:[7]};p.render(shown);assert.equal(p.get('bingo-theatre').dataset.scene,'revealing');assert.equal(p.get('.bingo-cami-number').textContent,'7');assert.equal(p.timers.size,1);
  p.render({...shown,drawing:true});assert.equal(p.timers.size,0);assert.equal(p.get('.bingo-cami-number').textContent,'');
  p.render({...shown,last:8,called:[7,8]});const cb=[...p.timers.values()][0];cb();assert.equal(p.get('bingo-theatre').dataset.scene,'shown');

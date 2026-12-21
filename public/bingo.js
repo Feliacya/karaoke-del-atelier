@@ -177,8 +177,9 @@ const bingoGame = (() => {
       clearTimeout(presentationTimer);
     }
     ball.classList.toggle('drawing',view.drawing);
+    ball.dataset.empty=String(!view.last);
     ball.dataset.column = view.last ? letters[Math.floor((view.last-1)/15)] : 'B';
-    ball.textContent = view.drawing ? '…' : view.last ? label(view.last) : 'BINGO';
+    $('bingo-ball-label').textContent = view.drawing ? '…' : view.last ? label(view.last) : 'BINGO';
     theatre.querySelector('.bingo-cami-number').textContent=view.last && !view.drawing ? String(view.last) : '';
     if (!view.drawing && view.last!==null && view.last!==shownBall && !reduced) { shownBall=view.last;ball.animate?.([{transform:'translateY(14px) scale(.7)',opacity:.4},{transform:'translateY(0) scale(1)',opacity:1}],{duration:500,easing:'ease-out'}); }
     $('bingo-ball-status').textContent = view.drawing ? 'El anfitrión está sacando una bola…' : view.last ? 'Último número: '+label(view.last) : 'Esperando la primera bola';
