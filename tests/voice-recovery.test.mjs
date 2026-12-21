@@ -90,3 +90,35 @@ test('voice encoding is bounded per connection and unsupported tuning does not b
  await c.tuneVoiceSender(peer);assert.equal(saved.encodings[0].maxBitrate,48000);
  peer.sender.setParameters=async()=>{throw new Error('Unsupported')};await c.tuneVoiceSender(peer);
 });
+
+test('temporary TURN failures retry three times, recover and ignore old sockets',()=>{
+  const source=readFileSync(new URL('../public/app.js',import.meta.url),'utf8');
+  const start=source.indexOf("if (msg.type === 'ice-servers')");
+  const block=source.slice(start,source.indexOf("if (msg.type === 'clock')",start));
+  const connection={}, sent=[], notices=[];
+  let timer, retries=0;
+  const client={connection,socket:connection,peers:new Map(),turnFailures:0,turnTimer:null,iceServers:[],
+    relayConfigured:()=>client.iceServers.length>0,retryVoices:()=>retries++,refreshAudioStatus(){},
+    notice:text=>notices.push(text),send:type=>sent.push(type),clearTimeout:()=>{timer=null;},
+    setTimeout:(fn,ms)=>{timer={fn,ms};return timer;}};
+  function receive(data){
+    client.msg={type:'ice-servers',iceServers:[],...data};
+    runInNewContext(block,client);
+  }
+  for(const delay of [65000,130000,260000]){
+    receive({turnError:true});
+    assert.equal(timer.ms,delay);
+    timer.fn();
+  }
+  receive({turnError:true});
+  assert.equal(timer,null);
+  assert.equal(notices.length,2);
+  assert.deepEqual(sent,Array(3).fill('ice-refresh'));
+  receive({iceServers:[{urls:'turn:relay.example:3478'}],expiresAt:Date.now()+21600000});
+  assert.equal(retries,1);
+  assert.equal(client.turnFailures,0);
+  receive({turnError:true});
+  client.socket={};
+  timer.fn();
+  assert.equal(sent.length,3);
+});

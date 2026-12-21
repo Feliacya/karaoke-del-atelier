@@ -153,6 +153,7 @@ function connect(resume) {
   let joined = false;
   let lastMessageAt = Date.now();
   let lastClockAt = Date.now();
+  let turnFailures = 0;
   let bingoSync = '';
   let stalled = false;
   function bingoOffline() {
@@ -264,7 +265,22 @@ function connect(resume) {
         const delay = Math.max(60000, Math.min(30 * 60000, msg.expiresAt - Date.now() - 10 * 60000));
         turnTimer = setTimeout(() => send('ice-refresh'), delay);
       }
-      if (msg.turnError) notice('No se pudo activar la retransmisión de voz. El administrador debe revisar las claves TURN.');
+      if (msg.turnError) {
+        turnFailures++;
+        if (turnFailures === 1 && !relayConfigured()) {
+          notice('La voz está en modo directo. Algunas redes pueden tener problemas de audio. Reintentaremos la conexión.');
+        }
+        // The Worker accepts at most one refresh per minute.
+        if (turnFailures <= 3) {
+          turnTimer = setTimeout(() => {
+            if (socket === connection) send('ice-refresh');
+          }, 65000 * 2 ** (turnFailures - 1));
+        } else if (!relayConfigured()) {
+          notice('La retransmisión de voz sigue sin estar disponible. Avisa al equipo si no oyes a alguien.');
+        }
+      } else {
+        turnFailures = 0;
+      }
       refreshAudioStatus();
     }
     if (msg.type === 'clock') {
