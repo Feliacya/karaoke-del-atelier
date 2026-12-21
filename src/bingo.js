@@ -10,7 +10,7 @@ function shuffle(values, rng = random) {
   return result;
 }
 export function createBingo(pattern = defaultPattern, options = {}) {
-  return { totalRounds: options.totalRounds ?? 1, roundIndex: options.roundIndex ?? 1, prize: options.prize ?? 1000, matchCode: crypto.randomUUID().replaceAll('-', '').slice(0,12), phase: 'waiting', round: crypto.randomUUID(), pattern: [...pattern], cards: {}, deck: [], called: [], last: null, pending: null, deadline: null, winner: null, nearby: [] };
+  return { mode: options.mode ?? 'pattern', totalRounds: options.totalRounds ?? 1, roundIndex: options.roundIndex ?? 1, prize: options.prize ?? 1000, matchCode: crypto.randomUUID().replaceAll('-', '').slice(0,12), phase: 'waiting', round: crypto.randomUUID(), pattern: [...pattern], cards: {}, deck: [], called: [], last: null, pending: null, deadline: null, winner: null, nearby: [] };
 }
 export function bingoCard(rng = random) {
   const columns = Array.from({ length: 5 }, (_, c) => shuffle(Array.from({ length: 15 }, (_, n) => c * 15 + n + 1), rng).slice(0, 5));
@@ -28,19 +28,35 @@ export function advanceBingo(room, now) {
     game.pending = game.deadline = null;
   }
 }
+export const classicLines = [
+  ...Array.from({length:5},(_,row)=>Array.from({length:5},(_,col)=>row*5+col)),
+  ...Array.from({length:5},(_,col)=>Array.from({length:5},(_,row)=>row*5+col)),
+  [0,6,12,18,24], [4,8,12,16,20]
+];
+export function winningPatterns(game) {
+  return game.mode === 'classic' ? classicLines : [game.pattern];
+}
+export function completedPattern(game, ticket) {
+  return ticket && winningPatterns(game).find(pattern => pattern.every(cell => cell === FREE ||
+    ticket.marks.includes(cell) && game.called.includes(ticket.card[cell])));
+}
+export function nearestPattern(game, ticket) {
+  return [...winningPatterns(game)].sort((a,b) =>
+    a.filter(cell=>cell!==FREE && !game.called.includes(ticket.card[cell])).length -
+    b.filter(cell=>cell!==FREE && !game.called.includes(ticket.card[cell])).length)[0];
+}
 export function canBingo(game, id) {
-  const own = game.cards[id];
-  return game.phase === 'playing' && own && game.pattern.every(i => i === FREE ||
-    own.marks.includes(i) && game.called.includes(own.card[i]));
+  return game.phase === 'playing' && Boolean(completedPattern(game,game.cards[id]));
 }
 export function closestCards(room, winnerId) {
   const game = room.bingo;
-  const required = game.pattern.filter(cell => cell !== FREE);
   const candidates = Object.entries(game.cards).filter(([id]) => id !== winnerId).map(([id, ticket]) => {
     const person = room.members.get(id) ?? ticket;
+    const pattern = nearestPattern(game,ticket);
+    const required = pattern.filter(cell=>cell!==FREE);
     const missing = required.filter(cell => !game.called.includes(ticket.card[cell])).length;
     return {id, name: person.name || 'Participante', avatar: person.avatar,
-      card: [...ticket.card], missing, matched: required.length - missing};
+      card: [...ticket.card], pattern: [...pattern], missing, matched: required.length - missing};
   }).sort((a, b) => a.missing - b.missing);
   return candidates.slice(0, 2).map(person => ({...person,
     tied: candidates.some(other => other.id !== person.id && other.missing === person.missing)}));
@@ -48,7 +64,7 @@ export function closestCards(room, winnerId) {
 export function bingoView(room, id, now = Date.now()) {
   const game = room.bingo;
   const own = game.cards[id];
-  return { type: 'bingo-state', phase: game.phase, round: game.round, pattern: game.pattern, host: room.host === id,
+  return { type: 'bingo-state', mode: game.mode ?? 'pattern', targetPattern: own ? [...nearestPattern(game,own)] : [], phase: game.phase, round: game.round, pattern: game.pattern, host: room.host === id,
     totalRounds: game.totalRounds ?? 1, roundIndex: game.roundIndex ?? 1, prize: game.prize ?? 0, matchCode: game.matchCode,
     called: [...game.called], last: game.last, drawing: Boolean(game.deadline), deadline: game.deadline, now,
     card: own?.card ?? null, marks: own?.marks ?? [], canClaim: Boolean(canBingo(game, id)), winner: game.winner, nearby: game.phase === 'finished' ? game.nearby ?? [] : [],
@@ -69,8 +85,14 @@ export function bingoInput(room, member, msg, now, fail, rng = random) {
     game.prize = msg.prize;
     return true;
   }
-  if (msg.type === 'bingo-pattern') {
+  if (msg.type === 'bingo-mode') {
     if (!host || game.phase !== 'waiting') return;
+    if (!['pattern','classic'].includes(msg.mode)) return fail('Elige Bingo clásico o figura personalizada.');
+    game.mode = msg.mode;
+    return true;
+  }
+  if (msg.type === 'bingo-pattern') {
+    if (!host || game.phase !== 'waiting' || game.mode === 'classic') return;
     if (!validPattern(msg.pattern)) return fail('Selecciona al menos una casilla, además del centro libre, para la figura.');
     game.pattern = [...msg.pattern].sort((a, b) => a - b);
     return true;
@@ -79,7 +101,7 @@ export function bingoInput(room, member, msg, now, fail, rng = random) {
     if (!host || game.phase !== 'waiting') return;
     const players = [...room.members.values()].filter(p => !p.disconnectedUntil);
     if (players.length < 2) return fail('Se necesitan al menos dos participantes para repartir los cartones.');
-    if (!validPattern(game.pattern)) return fail('Primero elige una figura válida.');
+    if (game.mode !== 'classic' && !validPattern(game.pattern)) return fail('Primero elige una figura válida.');
     const used = new Set(), cards = {};
     for (const player of players) {
       let card;
@@ -111,9 +133,9 @@ export function bingoInput(room, member, msg, now, fail, rng = random) {
     return true;
   }
   if (msg.type === 'bingo-claim') {
-    if (!canBingo(game, member.id)) return fail('Completa y marca la figura con números que ya hayan salido antes de cantar bingo.');
+    if (!canBingo(game, member.id)) return fail(game.mode === 'classic' ? 'Completa y marca una fila, columna o diagonal con números que ya hayan salido.' : 'Completa y marca la figura con números que ya hayan salido antes de cantar bingo.');
     game.winner = { id: member.id, name: member.name, avatar: member.avatar,
-      card: [...game.cards[member.id].card], marks: [...game.cards[member.id].marks] };
+      pattern: [...completedPattern(game,game.cards[member.id])], card: [...game.cards[member.id].card], marks: [...game.cards[member.id].marks] };
     game.nearby = closestCards(room, member.id);
     game.result = Object.entries(game.cards).map(([id, ticket]) => ({ id,
       discordId: ticket.discordId, score: Number(id === member.id) }));
@@ -123,7 +145,7 @@ export function bingoInput(room, member, msg, now, fail, rng = random) {
   }
   if (['bingo-next','bingo-reset'].includes(msg.type) && host && game.phase === 'finished') {
     if ((game.roundIndex ?? 1) >= (game.totalRounds ?? 1)) return fail('La partida de Bingo ha terminado.');
-    room.bingo = createBingo(game.pattern, {totalRounds: game.totalRounds, prize: game.prize, roundIndex: (game.roundIndex ?? 1) + 1});
+    room.bingo = createBingo(game.pattern, {mode: game.mode, totalRounds: game.totalRounds, prize: game.prize, roundIndex: (game.roundIndex ?? 1) + 1});
     return true;
   }
 }

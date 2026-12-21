@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {createBingo,bingoCard,bingoInput,bingoView,advanceBingo,validPattern,canBingo} from '../src/bingo.js';
+import {createBingo,bingoCard,bingoInput,bingoView,advanceBingo,validPattern,canBingo,classicLines} from '../src/bingo.js';
 import {roomSummary,roomCapacity,games} from '../src/game-rooms.js';
 function fixture(count=3){
  const members=new Map(Array.from({length:count},(_,i)=>['p'+i,{id:'p'+i,name:'Persona '+i}]));
@@ -142,4 +142,51 @@ test('a two-player round reveals only its single runner-up and never exposes oth
  room.bingo.nearby=[{card:['private-sentinel']}];assert.deepEqual(bingoView(room,'p0').nearby,[]);
  room.bingo.called=[room.bingo.cards.p0.card[0]];input('p0','bingo-mark',{cell:0});input('p0','bingo-claim');
  assert.equal(bingoView(room,'p0').nearby.length,1);assert.equal(bingoView(room,'p0').nearby[0].id,'p1');
+});
+
+
+test('classic mode accepts all five rows, five columns and both diagonals, with a free center',()=>{
+ assert.equal(classicLines.length,12);
+ for(const line of classicLines){
+  const {room,input}=fixture(2);input('p0','bingo-mode',{mode:'classic'});input('p0','bingo-start');
+  const ticket=room.bingo.cards.p1;room.bingo.called=line.filter(i=>i!==12).map(i=>ticket.card[i]);
+  for(const cell of line.filter(i=>i!==12))input('p1','bingo-mark',{cell});
+  assert.equal(canBingo(room.bingo,'p1'),true);input('p1','bingo-claim');
+  assert.deepEqual(room.bingo.winner.pattern,line);assert.equal(room.bingo.winner.id,'p1');assert.equal(room.bingo.phase,'finished');
+ }
+});
+
+test('classic mode still requires real draws, manual marks and a complete straight line',()=>{
+ const {room,input,errors}=fixture(2);input('p0','bingo-mode',{mode:'classic'});input('p0','bingo-start');
+ const ticket=room.bingo.cards.p1,diag=[0,6,12,18,24];
+ ticket.marks=[...diag];assert.equal(canBingo(room.bingo,'p1'),false);
+ room.bingo.called=diag.filter(i=>i!==12).map(i=>ticket.card[i]);ticket.marks=[12];assert.equal(canBingo(room.bingo,'p1'),false);
+ input('p1','bingo-claim');assert.equal(room.bingo.winner,null);assert.equal(errors.length,1);
+ for(const cell of [0,2,6,17]){if(!room.bingo.called.includes(ticket.card[cell]))room.bingo.called.push(ticket.card[cell]);}
+ ticket.marks=[12,0,2,6,17];assert.equal(canBingo(room.bingo,'p1'),false);
+ ticket.marks=[...diag];assert.equal(canBingo(room.bingo,'p1'),true);
+});
+
+test('only the host changes modes before a round, and classic mode survives restore and next round',()=>{
+ const {room,input,errors}=fixture(2);room.bingo.totalRounds=2;
+ input('p1','bingo-mode',{mode:'classic'});assert.equal(room.bingo.mode,'pattern');
+ input('p0','bingo-mode',{mode:'unknown'});assert.equal(errors.length,1);
+ input('p0','bingo-mode',{mode:'classic'});input('p0','bingo-pattern',{pattern:[24]});assert.deepEqual(room.bingo.pattern,[0,1,2,3,4]);
+ input('p0','bingo-start');input('p0','bingo-mode',{mode:'pattern'});assert.equal(room.bingo.mode,'classic');
+ assert.equal(bingoView(structuredClone(room),'p1').mode,'classic');
+ const line=[0,5,10,15,20];room.bingo.called=line.map(i=>room.bingo.cards.p1.card[i]);for(const cell of line)input('p1','bingo-mark',{cell});input('p1','bingo-claim');
+ input('p0','bingo-next');assert.equal(room.bingo.mode,'classic');assert.equal(room.bingo.roundIndex,2);
+ input('p0','bingo-mode',{mode:'pattern'});input('p0','bingo-pattern',{pattern:[24]});assert.equal(room.bingo.mode,'pattern');assert.deepEqual(room.bingo.pattern,[24]);
+});
+
+test('classic nearest cards each highlight their own best line, without revealing them during play',()=>{
+ const {room,input}=fixture(3);input('p0','bingo-mode',{mode:'classic'});input('p0','bingo-start');
+ for(let player=0;player<3;player++)room.bingo.cards['p'+player].card=Array.from({length:25},(_,i)=>i===12?0:player*25+i+1);
+ room.bingo.called=[1,2,3,4,5,26,32,44,51,56,61];
+ assert.deepEqual(bingoView(room,'p1').nearby,[]);assert.deepEqual(bingoView(room,'p1').targetPattern,[0,6,12,18,24]);
+ for(const cell of [0,1,2,3,4])input('p0','bingo-mark',{cell});input('p0','bingo-claim');
+ const nearby=bingoView(room,'p2').nearby;
+ assert.deepEqual(nearby.map(p=>[p.id,p.missing,p.matched]),[['p1',1,3],['p2',2,3]]);
+ assert.deepEqual(nearby[0].pattern,[0,6,12,18,24]);assert.deepEqual(nearby[1].pattern,[0,5,10,15,20]);
+ assert.deepEqual(room.bingo.winner.pattern,[0,1,2,3,4]);
 });

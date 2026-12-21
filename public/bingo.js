@@ -32,9 +32,9 @@ const bingoGame = (() => {
   }
   function drawEditor() {
     patternGrid($('bingo-pattern-editor'), draft, true);
-    const changed = !equal(draft, view.pattern);
+    const changed = view.mode!=='classic' && !equal(draft, view.pattern);
     $('bingo-save-pattern').disabled = !changed || !draft.some(cell=>cell!==12);
-    $('bingo-start').disabled = changed || settingsChanged() || state.members.filter(m=>m.online!==false).length<2;
+    $('bingo-start').disabled = changed || $('bingo-rule-mode').value !== (view.mode ?? 'pattern') || settingsChanged() || state.members.filter(m=>m.online!==false).length<2;
     $('bingo-pattern-help').textContent = changed ? 'Guarda la figura para que todos la vean antes de empezar.' : 'Figura guardada. Se repartirá un cartón distinto por persona.';
   }
   function settingsChanged() {
@@ -42,6 +42,7 @@ const bingoGame = (() => {
   }
   function renderNearby() {
     const nearby = view.nearby ?? [];
+    $('bingo-nearby').querySelector('.bingo-nearby-note').textContent = view.mode==='classic' ? 'Según los números que faltaban para completar su mejor fila, columna o diagonal. En empates se muestran hasta dos cartones.' : 'Según los números de la figura que faltaban por salir al cantarse Bingo. En empates se muestran hasta dos cartones.';
     $('bingo-nearby').hidden = nearby.length === 0;
     $('bingo-nearby-cards').replaceChildren(...nearby.map(person => {
       const panel = node('article', undefined, 'bingo-nearby-ticket');
@@ -61,7 +62,7 @@ const bingoGame = (() => {
       heading.append(...Array.from(letters,letter=>node('b',letter)));
       const card = node('div',undefined,'bingo-card');
       card.append(...person.card.map((value,cell)=>{
-        const required = cell!==12 && view.pattern.includes(cell);
+        const required = cell!==12 && (person.pattern ?? view.pattern).includes(cell);
         const called = view.called.includes(value);
         const tile = node('span',cell===12?'★':String(value),'bingo-cell');
         tile.classList.toggle('required',required);
@@ -95,13 +96,14 @@ const bingoGame = (() => {
       avatar.onerror = () => { avatar.onerror = null; avatar.src='/atelier/dona-algodon.png'; };
       $('bingo-winner-identity').replaceChildren(avatar);
       $('bingo-winner').textContent = winner.name+' cantó Bingo primero';
-      const required = view.pattern.filter(i=>i!==12).length;
-      $('bingo-winner-proof').textContent = 'Figura completada: '+required+' de '+required+' casillas verificadas.';
+      const proof = winner.pattern ?? view.pattern;
+      const required = proof.filter(i=>i!==12).length;
+      $('bingo-winner-proof').textContent = (view.mode==='classic'?'Línea completada: ':'Figura completada: ')+required+' de '+required+' casillas verificadas.';
       $('bingo-winner-card').replaceChildren(...winner.card.map((value,cell)=>{
         const tile=node('span',cell===12?'★':String(value),'bingo-cell');
-        tile.classList.toggle('required',cell!==12 && view.pattern.includes(cell));
-        tile.classList.toggle('marked',cell===12 || view.pattern.includes(cell));
-        tile.setAttribute('aria-label',cell===12?'Centro libre':label(value)+(view.pattern.includes(cell)?', figura completada':''));
+        tile.classList.toggle('required',cell!==12 && proof.includes(cell));
+        tile.classList.toggle('marked',cell===12 || proof.includes(cell));
+        tile.setAttribute('aria-label',cell===12?'Centro libre':label(value)+(proof.includes(cell)?', línea o figura completada':''));
         return tile;
       }));
       renderNearby();
@@ -134,7 +136,15 @@ const bingoGame = (() => {
     view = next;
     members();
     if (draftRound !== view.round) { draftRound=view.round;draft=[...view.pattern];shownBall=undefined;$('bingo-preset').value='custom';$('bingo-rounds').value=view.totalRounds;$('bingo-prize').value=view.prize; }
-    $('bingo-phase').textContent = 'Ronda '+view.roundIndex+' de '+view.totalRounds+' · '+new Intl.NumberFormat('es').format(view.prize)+' Botones para el ganador · '+({waiting:'El anfitrión prepara la figura y reparte los cartones.',playing:'Marca en tu cartón los números que vayan saliendo.',finished:'Ronda terminada.'})[view.phase];
+    const classic=view.mode==='classic';
+    $('bingo-rule-mode').value=view.mode ?? 'pattern';
+    $('bingo-pattern-controls').hidden=classic;
+    $('bingo-classic-help').hidden=!classic;
+    $('bingo-pattern-preview').hidden=classic;
+    $('bingo-rule-summary').hidden=!classic;
+    $('bingo-rule-title').textContent=classic?'Bingo clásico':'Figura requerida';
+    $('bingo-required-legend').textContent=classic?'El borde orienta hacia tu línea más cercana. Puedes ganar con cualquier fila, columna o diagonal.':'El borde indica las casillas necesarias para ganar.';
+    $('bingo-phase').textContent = (classic?'Bingo clásico · ':'')+'Ronda '+view.roundIndex+' de '+view.totalRounds+' · '+new Intl.NumberFormat('es').format(view.prize)+' Botones para el ganador · '+({waiting:'El anfitrión prepara la figura y reparte los cartones.',playing:'Marca en tu cartón los números que vayan saliendo.',finished:'Ronda terminada.'})[view.phase];
     patternGrid($('bingo-pattern-preview'), view.pattern, false);
     $('bingo-host-setup').hidden = !view.host || view.phase!=='waiting';
     $('bingo-stage').hidden = view.host && view.phase==='waiting';
@@ -190,7 +200,7 @@ const bingoGame = (() => {
       const button=node('button',cell===12?'★':String(value),'bingo-cell');
       button.type='button';
       button.disabled=cell===12 || view.phase!=='playing' || !view.called.includes(value);
-      const required = cell!==12 && view.pattern.includes(cell);
+      const required = cell!==12 && (classic ? view.targetPattern ?? [] : view.pattern).includes(cell);
       button.classList.toggle('required',required);
       button.classList.toggle('marked',view.marks.includes(cell));
       button.classList.toggle('available',view.called.includes(value));
@@ -202,6 +212,7 @@ const bingoGame = (() => {
     $('bingo-claim').hidden=!view.canClaim;
     renderWinner();
   }
+  $('bingo-rule-mode').onchange=()=>{action('bingo-mode',{mode:$('bingo-rule-mode').value});$('bingo-start').disabled=true;};
   $('bingo-save-pattern').onclick=()=>action('bingo-pattern',{pattern:draft});
   $('bingo-start').onclick=()=>action('bingo-start');
   $('bingo-draw').onclick=()=>action('bingo-draw');
