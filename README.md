@@ -152,3 +152,21 @@ La migración v3 de Wrangler crea el Durable Object `SessionRevocation`. Debe de
 Las conexiones de juegos comprueban el vencimiento en cada mensaje y la revocación en el primer mensaje tras 60 segundos desde la comprobación anterior. Las conexiones antiguas sin estos datos deben volver a entrar. Los datos de recuperación se guardan en sessionStorage por pestaña durante un máximo de ocho horas. En la primera visita a Juegos se conserva la última sala del almacenamiento anterior durante cinco minutos para permitir la transición. La cuenta de Discord sigue permitiendo volver desde otro dispositivo. Los invitados deben conservar su pestaña.
 
 Las cabeceras de las páginas estáticas se definen en public/_headers. Thinkie se incrusta desde el mismo origen. Karaoke permite el micrófono del propio sitio y el reproductor de YouTube. Antes de integrar proveedores nuevos revisa las directivas de contenido correspondientes.
+
+## Límites de uso
+
+Los contadores de Cloudflare de `wrangler.jsonc` son aproximados y locales a cada punto de presencia. No constituyen un techo global de gasto. Mantén los identificadores de espacio de nombres separados de otros límites de la cuenta. Los controles por cuenta usan la identidad verificada de Discord. Los invitados comparten cupo por IP.
+
+| Operación | Cupo inicial |
+| --- | --- |
+| Solicitudes por IP, separadas por lectura, escritura, vídeo, acceso y conexión | 240 cada 10 segundos por grupo |
+| Intentos de crear sala | 5 por minuto |
+| Entradas y reconexiones | 60 por minuto |
+| Consultas a Cami desde la web | 180 por minuto |
+| Cambios a través de Cami | 30 por minuto |
+| Subidas de vídeo o imagen | 30 por minuto por tipo |
+| Emisiones nuevas de credenciales temporales TURN | 8 por minuto por cuenta o 60 por IP para invitados |
+
+El Worker responde con HTTP 429 y `Retry-After` al superar los límites de solicitudes. Un navegador puede ocultar el estado del intento de abrir un WebSocket. Los reintentos de conexión se espacian progresivamente. TURN reutiliza credenciales vigentes y agrupa peticiones simultáneas. El límite de emisión no controla el tráfico de audio ya autorizado ni las credenciales estáticas.
+
+Cada participante puede enviar hasta 8 mensajes de chat en 15 segundos con al menos 900 ms entre mensajes. Se admiten 24 acciones cada 2 segundos por conexión activa. Señalización, trazos, reloj, chat y renovación de voz están fuera de ese último contador y siguen sujetos al máximo general de 300 mensajes cada 10 segundos.

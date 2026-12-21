@@ -1,3 +1,4 @@
+import { allowed, network, slowDown } from './traffic.js';
 import { atelierOrigin, discordIdentity } from './discord.js';
 
 const publicPath = /^\/perfiles\/[0-9]{17,20}(?:\/imagen)?$/;
@@ -32,6 +33,9 @@ export async function camiRoute(request, env, url) {
     const canonical = atelierOrigin(env);
     if (request.headers.get('Origin') !== (canonical?.origin ?? url.origin)) return failure('Origen inválido.', 403);
   }
+
+  const key = user ? 'user:' + user.id : network(request);
+  if (!await allowed(edit ? env.CAMI_WRITE_LIMIT : env.CAMI_READ_LIMIT, key)) return slowDown();
 
   const origin = env.CAMI_API_ORIGIN?.trim();
   if (!origin || !env.ATELIER_WEB_TOKEN) return failure('La conexión con Cami aún no está activada.', 503, { retryable: false });
