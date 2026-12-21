@@ -183,3 +183,20 @@ test('Bingo repairs missed draws and marks on clock sync only for the requesting
   assert.equal(old.messages.length,3);
   assert.equal(next.messages.length,0);
 });
+
+test('final Bingo alarm removes the listing, closes members and retains pending prizes',async()=>{
+ const {service,room,old,next}=fixture({bingo:{phase:'finished',closesAt:Date.now()-1}});
+ const pending=Date.now()+60000;
+ const entries=new Map([['room',room],['reward',{next:pending}]]);
+ let listing,scheduled;
+ service.ctx.storage={kv:{get:key=>entries.get(key),delete:key=>entries.delete(key),
+  list:({prefix})=>new Map([...entries].filter(([key])=>key.startsWith(prefix)))},
+  setAlarm:async at=>{scheduled=at},deleteAlarm:async()=>{scheduled=null}};
+ service.syncDirectory=(code,summary)=>{listing=[code,summary]};
+ await service.alarm();
+ assert.deepEqual(listing,[code,null]);
+ assert.equal(entries.has('room'),false);
+ assert.equal(old.closed,4005);
+ assert.equal(next.closed,undefined);
+ assert.equal(scheduled,pending);
+});

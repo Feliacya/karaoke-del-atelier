@@ -300,6 +300,11 @@ function connect(resume) {
       location.replace('/juegos?conexion=trasladada');
       return;
     }
+    if (event.code === 4005) {
+      forgetSession(roomCode);
+      location.replace('/juegos?modo=bingo&conexion=finbingo');
+      return;
+    }
     if (event.code === 4004) {
       forgetSession(roomCode);
       location.replace('/juegos?conexion=borrada');
@@ -414,6 +419,7 @@ function resumeOnEntry() {
 }
 const connectionStatus = new URLSearchParams(location.search).get('conexion');
 if (connectionStatus) notice({
+  finbingo: 'La partida de Bingo terminó y la sala se cerró.',
   anfitrion: 'La sala se cerró porque el anfitrión no volvió en cinco minutos.',
   trasladada: 'Continuaste la partida en otra pestaña o dispositivo.',
   borrada: 'El anfitrión cerró la sala.'

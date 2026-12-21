@@ -76,7 +76,7 @@ export function bingoView(room, id, now = Date.now()) {
   const own = game.cards[id];
   return { type: 'bingo-state', mode: game.mode ?? 'pattern', targetPattern: own ? [...nearestPattern(game,own)] : [], phase: game.phase, round: game.round, pattern: game.pattern, host: room.host === id,
     totalRounds: game.totalRounds ?? 1, roundIndex: game.roundIndex ?? 1, prize: game.prize ?? 0, matchCode: game.matchCode,
-    sync: bingoSync(game,id), previous: game.previousWinners?.at(-1) ?? null,
+    closesAt: game.closesAt ?? null, sync: bingoSync(game,id), previous: game.previousWinners?.at(-1) ?? null,
     prizeItem: game.prizeItem ?? null, customPrize: game.customPrize ?? null,
     winners: game.phase === 'finished' && game.winner && (game.roundIndex ?? 1) >= (game.totalRounds ?? 1)
       ? [...(game.previousWinners ?? []), roundResult(game)] : [],
@@ -166,6 +166,7 @@ export function bingoInput(room, member, msg, now, fail, rng = random) {
     game.result = Object.entries(game.cards).map(([id, ticket]) => ({ id,
       discordId: ticket.discordId, score: Number(id === member.id) }));
     game.phase = 'finished';
+    if ((game.roundIndex ?? 1) >= (game.totalRounds ?? 1)) game.closesAt = now + 180_000;
     game.pending = game.deadline = null;
     return true;
   }

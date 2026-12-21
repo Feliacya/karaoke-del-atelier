@@ -375,6 +375,7 @@ export class KaraokeRoom extends DurableObject {
     if (Number.isFinite(room.top?.active?.endsAt)) deadlines.push(room.top.active.endsAt);
     if (room.drawing?.telephone?.deadline) deadlines.push(room.drawing.telephone.deadline);
     if (room.contest?.deadline) deadlines.push(room.contest.deadline);
+    if (room.bingo?.closesAt) deadlines.push(room.bingo.closesAt);
     if (room.bingo?.deadline) deadlines.push(room.bingo.deadline);
     if (room.stitch?.deadline) deadlines.push(room.stitch.deadline);
     if (room.thinkie?.deadline) deadlines.push(room.thinkie.deadline);
@@ -474,6 +475,11 @@ export class KaraokeRoom extends DurableObject {
     const fail = message => send(socket, { type: 'error', message });
     const broadcast = room => this.broadcast(room);
     let room = this.ctx.storage.kv.get('room');
+    if (room?.bingo?.closesAt && room.bingo.closesAt <= now) {
+      await this.closeRoom(room, 4005);
+      if (!session.id) return fail('La partida de Bingo ha terminado.');
+      return;
+    }
     if (room && this.hostExpired(room, now)) {
       await this.closeRoom(room, 4002);
       if (!session.id) return fail('La sala se cerró porque el anfitrión no volvió.');
@@ -743,7 +749,7 @@ export class KaraokeRoom extends DurableObject {
     if (closeCode) {
       for (const peer of this.ctx.getWebSockets()) {
         if (peer.readyState === WebSocket.OPEN && room.members.has(peer.deserializeAttachment()?.id)) {
-          peer.close(closeCode, closeCode === 4004 ? 'El anfitrión cerró la sala' : 'El anfitrión no volvió');
+          peer.close(closeCode, closeCode === 4005 ? 'Bingo finalizado' : closeCode === 4004 ? 'El anfitrión cerró la sala' : 'El anfitrión no volvió');
         }
       }
     }
@@ -752,11 +758,13 @@ export class KaraokeRoom extends DurableObject {
 
   async alarm() {
     const initial = this.ctx.storage.kv.get('room');
-    if (initial && this.hostExpired(initial, Date.now())) await this.closeRoom(initial, 4002);
+    if (initial?.bingo?.closesAt && initial.bingo.closesAt <= Date.now()) await this.closeRoom(initial, 4005);
+    else if (initial && this.hostExpired(initial, Date.now())) await this.closeRoom(initial, 4002);
     await settleGameRewards(this.ctx, this.env);
     const room = this.ctx.storage.kv.get('room');
     if (!room) return this.scheduleRemainingReward();
     const now = Date.now();
+    if (room.bingo?.closesAt && room.bingo.closesAt <= now) return this.closeRoom(room, 4005);
     if (this.hostExpired(room, now)) return this.closeRoom(room, 4002);
     for (const [id, member] of room.members) {
       if (member.disconnectedUntil && member.disconnectedUntil <= now) room.members.delete(id);

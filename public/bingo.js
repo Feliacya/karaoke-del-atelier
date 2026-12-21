@@ -232,8 +232,28 @@ const bingoGame = (() => {
       return item;
     }));
   }
+  let closeTimer;
+  function updateClosingTime() {
+    if (closeTimer) clearInterval(closeTimer);
+    const timer = $('bingo-countdown');
+    timer.hidden = !view.closesAt;
+    if (timer.hidden) return;
+    const remaining = view.closesAt - view.now;
+    const start = performance.now();
+    const tick = () => {
+      const seconds = Math.max(0,Math.ceil((remaining - (performance.now()-start))/1000));
+      timer.textContent = seconds ? 'Cierre en '+Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0') : 'Cerrando sala…';
+      if (!seconds) clearInterval(closeTimer);
+    };
+    closeTimer = setInterval(tick, 1000);
+    tick();
+  }
   function render(next) {
+    const changedRound = view && view.round !== next.round;
     view = next;
+    $('bingo').dataset.phase = view.phase;
+    $('bingo-room-head').dataset.round = 'Ronda '+view.roundIndex+' de '+view.totalRounds;
+    updateClosingTime();
     roundPrizes();
     members();
     if (draftRound !== view.round) { draftRound=view.round;draft=[...view.pattern];shownBall=undefined;$('bingo-preset').value='custom';$('bingo-rounds').value=view.totalRounds;
@@ -317,6 +337,7 @@ const bingoGame = (() => {
     }));
     $('bingo-claim').hidden=!view.canClaim;
     renderWinner();
+    if (changedRound && view.phase==='waiting') $('bingo').scrollIntoView({block:'start'});
   }
   $('bingo-rule-mode').onchange=()=>{action('bingo-mode',{mode:$('bingo-rule-mode').value});$('bingo-start').disabled=true;};
   $('bingo-save-pattern').onclick=()=>action('bingo-pattern',{pattern:draft});
