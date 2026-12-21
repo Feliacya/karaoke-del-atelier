@@ -38,7 +38,7 @@ export function prepareGameReward(room, storage, now) {
   const players = match.result.filter(player => /^[0-9]{17,20}$/.test(player.discordId ?? '')).map(player => ({
     id: player.discordId, score: match.winner ? Number(player.id === match.winner) : player.score
   }));
-  if (!match.eligible || players.length < 2 || (match.winner && !players.some(player => player.score === 1))) {
+  if (!match.eligible || new Set(players.map(p=>p.id)).size !== players.length || players.length < 2 || (match.winner && !players.some(player => player.score === 1))) {
     storage.put(key, { skipped: true });
     return;
   }
@@ -102,6 +102,36 @@ export async function rewardHealth(env) {
   }
 }
 
+// Only accept a receipt bound to this game, roster and result.
+export function validateReceipt(job, receipt) {
+  const {payouts, scores, itemId, organizer, prize, event} = receipt ?? {};
+  const roster = job.players;
+  const exactRoster = values => values && typeof values === 'object' && !Array.isArray(values) &&
+    Object.keys(values).length === roster.length && roster.every(p=>Object.hasOwn(values,p.id));
+  if (event !== 'web-game-'+job.game+'-'+job.code || !exactRoster(scores) || !exactRoster(payouts) ||
+      new Set(roster.map(p=>p.id)).size !== roster.length || roster.some(p=>scores[p.id]!==p.score))
+    throw new Error('Recibo de partida inválido');
+  if (itemId !== job.itemId || (job.game === 'bingo' && (organizer !== job.organizer || prize !== job.prize)))
+    throw new Error('Premio inesperado');
+  const best = Math.max(...roster.map(p=>p.score));
+  for (const {id,score} of roster) {
+    const amount = payouts[id];
+    let min = 200, max = 200;
+    switch (job.game) {
+      case 'bingo': min = max = score ? job.prize : 0; break;
+      case 'thinkie': min = max = score ? 500 : 200; break;
+      case 'stitch': min = max = score ? 500 * (roster.length-1) : 200; break;
+      case 'tops': min += 100*score; max += 200*score; break;
+      case 'karaoke':
+      case 'draw':
+        if (score && score === best) { min += 600; max += 1000; }
+        break;
+      default: throw new Error('Juego desconocido');
+    }
+    if (!Number.isSafeInteger(amount) || amount < min || amount > max) throw new Error('Importe de premio inválido');
+  }
+}
+
 async function sendReward(job, env) {
   const response = await rewardRequest(job, env);
   if (!response.ok) {
@@ -110,12 +140,9 @@ async function sendReward(job, env) {
       permanent: [400, 409, 422].includes(response.status)
     });
   }
-  const { payouts, itemId } = await response.json();
-  if (job.itemId && itemId !== job.itemId) throw new Error('Recibo de objeto de Bingo inválido');
-  if (!payouts || job.players.some(player => !Number.isSafeInteger(payouts[player.id]) || payouts[player.id] < (job.game === 'bingo' && (job.itemId || player.score === 0) ? 0 : 1))) {
-    throw new Error('Recibo de abono inválido');
-  }
-  if (job.game === 'bingo' && job.players.some(player => payouts[player.id] !== (player.score ? job.prize : 0))) throw new Error('Importe de Bingo inválido');
+  const receipt = await response.json();
+  validateReceipt(job, receipt);
+  const {payouts} = receipt;
   return payouts;
 }
 
