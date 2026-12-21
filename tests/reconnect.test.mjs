@@ -200,3 +200,20 @@ test('final Bingo alarm removes the listing, closes members and retains pending 
  assert.equal(next.closed,undefined);
  assert.equal(scheduled,pending);
 });
+
+test('authenticated room stops processing messages when the login expires or is revoked',async()=>{
+  for (const expired of [true,false]) {
+    const {service,old}=fixture({});
+    let checks=0;
+    service.env={ATELIER_ORIGIN:'https://atelier.test',ATELIER_SESSION_SECRET:'test-only-session-secret-32-characters',
+      DISCORD_CLIENT_ID:'example',DISCORD_CLIENT_SECRET:'example-secret',DISCORD_BOT_TOKEN:'test',
+      DISCORD_GUILD_ID:'123456789012345678',
+      SESSION_REVOCATIONS:{getByName:()=>({active:async()=>{checks++;return false;}})}};
+    old.serializeAttachment({...old.deserializeAttachment(),checkedAt:Date.now()-61000,
+      grant:{id:'test',userId:'A',exp:Date.now()+(expired?-1000:60000)}});
+    await service.webSocketMessage(old,JSON.stringify({type:'clock',sent:12}));
+    assert.equal(old.closed,4006);
+    assert.equal(checks,expired?0:1);
+    assert.equal(old.messages.length,0);
+  }
+});

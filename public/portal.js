@@ -468,6 +468,17 @@ function showMenu(actions, account) {
   const logout = make('form');
   logout.method = 'post';
   logout.action = '/auth/logout';
+  logout.addEventListener('submit', () => {
+    const prefix = 'atelier:discord:' + account.user.id + ':';
+    for (const name of ['localStorage','sessionStorage']) {
+      try {
+        const storage = window[name];
+        for (const key of Object.keys(storage)) {
+          if (key.startsWith(prefix+'room:') || key===prefix+'lastRoom') storage.removeItem(key);
+        }
+      } catch {}
+    }
+  });
   logout.append(make('button', 'Cerrar sesión'));
   items.append(link('/perfil/' + account.user.id, 'Ver mi perfil público'), link('/cuenta', 'Cuenta'),
     link('/ajustes', 'Ajustes'), logout);
