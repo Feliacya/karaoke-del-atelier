@@ -1093,14 +1093,53 @@ body.unicarta-table-view {
 .bingo-number-column>.latest{outline:2px solid #ffe2a5;outline-offset:-2px;background:#ffe2a5}
 .bingo-layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(300px,370px);gap:14px;align-items:start}
 .bingo-main,.bingo-player-panel{display:grid;gap:14px;min-width:0}
-.bingo-stage{text-align:center;position:relative;background:radial-gradient(ellipse at 50% 35%,#68355755,transparent 75%),var(--surface)}
-.bingo-live-label{font-size:.62rem;letter-spacing:.12em;color:#e3c4d8}
+.bingo-stage{
+  text-align:center;position:relative;overflow:hidden;
+  background:radial-gradient(ellipse at 32% 58%,#b84e866b,transparent 50%),
+    radial-gradient(ellipse at 76% 45%,#9455ae6b,transparent 48%),
+    linear-gradient(145deg,#482039,#2c132b);
+}
+.bingo-stage .bingo-panel-heading h2{font-size:1.1rem}
+.bingo-live-label{
+  display:inline-flex;align-items:center;gap:9px;padding:6px 12px;border-radius:99px;
+  font:800 .78rem/1.2 "Nunito",sans-serif;letter-spacing:.08em;color:white;
+  background:linear-gradient(#dc2956,#b20f40);border:1px solid #ff91aa;
+  box-shadow:0 0 16px #ff25584d,inset 0 1px #ffffff35;
+}
+.bingo-live-label::before{content:"";width:8px;height:8px;border-radius:50%;background:white}
+@media(prefers-reduced-motion:no-preference){
+  .bingo-live-label::before{animation:bingo-live-pulse 2s ease-out infinite}
+}
+@keyframes bingo-live-pulse{from{box-shadow:0 0 0 0 #fff9}70%,to{box-shadow:0 0 0 6px #fff0}}
 .bingo-draw-machine{position:relative;width:min(100%,300px);aspect-ratio:360/280;margin:0 auto}
 .bingo-machine-art{display:block;width:100%;height:100%;object-fit:contain}
 .bingo-ball{--ball-light:#fff5fc;--ball-shade:#e6aed1;position:absolute;top:39.65%;left:50%;translate:-50% -50%;display:grid;place-items:center;width:88px;height:88px;border-radius:50%;background:radial-gradient(circle at 30% 25%,var(--ball-light),var(--ball-shade) 85%);color:#472843;border:4px solid #fff7fc;box-shadow:0 4px 14px #34132b44,inset -4px -5px 12px #00000010;font-size:1.3rem;line-height:1;font-weight:800;white-space:nowrap}
 .bingo-ball[data-column=I]{--ball-shade:#f3d490;--ball-light:#fff9e8}.bingo-ball[data-column=N]{--ball-shade:#a5d1c1;--ball-light:#f0fff6}.bingo-ball[data-column=G]{--ball-shade:#c5aee6;--ball-light:#f9f1ff}.bingo-ball[data-column=O]{--ball-shade:#a9d8e6;--ball-light:#f1fcff}
 .bingo-ball.drawing{animation:bingo-roll .4s ease-in-out infinite alternate}
-#bingo-ball-status{min-height:19px;margin:0 0 12px}
+/* The back edge hides the host's crop. The machine sits above the tabletop. */
+.bingo-stage .bingo-theatre{position:relative;margin-bottom:0}
+.bingo-theatre>.bingo-draw-machine{z-index:2}
+.bingo-theatre::before{
+  content:"";position:absolute;z-index:1;inset:auto 0 0;height:10%;
+  background:radial-gradient(ellipse 24% 28% at 70% 65%,#5e173da6,transparent),
+    linear-gradient(#ffdfcf,#f6b0aa 70%,#ffdfbc);
+  clip-path:polygon(4% 0,96% 0,100% 100%,0 100%);
+}
+.bingo-theatre::after{
+  content:"";position:absolute;bottom:-5px;width:100%;height:9px;z-index:3;
+  border-radius:6px;border:1px solid #63223f;background:linear-gradient(#fff4d8,#ffce9e 53%,#d87c69);
+  box-shadow:0 3px 5px #290b2459;
+}
+#bingo-ball-status{
+  max-width:510px;margin:0 auto 12px;padding:16px 6px 13px;
+  display:flex;align-items:center;justify-content:center;gap:4%;
+  background:linear-gradient(100deg,#813359,#ae446b 50%,#813359);
+  border:1px solid #d37594;border-bottom:3px solid #edac8e;border-radius:0 0 16px 16px;
+  font-weight:700;font-size:clamp(.82rem,1.4vw,1rem);color:#fff7ef;
+}
+#bingo-ball-status::before,#bingo-ball-status::after{
+  content:"";flex:none;width:5px;height:5px;border-radius:50%;background:#ffe5b1;box-shadow:-9px 0 #ffe5b1,9px 0 #ffe5b1;margin-inline:9px;
+}
 #bingo .panel-controls{justify-content:center;gap:8px}
 .bingo-ticket{background:linear-gradient(135deg,#4a203b,#35172e)}
 .bingo-ticket-top{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:12px}
@@ -1219,7 +1258,7 @@ body.unicarta-table-view {
 /* Keep the B-I-N-G-O heading below the decorative bow. */
 .bingo-paper{padding:116px 35px 38px}.bingo-paper .bingo-card,.bingo-paper .bingo-card-heading{max-width:240px}
 @media(max-width:650px){.bingo-paper{padding:112px 32px 36px}}
-.bingo-cami{clip-path:inset(0 3% 1% 0)}.bingo-celebration .bingo-art-confetti{width:65px;animation:bingo-cheer .8s ease-out both}
+.bingo-cami{clip-path:inset(0 4% 1% 0)}.bingo-celebration .bingo-art-confetti{width:65px;animation:bingo-cheer .8s ease-out both}
 @media(max-width:650px){.bingo-celebration .bingo-art-confetti{display:none}}
 @media(prefers-reduced-motion:reduce){#bingo .bingo-art-confetti{animation:none!important}}
 #bingo-rule-mode{width:100%;margin-bottom:14px}#bingo-classic-help{font-size:.9rem;line-height:1.6;padding:14px;border:1px solid var(--stroke);border-radius:12px;background:#ffffff08}#bingo-pattern-controls{margin-bottom:14px}
