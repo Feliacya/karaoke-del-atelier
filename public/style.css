@@ -1075,5 +1075,67 @@ body.unicarta-table-view {
 #video-upload{min-width:0;max-width:100%}
 
 .video-title{font-size:1.05rem;line-height:1.4;margin:14px 0;overflow-wrap:anywhere;text-align:left}
-.bingo-layout{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(280px,1fr);gap:20px}.bingo-layout>div,.bingo-layout>aside{display:grid;gap:16px;align-content:start;min-width:0}.bingo-stage{text-align:center}.bingo-ball{display:grid;place-items:center;width:150px;height:150px;border-radius:50%;margin:12px auto;background:radial-gradient(circle at 30% 25%,#fff9ef,#f2c4e2 65%,#a97ca2);color:#472843;border:6px solid #fff4f8;font-size:2rem;font-weight:800;box-shadow:0 8px 25px #0003}.bingo-ball.drawing{animation:bingo-spin .6s ease-in-out infinite alternate}.bingo-called{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}.bingo-number-column{display:grid;gap:6px;text-align:center}.bingo-number-column>span{padding:6px;border-radius:7px;opacity:.45;background:#ffffff0c}.bingo-number-column>.called{opacity:1;background:#f5cce7;color:#3b2335;font-weight:700}.bingo-number-column>.latest{outline:3px solid #ffe392}.bingo-pattern-grid,.bingo-card,.bingo-card-heading{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}.bingo-pattern-grid{max-width:260px;margin:14px auto}.bingo-pattern-cell{min-height:34px;aspect-ratio:1;border:1px solid #b18da5;border-radius:6px;background:#ffffff12;display:grid;place-items:center}.bingo-pattern-cell.selected{background:#eea5d4;color:#3b2335}.bingo-pattern-preview{max-width:180px}.bingo-pattern-preview .bingo-pattern-cell{min-height:24px}.bingo-card-heading{text-align:center;margin-bottom:8px;color:#ffd2ed}.bingo-cell{aspect-ratio:1;min-width:0;font-size:1.1rem;padding:4px}.bingo-cell:disabled{opacity:.75}.bingo-cell.marked{background:#efa5d1;color:#3b2335;text-decoration:line-through;border-color:#fff1fa}.bingo-cell.available:not(.marked){border-color:#ffdfa4}.bingo-winner{font-size:1.5rem;text-align:center;color:#ffe392}#bingo-members{list-style:none;padding:0}#bingo-members li{display:flex;justify-content:space-between;gap:8px;padding:6px 0}@keyframes bingo-spin{from{transform:translateY(-5px) rotate(-15deg)}to{transform:translateY(5px) rotate(15deg)}}@media(max-width:760px){.bingo-layout{grid-template-columns:1fr}.bingo-ball{width:120px;height:120px}}@media(prefers-reduced-motion:reduce){.bingo-ball.drawing{animation:none}}
-#bingo .bingo-layout .card{padding:18px}.bingo-cell{background:#fff2fa;color:#4b2941;border:1px solid #c99ab7}.bingo-cell:disabled{opacity:1}.bingo-cell[aria-label="Centro libre"]{text-decoration:none}
+/* Bingo: called numbers above the draw and the player's private ticket. */
+#bingo .room-head{padding:12px 0 8px;align-items:center}
+#bingo .room-head h1{font-size:clamp(1.4rem,2.5vw,2rem)}
+#bingo .room-head .eyebrow{font-size:.64rem;margin-bottom:4px}
+#bingo-phase{font-size:.85rem;color:var(--muted);margin-bottom:12px}
+#bingo .card{padding:16px}
+.bingo-panel-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:10px}
+.bingo-panel-heading h2{font-size:1rem;margin:0}
+#bingo-revealed-count,#bingo-member-count{font-size:.74rem;color:var(--muted);white-space:nowrap}
+.bingo-board-panel{margin-bottom:14px}
+.bingo-called{display:grid;gap:5px}
+.bingo-number-column{display:grid;grid-template-columns:24px repeat(15,minmax(0,1fr));gap:4px;align-items:center;text-align:center}
+.bingo-number-column>strong{font-size:.82rem;color:#ffc8e6}
+.bingo-number-column>span{height:22px;display:grid;place-items:center;border-radius:6px;font-size:.8rem;color:#c0a7b6;background:#ffffff08}
+.bingo-number-column>.called{background:#f4cbe4;color:#49213b;font-weight:800}
+.bingo-number-column>.latest{outline:2px solid #ffe2a5;outline-offset:-2px;background:#ffe2a5}
+.bingo-layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(300px,370px);gap:14px;align-items:start}
+.bingo-main,.bingo-player-panel{display:grid;gap:14px;min-width:0}
+.bingo-stage{text-align:center;position:relative;background:radial-gradient(ellipse at 50% 35%,#68355755,transparent 75%),var(--surface)}
+.bingo-live-label{font-size:.62rem;letter-spacing:.12em;color:#e3c4d8}
+.bingo-draw-machine{position:relative;width:min(100%,300px);aspect-ratio:360/280;margin:0 auto}
+.bingo-machine-art{display:block;width:100%;height:100%;object-fit:contain}
+.bingo-ball{--ball-light:#fff5fc;--ball-shade:#e6aed1;position:absolute;top:39.65%;left:50%;translate:-50% -50%;display:grid;place-items:center;width:88px;height:88px;border-radius:50%;background:radial-gradient(circle at 30% 25%,var(--ball-light),var(--ball-shade) 85%);color:#472843;border:4px solid #fff7fc;box-shadow:0 4px 14px #34132b44,inset -4px -5px 12px #00000010;font-size:1.3rem;line-height:1;font-weight:800;white-space:nowrap}
+.bingo-ball[data-column=I]{--ball-shade:#f3d490;--ball-light:#fff9e8}.bingo-ball[data-column=N]{--ball-shade:#a5d1c1;--ball-light:#f0fff6}.bingo-ball[data-column=G]{--ball-shade:#c5aee6;--ball-light:#f9f1ff}.bingo-ball[data-column=O]{--ball-shade:#a9d8e6;--ball-light:#f1fcff}
+.bingo-ball.drawing{animation:bingo-roll .4s ease-in-out infinite alternate}
+#bingo-ball-status{min-height:19px;margin:0 0 12px}
+#bingo .panel-controls{justify-content:center;gap:8px}
+.bingo-ticket{background:linear-gradient(135deg,#4a203b,#35172e)}
+.bingo-ticket-top{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:12px}
+.bingo-ticket-title{display:flex;align-items:center;gap:8px;min-width:0}
+.bingo-ticket-title>img{width:38px;height:38px;flex:none}
+.bingo-ticket-title h2{font-size:.96rem;margin:0 0 3px;line-height:1.25}
+.bingo-ticket-title span{font-size:.68rem;color:var(--muted)}
+.bingo-pattern-summary{flex:none;width:86px;text-align:center}
+.bingo-pattern-summary h3{font-size:.62rem;font-weight:600;margin:0 0 5px;color:var(--muted)}
+.bingo-pattern-grid,.bingo-card,.bingo-card-heading{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px}
+.bingo-pattern-grid{max-width:230px;margin:14px auto}
+.bingo-pattern-cell{min-height:32px;aspect-ratio:1;border:1px solid #a67c97;border-radius:5px;background:#ffffff0d;display:grid;place-items:center;font-size:1rem;padding:0}
+.bingo-pattern-cell.selected{background:#e9add0;color:#47223a}
+.bingo-pattern-preview{max-width:64px;margin:0 auto;gap:3px}
+.bingo-pattern-preview .bingo-pattern-cell{min-height:0;border-radius:3px;font-size:.55rem}
+.bingo-card,.bingo-card-heading{max-width:270px;margin-inline:auto}
+.bingo-card-heading{text-align:center;margin-bottom:6px;color:#ffd5eb;font-size:.95rem}
+.bingo-card-heading>b{padding:4px 0}
+.bingo-cell{aspect-ratio:1;min-width:0;min-height:42px;font-size:1.1rem;font-weight:700;padding:3px;border-radius:7px;background:#fff5fb;color:#4b2941;border:1px solid #d0a8bd}
+.bingo-cell:disabled{opacity:1}
+.bingo-cell.required{outline:3px solid #94506f;outline-offset:-5px}
+.bingo-cell.marked{background:#f1afd5;color:#4b2941;text-decoration:line-through;border-color:#e7a1ca}
+.bingo-cell.available:not(.marked){background:#fff0cc}
+.bingo-cell[aria-label="Centro libre"]{text-decoration:none;background:#e2d3ed url('/atelier/bingo/estrella.svg') center/60% no-repeat;color:transparent}
+.bingo-cell:focus-visible{outline:3px solid #ffcf70;outline-offset:1px}
+.bingo-required-legend{display:flex;align-items:center;justify-content:center;gap:6px!important;font-size:.67rem!important;margin-top:10px!important}
+.bingo-required-legend>span{width:14px;height:14px;flex:none;border:2px solid #c57da6;border-radius:3px}
+#bingo-claim{width:100%;margin-top:10px}
+.bingo-bottom{display:grid;grid-template-columns:minmax(220px,.7fr) minmax(0,1.3fr);gap:14px;margin-top:14px;align-items:start}
+#bingo-members{list-style:none;padding:0;margin:0;max-height:200px;overflow:auto}
+#bingo-members li{display:flex;justify-content:space-between;gap:8px;padding:6px 0;font-size:.85rem}
+.bingo-rules{grid-column:1/-1;font-size:.85rem}
+.bingo-rules summary{cursor:pointer;font-weight:700}
+.bingo-winner{font-size:1.3rem;text-align:center;color:#ffe392;margin-bottom:14px}
+@keyframes bingo-roll{from{transform:translateY(-4px) rotate(-12deg)}to{transform:translateY(4px) rotate(12deg)}}
+@media(max-width:800px){.bingo-layout{grid-template-columns:minmax(0,1fr) minmax(280px,340px)}#bingo .card{padding:12px}.bingo-ticket-title>img{display:none}}
+@media(max-width:650px){.bingo-layout{grid-template-columns:1fr}.bingo-player-panel{grid-row:2}.bingo-bottom{grid-template-columns:1fr}.bingo-number-column{grid-template-columns:16px repeat(15,minmax(0,1fr));gap:2px}.bingo-number-column>span{font-size:.63rem;height:22px;border-radius:4px}.bingo-number-column>strong{font-size:.7rem}.bingo-draw-machine{width:230px}.bingo-ball{width:74px;height:74px;font-size:1.15rem}.bingo-ticket-title>img{display:block}.bingo-ticket-top{max-width:310px;margin-inline:auto}.bingo-card{max-width:310px}.bingo-rules{grid-column:auto}}
+@media(prefers-reduced-motion:reduce){.bingo-ball.drawing{animation:none}}

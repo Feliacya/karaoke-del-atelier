@@ -53,6 +53,7 @@ const bingoGame = (() => {
     $('bingo-phase').textContent = ({waiting:'El anfitrión prepara la figura y reparte los cartones.',playing:'Marca en tu cartón los números que vayan saliendo.',finished:'Ronda terminada.'})[view.phase];
     patternGrid($('bingo-pattern-preview'), view.pattern, false);
     $('bingo-host-setup').hidden = !view.host || view.phase!=='waiting';
+    $('bingo-stage').hidden = view.host && view.phase==='waiting';
     if (view.host && view.phase==='waiting') drawEditor();
     $('bingo-draw').hidden = !view.host || view.phase!=='playing';
     $('bingo-draw').disabled = view.drawing || view.remaining===0;
@@ -61,6 +62,7 @@ const bingoGame = (() => {
     $('bingo-revealed-count').textContent = view.called.length+' / 75 bolas';
     const ball=$('bingo-ball');
     ball.classList.toggle('drawing',view.drawing);
+    ball.dataset.column = view.last ? letters[Math.floor((view.last-1)/15)] : '';
     ball.textContent = view.drawing ? '…' : view.last ? label(view.last) : 'BINGO';
     if (!view.drawing && view.last!==shownBall && !matchMedia('(prefers-reduced-motion: reduce)').matches) { shownBall=view.last;ball.animate?.([{transform:'scale(.75)',opacity:.5},{transform:'scale(1)',opacity:1}],{duration:300}); }
     $('bingo-ball-status').textContent = view.drawing ? 'El anfitrión está sacando una bola…' : view.last ? 'Último número: '+label(view.last) : 'Esperando la primera bola';
@@ -81,9 +83,11 @@ const bingoGame = (() => {
       const button=node('button',cell===12?'★':String(value),'bingo-cell');
       button.type='button';
       button.disabled=cell===12 || view.phase!=='playing' || !view.called.includes(value);
+      const required = cell!==12 && view.pattern.includes(cell);
+      button.classList.toggle('required',required);
       button.classList.toggle('marked',view.marks.includes(cell));
       button.classList.toggle('available',view.called.includes(value));
-      button.setAttribute('aria-label',cell===12?'Centro libre':label(value));
+      button.setAttribute('aria-label',cell===12?'Centro libre':label(value)+(required?', necesaria para bingo':''));
       button.setAttribute('aria-pressed',String(view.marks.includes(cell)));
       button.onclick=()=>action('bingo-mark',{cell});
       return button;
