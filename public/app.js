@@ -20,6 +20,7 @@ let micGain;
 let clockOffset = 0;
 let clockSamples = [];
 let clockTimer;
+let turnTimer;
 let noticeTimer;
 let rangeActive = false;
 let blocked = false;
@@ -202,6 +203,21 @@ function connect(resume) {
         else if (msg.mode === 'karaoke') loadYouTube();
       }
     }
+    if (msg.type === 'ice-servers') {
+      clearTimeout(turnTimer);
+      const configuredBefore = relayConfigured();
+      iceServers = msg.iceServers;
+      for (const peer of peers.values()) {
+        try { peer.pc.setConfiguration({ ...peer.pc.getConfiguration(), iceServers }); } catch {}
+      }
+      if (!configuredBefore && relayConfigured()) retryVoices();
+      if (msg.expiresAt) {
+        const delay = Math.max(60000, Math.min(30 * 60000, msg.expiresAt - Date.now() - 10 * 60000));
+        turnTimer = setTimeout(() => send('ice-refresh'), delay);
+      }
+      if (msg.turnError) notice('No se pudo activar la retransmisión de voz. El administrador debe revisar las claves TURN.');
+      refreshAudioStatus();
+    }
     if (msg.type === 'clock') {
       clockSamples = roomClock.sample(clockSamples, msg.sent, msg.now, Date.now());
       if (clockSamples.length) clockOffset = roomClock.offset(clockSamples);
@@ -231,6 +247,7 @@ function connect(resume) {
     clearInterval(watchdog);
     if (socket !== connection) return;
     clearInterval(clockTimer);
+    clearTimeout(turnTimer);
     clearInterval(contestTicker);
     disconnectStitch();
     if (state?.thinkie) {
@@ -579,7 +596,7 @@ $('video-upload-form').onsubmit = async event => {
     const response = await fetch(url, { method: 'POST', headers: { 'X-Room-Token': session.token,
       'Content-Type': /\.webm$/i.test(file.name) ? 'video/webm' : 'video/mp4' }, body: file });
     const result = await response.json().catch(() => ({}));
-    if (!response.ok) throw new Error(result.error || 'No se pudo subir el video. Comprueba tu conexión y la sala.');
+    if (!response.ok) throw new Error(result.error || (response.status === 413 ? 'El video supera el tamaño permitido de 50 MB.' : response.status === 401 ? 'Tu sesión venció. Vuelve a iniciar sesión con Discord.' : response.status === 403 ? 'Vuelve a entrar a la sala antes de subir el video.' : 'No se pudo guardar el video en el servidor. Inténtalo de nuevo en un momento.'));
     if (code === roomCode) { $('video-upload').value = ''; $('video-upload-status').textContent = 'Video compartido con la sala.'; }
   } catch (error) { $('video-upload-status').textContent = error.message; }
   finally { uploadInProgress = false; $('video-upload-button').disabled = false; }
@@ -597,10 +614,12 @@ function applyKaraokeVolume(value) {
 }
 karaokeVolume.oninput = () => applyKaraokeVolume(Number(karaokeVolume.value));
 karaokeVolume.onchange = () => send('karaoke-volume', { value: Number(karaokeVolume.value) });
+$('video-shared-controls').onchange = event => send('karaoke-controls', { shared: event.target.checked });
 
 function renderKaraokeControls() {
   const canControl = Boolean(host() && state.current && (!contestTurn || contestTurn.phase === 'singing'));
-  $('play').disabled = $('skip').disabled = $('seek').disabled = !canControl;
+  $('play').disabled = $('seek').disabled = !canControl;
+  $('skip').disabled = !((host() || state.sharedVideoControls) && state.current && (!contestTurn || contestTurn.phase === 'singing'));
 }
 
 let visibleSong;
@@ -617,10 +636,13 @@ function render() {
     visibleSong = current?.key;
     fadeGame($('player').closest('.stage'));
   }
-  if (document.activeElement !== karaokeVolume || !host()) karaokeVolume.value = state.volume ?? 100;
-  karaokeVolume.disabled = !host();
+  $('video-room-settings').hidden = !host();
+  $('video-shared-controls').checked = state.sharedVideoControls === true;
+  if (document.activeElement !== karaokeVolume || !(host() || state.sharedVideoControls)) karaokeVolume.value = state.volume ?? 100;
+  karaokeVolume.disabled = !(host() || state.sharedVideoControls);
   applyKaraokeVolume(Number(karaokeVolume.value));
   renderKaraokeControls();
+  updateVideoTitle();
   $('play').textContent = state.playback?.playing ? 'Pausar' : 'Reproducir';
   $('queue').replaceChildren(...queue.map((item, index) => {
     const row = document.createElement('li');
@@ -814,7 +836,18 @@ $('seek').onchange = event => {
   command('playback', { position: Number(event.target.value), playing: state.playback.playing });
 };
 
+function updateVideoTitle() {
+  const current = state?.current;
+  let title = current?.title || '';
+  if (current && !title && !uploadedTrack() && ready) {
+    const data = player.getVideoData?.();
+    if (data?.video_id === current.video) title = data.title || '';
+  }
+  $('video-title').textContent = title || (current ? uploadedTrack() ? 'Video subido' : 'Cargando título del video…' : '');
+  $('video-title').hidden = !current;
+}
 function updateTimeline() {
+  updateVideoTitle();
   const seconds = Math.floor(position());
   if (!rangeActive) {
     $('seek').max = uploadedTrack() ? (Number.isFinite(uploadedVideo.duration) ? uploadedVideo.duration : 0) : state?.current && ready ? player.getDuration() || 0 : 0;
@@ -887,6 +920,18 @@ function volumeControl(member) {
 
 const pendingAudioSignals = new Map();
 const maxVoiceRetries = 3;
+function relayConfigured() {
+  return iceServers?.some(server => [server.urls].flat().some(url => /^turns?:/.test(url)));
+}
+async function tuneVoiceSender(peer) {
+  const sender = peer.sender;
+  if (!sender?.getParameters || !sender.setParameters) return;
+  const parameters = sender.getParameters();
+  if (!parameters.encodings?.length) return;
+  for (const encoding of parameters.encodings) encoding.maxBitrate = 48000;
+  try { await sender.setParameters(parameters); } catch {} // Not supported by every browser.
+}
+
 
 // The same participant owns offers and resets, so the pair never creates colliding offers.
 function rebuildPeer(id, peer, attempts = peer.attempts) {
@@ -949,6 +994,7 @@ function offer(id, peer, restart) {
     if (pc.signalingState !== 'stable') return;
     await peer.sender.replaceTrack(microphone || null);
     await pc.setLocalDescription(await pc.createOffer({ iceRestart: restart }));
+    await tuneVoiceSender(peer);
     if (peers.get(id) === peer) send('signal', { to: id, data: { description: pc.localDescription, epoch: peer.epoch } });
   }).catch(error => { if (peers.get(id) === peer) reportAudioError(error); });
 }
@@ -964,7 +1010,7 @@ function closePeer(peer) {
   peer.audio.remove();
 }
 function connectPeer(id, generation, epoch = 0, attempts = 0) {
-  const pc = new RTCPeerConnection({ iceServers });
+  const pc = new RTCPeerConnection({ iceServers, bundlePolicy: 'max-bundle', iceTransportPolicy: epoch > 0 && relayConfigured() ? 'relay' : 'all' });
   const audio = document.createElement('audio');
   audio.autoplay = true;
   audio.playsInline = true;
@@ -1064,6 +1110,7 @@ function handleSignal(id, data) {
         peer.sender = transceiver.sender;
         await peer.sender.replaceTrack(microphone || null);
         await pc.setLocalDescription(await pc.createAnswer());
+        await tuneVoiceSender(peer);
         send('signal', { to: id, data: { description: pc.localDescription, epoch: peer.epoch } });
       }
       for (const candidate of peer.candidates.splice(0)) await pc.addIceCandidate(candidate);
@@ -1089,10 +1136,12 @@ function refreshAudioStatus() {
     label.firstChild.textContent = peer?.exhausted ? 'Sin conexión' : peer && interrupted(peer) ? 'Reconectando…' : 'Solo para mí';
   }
   const waiting = connections.some(peer => ['new', 'connecting'].includes(peer.pc.connectionState));
-  const relay = iceServers?.some(server => [server.urls].flat().some(url => /^turns?:/.test(url)));
-  $('audio-status').textContent = exhausted ? 'No se pudo conectar con algunas voces. Pulsa «Reconectar voces» para volver a intentarlo.' +
+  const relay = relayConfigured();
+  const connected = connections.filter(peer => peer.pc.connectionState === 'connected').length;
+  const progress = connections.length ? ` Voces conectadas: ${connected}/${connections.length}.` : '';
+  $('audio-status').textContent = exhausted ? 'No se pudo conectar con algunas voces. Pulsa «Reconectar voces» para volver a intentarlo.' + progress +
     (!relay ? ' Esta red puede necesitar un servidor TURN configurado por el administrador.' : '') : unavailable ? 'Reconectando voces…' +
-    (!relay && host() ? ' Sin servidor TURN, algunas redes pueden bloquear el audio.' : '') :
+    progress + (!relay ? ' La sala necesita TURN para cubrir redes que bloquean el audio directo o ciertas VPN.' : ' Se intentará una conexión retransmitida.') :
     waiting ? 'Conectando el audio de la sala…' : 'Usa auriculares para reducir el eco.';
 }
 $('listen').onclick = async () => {
@@ -1343,7 +1392,7 @@ function stopMicrophone() {
 function updateMic(notify) {
   if (notify) {
     for (const peer of peers.values()) {
-      peer.tasks = peer.tasks.then(() => peer.sender?.replaceTrack(microphone || null)).catch(reportAudioError);
+      peer.tasks = peer.tasks.then(async () => { await peer.sender?.replaceTrack(microphone || null); await tuneVoiceSender(peer); }).catch(reportAudioError);
     }
     send('mic', { active: Boolean(microphone) });
   }

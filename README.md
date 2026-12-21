@@ -106,3 +106,23 @@ Verificación: `node --test tests/*.test.mjs`.
 ### Recuperación de voces
 
 La sala reconstruye las conexiones WebRTC fallidas y descarta señales de conexiones anteriores. Tras tres intentos automáticos ofrece **Reconectar voces**; al recuperar la conexión de red también vuelve a intentarlo. Los mensajes que llegan antes del estado de la sala se conservan brevemente para completar la negociación. Se usan STUN de Google y Cloudflare; STUN no sustituye a TURN en redes que bloquean el audio directo. Para esas redes deben configurarse `TURN_URL`, `TURN_USERNAME` y `TURN_CREDENTIAL` con un servicio autorizado, incluyendo transporte TCP/TLS cuando esté disponible.
+
+### Controles compartidos de Karaoke
+
+El anfitrión puede activar **Permitir a todos cambiar el volumen y saltar videos** al crear la sala o desde **Ajustes de la sala** dentro del Karaoke. Empieza desactivado y se conserva durante reconexiones. El ajuste permite cambiar el volumen común y saltar el video actual, también durante una actuación del concurso; reproducción, pausa y posición siguen reservadas al anfitrión.
+
+La prueba `tests/karaoke-runtime.test.mjs` comprueba la subida, las lecturas HTTP Range y los permisos con dos conexiones WebSocket contra el runtime real de Cloudflare. Con `wrangler dev --local --port 3000` en marcha, ejecútala con `KARAOKE_TEST_URL=http://127.0.0.1:3000 node --test --test-force-exit tests/karaoke-runtime.test.mjs`. Sin esa variable, la suite normal omite esta prueba de integración.
+
+### Audio entre redes distintas y títulos
+
+Cuando hay TURN configurado, una reconstrucción de voz usa retransmisión (`iceTransportPolicy: relay`) para recuperar pares que no se conectan directamente. Sin TURN se mantiene la política normal y no se presenta esa recuperación como disponible. Cada emisor limita la codificación a 48 kb/s cuando el navegador admite esa opción. Los mensajes muestran cuántas conexiones están establecidas. Esto no sustituye la configuración de TURN ni un SFU para salas grandes; la estabilidad entre VPN y redes restrictivas debe verificarse con participantes reales después de habilitar el servicio.
+
+Debajo del escenario se muestra el título de YouTube, obtenido del reproductor solo cuando corresponde al video actual, o el nombre del archivo subido.
+
+### Cloudflare Realtime TURN
+
+Guarda `TURN_KEY_ID` y `TURN_KEY_API_TOKEN` como secretos del Worker (Realtime → TURN Server). Son la ID y el secreto de la clave TURN, no un token general de Cloudflare. Cami no necesita estos secretos: los usa el Worker de la web.
+
+Tras entrar en Karaoke, el Worker genera credenciales temporales por participante mediante `credentials/generate-ice-servers`. La clave principal nunca se envía al navegador. La sala abre sin bloquearse durante la consulta; cuando llegan las credenciales actualiza las conexiones y recupera los pares fallidos usando relay. Las credenciales duran seis horas y se renuevan automáticamente durante la sesión. Las solicitudes están limitadas a miembros conectados y no hay un endpoint público que entregue credenciales. El modo anterior con `TURN_URL`, `TURN_USERNAME` y `TURN_CREDENTIAL` sigue funcionando.
+
+`GET /api/juegos/audio-config` devuelve únicamente si están presentes los secretos necesarios y el proveedor configurado. Este diagnóstico no demuestra que las claves sean válidas ni que una VPN permita el tráfico. Verifica conexiones reales entre redes después del despliegue; el navegador mostrará un aviso si el proveedor rechaza las claves.

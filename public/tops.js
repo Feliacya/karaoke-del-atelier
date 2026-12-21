@@ -72,7 +72,7 @@ function topSettings() {
   return {
     mode: selectedMode, title: $('top-name').value,
     size: Number($('top-size').value), clip: $('top-clip').checked,
-    karaokeMode: $('karaoke-mode').value, drawingMode: $('drawing-mode').value, seconds: Number($('drawing-seconds').value)
+    karaokeMode: $('karaoke-mode').value, sharedVideoControls: $('karaoke-shared-controls').checked, drawingMode: $('drawing-mode').value, seconds: Number($('drawing-seconds').value)
   };
 }
 

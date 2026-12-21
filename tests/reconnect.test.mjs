@@ -17,7 +17,7 @@ const hooks = registerHooks({
     return next(url, context);
   }
 });
-const { KaraokeRoom } = await import('../src/index.js');
+const { KaraokeRoom, default: worker } = await import('../src/index.js');
 hooks.deregister();
 
 const code = 'example-room';
@@ -40,7 +40,8 @@ function fixture(mode, account='A') {
   const room = { code, originalHost:player.id, host:player.id, members:new Map([[player.id,player]]), ...mode };
   const service = new KaraokeRoom();
   service.env = {};
-  service.ctx = {getWebSockets:()=>[old,next], storage:{kv:{get:()=>room}}};
+  service.turnTasks = [];
+  service.ctx = {waitUntil:task=>service.turnTasks.push(task), getWebSockets:()=>[old,next], storage:{kv:{get:()=>room}}};
   service.broadcast = async () => {};
   const join = () => service.webSocketMessage(next, JSON.stringify({type:'join',name:'Alex',code}));
   return { room, player, old, next, join, service };
@@ -121,4 +122,44 @@ test('la lista ofrece Volver solo al titular y omite los identificadores de Disc
   assert.equal(visibleRooms(rooms,viewer('C'),10000)[0].canReturn,false);
   assert.equal(visibleRooms(rooms,viewer('A'),30000)[0].canReturn,false);
   assert.equal(visibleRooms(rooms,{mode:'guest'},10000)[0].canReturn,false);
+});
+
+
+test('TURN credentials are sent privately to the active socket after welcome', async () => {
+  const { service, next, room, player } = fixture({});
+  service.turnCredentials = { get: async () => ({ iceServers: [{ urls: 'turns:relay.example:443', username: 'temporary', credential: 'temporary-password' }], expiresAt: 1234 }) };
+  service.env = { TURN_KEY_ID: 'server-key-id', TURN_KEY_API_TOKEN: 'server-key-secret' };
+  service.queueTurnCredentials(next, room, player);
+  await Promise.all(service.turnTasks);
+  assert.equal(next.messages[0].type, 'ice-servers');
+  assert.equal(next.messages[0].iceServers[0].username, 'temporary');
+  assert.equal(JSON.stringify(next.messages).includes('server-key-secret'), false);
+});
+
+test('TURN failures keep the room open, with no provider response or key in client errors', async () => {
+  const { service, next, room, player } = fixture({});
+  service.turnCredentials = { get: async () => { throw new Error('sensitive provider response'); } };
+  const warn = console.warn;
+  console.warn = () => {};
+  try {
+    service.queueTurnCredentials(next, room, player);
+    await Promise.all(service.turnTasks);
+    assert.equal(next.messages[0].turnError, true);
+    assert.equal(next.closed, undefined);
+    assert.equal(JSON.stringify(next.messages).includes('sensitive provider response'), false);
+  } finally { console.warn = warn; }
+});
+
+test('a departed member cannot receive newly generated TURN credentials', async () => {
+  const { service, next, room, player } = fixture({});
+  service.turnCredentials = { get: async () => { room.members.delete(player.id); return { iceServers: [] }; } };
+  service.queueTurnCredentials(next, room, player);
+  await Promise.all(service.turnTasks);
+  assert.equal(next.messages.length, 0);
+});
+
+test('public audio configuration exposes only status, never the TURN key', async () => {
+  const response = await worker.fetch(new Request('https://example.com/api/juegos/audio-config'), { TURN_KEY_ID: 'private-id', TURN_KEY_API_TOKEN: 'private-secret' }, {});
+  const result = await response.json();
+  assert.deepEqual(result, {turnConfigured:true, provider:'cloudflare'});
 });

@@ -71,3 +71,22 @@ test('offers arriving before the room state are buffered and processed after cre
  assert.equal(peers.get('a').pc.remoteDescription.sdp,'early');
  assert.equal(peers.get('a').pc.localDescription.type,'answer');
 });
+
+test('failed connections use TURN relay only when a TURN service is actually configured',async()=>{
+ const {c,peers,timers}=audio();c.iceServers=[{urls:['turn:relay.example:3478','turns:relay.example:443'],username:'test',credential:'test'}];
+ const original=c.RTCPeerConnection;
+ c.RTCPeerConnection=class extends original {constructor(config){super();this.config=config;}};
+ let peer=c.connectPeer('b',0);await peer.tasks;assert.equal(peer.pc.config.iceTransportPolicy,'all');
+ peer.pc.connectionState='failed';c.recoverPeer('b',peer);timers.get(peer.retry)();peer=peers.get('b');await peer.tasks;
+ assert.equal(peer.pc.config.iceTransportPolicy,'relay');
+ const noTurn=audio();noTurn.c.iceServers=[{urls:'stun:stun.example:3478'}];
+ const pc=noTurn.c.RTCPeerConnection;noTurn.c.RTCPeerConnection=class extends pc{constructor(config){super();this.config=config;}};
+ assert.equal(noTurn.c.connectPeer('b',0,1).pc.config.iceTransportPolicy,'all');
+});
+
+test('voice encoding is bounded per connection and unsupported tuning does not block negotiation',async()=>{
+ const {c}=audio();let saved;
+ const peer={sender:{getParameters:()=>({encodings:[{}]}),setParameters:async p=>{saved=p;}}};
+ await c.tuneVoiceSender(peer);assert.equal(saved.encodings[0].maxBitrate,48000);
+ peer.sender.setParameters=async()=>{throw new Error('Unsupported')};await c.tuneVoiceSender(peer);
+});

@@ -1,3 +1,4 @@
+import { TurnCredentials, staticIceServers, turnConfigured } from './turn-credentials.js';
 import { karaokeVideo, cleanKaraokeVideos } from './karaoke-videos.js';
 import { DurableObject } from 'cloudflare:workers';
 import { atelierOrigin, discordIdentity, discordMode, discordRoute } from './discord.js';
@@ -51,6 +52,10 @@ export default {
       const listings = visibleRooms(rooms, account);
       return Response.json({ rooms: listings },
         { headers: { 'Cache-Control': 'private, no-store' } });
+    }
+    if (url.pathname === '/api/juegos/audio-config' && request.method === 'GET') {
+      return Response.json({ turnConfigured: turnConfigured(env), provider: env.TURN_KEY_ID && env.TURN_KEY_API_TOKEN ? 'cloudflare' : env.TURN_URL ? 'static' : 'none' },
+        { headers: { 'Cache-Control': 'no-store' } });
     }
     if (url.pathname === '/api/juegos/video' && ['GET', 'POST'].includes(request.method)) {
       const code = url.searchParams.get('sala');
@@ -125,7 +130,7 @@ function send(socket, payload) {
 function publicState(room) {
   const { code, host, current, queue, playback, members } = room;
   const state = {
-    type: 'state', code, host, originalHost: room.originalHost ?? host, visibility: room.visibility ?? 'public', title: room.title, drawing: Boolean(room.drawing), drawingMode: room.drawing?.mode ?? 'free', current, queue, playback, volume: room.volume ?? 100, now: Date.now(),
+    type: 'state', code, host, originalHost: room.originalHost ?? host, visibility: room.visibility ?? 'public', title: room.title, drawing: Boolean(room.drawing), drawingMode: room.drawing?.mode ?? 'free', current, queue, playback, volume: room.volume ?? 100, sharedVideoControls: room.sharedVideoControls === true, now: Date.now(),
     members: [...members.values()].map(({ id, name, username, avatar, mic, disconnectedUntil, generation }) => ({ id, name, username, avatar, mic, online: !disconnectedUntil, generation }))
   };
   if (room.stitch) state.stitch = true;
@@ -307,17 +312,26 @@ export class KaraokeRoom extends DurableObject {
     return new Response(null, { status: 101, webSocket: client });
   }
 
-  iceServers() {
-    const servers = [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun.cloudflare.com:3478'] }];
-    const { TURN_URL, TURN_USERNAME, TURN_CREDENTIAL } = this.env;
-    if (TURN_URL && TURN_USERNAME && TURN_CREDENTIAL) {
-      servers.push({
-        urls: TURN_URL.split(',').map(url => url.trim()),
-        username: TURN_USERNAME,
-        credential: TURN_CREDENTIAL
-      });
-    }
-    return servers;
+  iceServers() { return staticIceServers(this.env); }
+
+  queueTurnCredentials(socket, room, member) {
+    if (room.top || room.drawing || room.stitch || room.thinkie) return;
+    const task = Promise.resolve().then(async () => {
+      const initial = this.ctx.storage.kv.get('room');
+      if (!initial?.members.has(member.id) || socket.readyState !== WebSocket.OPEN) return;
+      const credentials = this.turnCredentials ??= new TurnCredentials(this.env);
+      try {
+        const result = await credentials.get(member.discordId || member.id);
+        const current = this.ctx.storage.kv.get('room');
+        if (!current || current.code !== room.code || !current.members.has(member.id) ||
+          current.members.get(member.id).token !== member.token || socket.readyState !== WebSocket.OPEN) return;
+        send(socket, { type: 'ice-servers', ...result, turnConfigured: turnConfigured(this.env) });
+      } catch {
+        console.warn('No se pudieron generar las credenciales temporales TURN. Revisa las claves del Worker.');
+        send(socket, { type: 'ice-servers', iceServers: this.iceServers(), expiresAt: null, turnError: true });
+      }
+    });
+    this.ctx.waitUntil(task);
   }
 
   syncDirectory(code, summary) {
@@ -339,6 +353,9 @@ export class KaraokeRoom extends DurableObject {
   async broadcast(room) {
     cleanKaraokeVideos(this.ctx.storage, room);
     const now = Date.now();
+    if (room.current?.video?.startsWith('upload:') && !room.current.title) {
+      room.current.title = this.ctx.storage.kv.get('video-meta:' + room.current.video)?.title || 'Video subido';
+    }
     advanceStitch(room, now);
     advanceThinkie(room, now);
     expireKaraoke(room, now);
@@ -509,7 +526,7 @@ export class KaraokeRoom extends DurableObject {
         const title = typeof msg.roomTitle === 'string' ? msg.roomTitle.trim().slice(0, 70) : '';
         const visibility = msg.visibility ?? 'public';
         if (!['public', 'private'].includes(visibility)) return fail('Acceso de sala inválido.');
-        room = { code, title, visibility, members: new Map(), queue: [], current: null, playback: null };
+        room = { code, title, visibility, sharedVideoControls: msg.sharedVideoControls === true, members: new Map(), queue: [], current: null, playback: null };
         if (msg.password !== undefined && msg.password !== '') {
           if (typeof msg.password !== 'string' || msg.password.length < 4 || msg.password.length > 64) {
             return fail('La contraseña debe tener entre 4 y 64 caracteres.');
@@ -552,6 +569,13 @@ export class KaraokeRoom extends DurableObject {
     if (msg.type === 'clock' && Number.isFinite(msg.sent)) {
       return send(socket, { type: 'clock', sent: msg.sent, now: Date.now() });
     }
+    if (msg.type === 'ice-refresh') {
+      if (now - (session.lastIceRefresh ?? 0) < 60000) return;
+      session.lastIceRefresh = now;
+      socket.serializeAttachment(session);
+      this.queueTurnCredentials(socket, room, member);
+      return;
+    }
     if (msg.type === 'chat-send') return this.addChatMessage(socket, room, member, msg, now);
     if (room.drawing?.mode === 'normal') {
       const reply = update => send(socket, update);
@@ -578,8 +602,13 @@ export class KaraokeRoom extends DurableObject {
       return;
     }
     if (room.top) return handleTop(room, member, msg, fail, broadcast, this.ctx.storage.kv);
+    if (msg.type === 'karaoke-controls') {
+      if (room.host !== member.id || typeof msg.shared !== 'boolean') return;
+      room.sharedVideoControls = msg.shared;
+      return broadcast(room);
+    }
     if (msg.type === 'karaoke-volume') {
-      if (room.host !== member.id || !Number.isInteger(msg.value) || msg.value < 0 || msg.value > 100) return;
+      if ((room.host !== member.id && room.sharedVideoControls !== true) || !Number.isInteger(msg.value) || msg.value < 0 || msg.value > 100) return;
       room.volume = msg.value;
       return broadcast(room);
     }
@@ -605,7 +634,7 @@ export class KaraokeRoom extends DurableObject {
       }
       case 'skip':
       case 'ended':
-        if (room.host !== member.id || !room.current || msg.key !== room.current.key) return;
+        if ((room.host !== member.id && (msg.type !== 'skip' || room.sharedVideoControls !== true)) || !room.current || msg.key !== room.current.key) return;
         advance(room);
         break;
       case 'playback':
@@ -646,6 +675,7 @@ export class KaraokeRoom extends DurableObject {
         history: drawingHistory(room.drawing.strokes, member.id)
       }, mode: room.top ? 'tops' : room.drawing ? 'draw' : room.stitch ? 'stitch' : room.thinkie ? 'thinkie' : 'karaoke'
     });
+    this.queueTurnCredentials(socket, room, member);
   }
 
   async removeMember(socket) {

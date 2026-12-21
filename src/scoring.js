@@ -155,7 +155,7 @@ export function karaokeInput(room, member, msg, now, fail) {
       return true;
     }
     if (msg.key !== room.current?.key) return;
-    if (msg.type === 'skip' && host) {
+    if (msg.type === 'skip' && (host || room.sharedVideoControls === true)) {
       const performance = game.performances.find(entry => entry.id === game.singer);
       performance.done = false;
       nextSong(room, now);

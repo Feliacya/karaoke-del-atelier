@@ -4,8 +4,9 @@ import { karaokeVideo, videoRange, cleanKaraokeVideos } from '../src/karaoke-vid
 
 function setup(contest = false) {
   const values = new Map();
+  let iteratorVersion = 0;
   const storage = { kv: { get: key => values.get(key), put: (key, val) => values.set(key, structuredClone(val)), delete: key => values.delete(key),
-    list: ({prefix}) => new Map([...values].filter(([key]) => key.startsWith(prefix))) } };
+    list: ({prefix}) => {const version=++iteratorVersion;return {[Symbol.iterator]:function*(){for(const row of [...values].filter(([key])=>key.startsWith(prefix))){if(version!==iteratorVersion)throw new Error('kv.list iterator invalidated');yield row;}}};} } };
   const member = { id: 'member1', token: 'private-token', discordId: 'discord1', name: 'Persona' };
   const room = { code: 'room1', members: new Map([[member.id, member]]), queue: [], current: null };
   if (contest) room.contest = { phase: 'songs', songs: {} };
@@ -30,7 +31,7 @@ test('video: upload, chunked storage and shared queue selection', async () => {
   assert.equal(current.current.video, id);
   assert.equal(current.playback.playing, true);
   assert.equal(current.current.title, 'Mi video.mp4');
-  assert.equal(storage.kv.list({prefix:'video-chunk:'}).size, 3);
+  assert.equal([...storage.kv.list({prefix:'video-chunk:'})].length, 3);
   const download = await karaokeVideo(request('GET', null, {query:'&video=' + id}), storage, current, false);
   assert.equal(download.status, 200);
   assert.deepEqual(new Uint8Array(await download.arrayBuffer()), bytes);
@@ -61,8 +62,8 @@ test('video: non-members, stolen tokens, wrong formats and oversized files canno
     [request('POST', mp4(), {headers:{'Content-Type':'text/html'}}), false,400],
     [request('POST', mp4(), {headers:{'Content-Length':String(51*1024*1024)}}), false,413]
   ]) assert.equal((await karaokeVideo(req, storage, room, guest)).status, status);
-  assert.equal(storage.kv.list({prefix:'video-meta:'}).size, 0);
-  assert.equal(storage.kv.list({prefix:'video-chunk:'}).size, 0);
+  assert.equal([...storage.kv.list({prefix:'video-meta:'})].length, 0);
+  assert.equal([...storage.kv.list({prefix:'video-chunk:'})].length, 0);
 });
 
 test('video: guest playback requires its own room token and metadata survives restart', async () => {
@@ -92,11 +93,11 @@ test('video: cleanup preserves queued files and frees files after playing', asyn
   await karaokeVideo(request(),storage,room,false);
   const current=storage.kv.get('room');
   cleanKaraokeVideos(storage,current);
-  assert.equal(storage.kv.list({prefix:'video-meta:'}).size,1);
+  assert.equal([...storage.kv.list({prefix:'video-meta:'})].length,1);
   current.current=null;
   cleanKaraokeVideos(storage,current);
-  assert.equal(storage.kv.list({prefix:'video-meta:'}).size,0);
-  assert.equal(storage.kv.list({prefix:'video-chunk:'}).size,0);
+  assert.equal([...storage.kv.list({prefix:'video-meta:'})].length,0);
+  assert.equal([...storage.kv.list({prefix:'video-chunk:'})].length,0);
 });
 
 test('video: a room closing mid-upload cannot create media or a queue in the closed room', async () => {
@@ -106,8 +107,8 @@ test('video: a room closing mid-upload cannot create media or a queue in the clo
   const response=await karaokeVideo(req,storage,room,false);
   assert.equal(response.status,409);
   assert.equal(storage.kv.get('room'),undefined);
-  assert.equal(storage.kv.list({prefix:'video-meta:'}).size,0);
-  assert.equal(storage.kv.list({prefix:'video-chunk:'}).size,0);
+  assert.equal([...storage.kv.list({prefix:'video-meta:'})].length,0);
+  assert.equal([...storage.kv.list({prefix:'video-chunk:'})].length,0);
 });
 
 test('native video follows the shared clock when joining, pausing, seeking and resuming', async () => {
@@ -132,4 +133,41 @@ test('native video follows the shared clock when joining, pausing, seeking and r
   state.playback.playing=true; at=80; context.sync();
   assert.equal(video.currentTime,80); assert.equal(video.paused,false);
   assert.equal(video.loads,1);
+});
+
+test('shared controls enable skip only, while play/pause and seeking remain host controls', async()=>{
+ const {readFileSync}=await import('node:fs');const {runInNewContext}=await import('node:vm');
+ const source=readFileSync(new URL('../public/app.js',import.meta.url),'utf8');
+ const code=source.slice(source.indexOf('function renderKaraokeControls()'),source.indexOf('let visibleSong;'));
+ const nodes={play:{},skip:{},seek:{}};
+ const c={$:id=>nodes[id],host:()=>false,state:{current:{key:'one'},sharedVideoControls:false},contestTurn:null};
+ runInNewContext(code,c);c.renderKaraokeControls();assert.equal(nodes.skip.disabled,true);
+ c.state.sharedVideoControls=true;c.renderKaraokeControls();assert.equal(nodes.skip.disabled,false);
+ assert.equal(nodes.play.disabled,true);assert.equal(nodes.seek.disabled,true);
+ c.contestTurn={phase:'rating'};c.renderKaraokeControls();assert.equal(nodes.skip.disabled,true);
+});
+
+test('contest skip respects the host shared-control choice and does not grant playback control',async()=>{
+ const {karaokeInput,scoring}=await import('../src/scoring.js');
+ const host={id:'host',name:'Host'},guest={id:'guest',name:'Guest'};
+ const room={host:'host',members:new Map([[host.id,host],[guest.id,guest]]),sharedVideoControls:false,current:{key:'one'},
+  contest:{phase:'singing',singer:'host',performances:[{id:'host',video:'abcdefghijk'},{id:'guest',video:'abcdefghijl'}],scores:scoring([host,guest])}};
+ assert.equal(karaokeInput(room,guest,{type:'skip',key:'one'},100,()=>{}),undefined);
+ room.sharedVideoControls=true;
+ assert.equal(karaokeInput(room,guest,{type:'playback',key:'one',position:99,playing:false},100,()=>{}),undefined);
+ assert.equal(karaokeInput(room,guest,{type:'skip',key:'one'},100,()=>{}),true);
+ assert.equal(room.contest.performances[0].done,false);assert.equal(room.contest.singer,'guest');
+});
+
+test('video titles show the current YouTube title or uploaded filename without stale titles or HTML',async()=>{
+ const {readFileSync}=await import('node:fs');const {runInNewContext}=await import('node:vm');
+ const source=readFileSync(new URL('../public/app.js',import.meta.url),'utf8');
+ const code=source.slice(source.indexOf('function updateVideoTitle()'),source.indexOf('function updateTimeline()'));
+ const title={};let data={video_id:'abcdefghijk',title:'Mi canción'};
+ const context={$:()=>title,state:{current:{video:'abcdefghijk'}},ready:true,player:{getVideoData:()=>data},uploadedTrack:()=>false};
+ runInNewContext(code,context);context.updateVideoTitle();assert.equal(title.textContent,'Mi canción');
+ data={video_id:'otrovideo',title:'Video anterior'};context.updateVideoTitle();assert.equal(title.textContent,'Cargando título del video…');
+ context.state.current={video:'upload:1',title:'<b>archivo.mp4</b>'};context.uploadedTrack=()=>true;
+ context.updateVideoTitle();assert.equal(title.textContent,'<b>archivo.mp4</b>');
+ context.state.current=null;context.updateVideoTitle();assert.equal(title.hidden,true);
 });

@@ -1073,3 +1073,5 @@ body.unicarta-table-view {
 #uploaded-video[hidden]{display:none}
 #video-upload-form{display:grid;gap:10px}
 #video-upload{min-width:0;max-width:100%}
+
+.video-title{font-size:1.05rem;line-height:1.4;margin:14px 0;overflow-wrap:anywhere;text-align:left}

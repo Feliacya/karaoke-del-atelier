@@ -10,9 +10,9 @@
 <link rel="stylesheet" href="/portal.css">
 <script src="/portal.js?v=plushmaker-cami" defer></script>
 <script src="/karaoke-clock.js?v=audio20" defer></script>
-<script src="/app.js?v=videos-voces" defer></script>
+<script src="/app.js?v=turn-cloudflare" defer></script>
 <script src="/chat.js" defer></script>
-<script src="/tops.js?v=volver" defer></script>
+<script src="/tops.js?v=controles-video" defer></script>
 <script src="/drawing.js" defer></script>
 <script src="/scoring.js?v=videos" defer></script>
 <script src="/stitch.js" defer></script>
@@ -91,6 +91,7 @@
 <div id="karaoke-settings">
 <label for="karaoke-mode">Modo de Karaoke</label>
 <select id="karaoke-mode"><option value="free">Libre</option><option value="points">Por puntos</option></select>
+<label class="check"><input id="karaoke-shared-controls" type="checkbox"> Permitir a todos cambiar el volumen y saltar videos</label>
 </div>
 <div id="drawing-settings" hidden>
 <label for="drawing-mode">Modo de dibujo</label>
@@ -135,6 +136,7 @@
 <section id="studio" hidden>
 <div id="karaoke-reaction-stream" class="karaoke-reaction-stream" aria-hidden="true"></div>
 <div class="room-head"><div><p class="eyebrow"><span></span> EN VIVO</p><h1>Sala de karaoke</h1></div><a href="/juegos" class="secondary">Salir</a></div>
+<details id="video-room-settings" class="card" hidden><summary>Ajustes de la sala</summary><label class="check"><input id="video-shared-controls" type="checkbox"> Permitir a todos cambiar el volumen y saltar videos</label></details>
 <section id="karaoke-contest" class="card rail game-scoring" hidden>
 <h2 id="contest-heading"></h2><p id="contest-status" role="status"></p>
 <ul id="contest-waiting-players" class="waiting-players" aria-label="Participantes en espera" hidden></ul>
@@ -170,6 +172,7 @@
 <button id="enable-video" class="primary video-unlock" hidden>Activar reproducción</button>
 </div>
 <div class="controls">
+<h2 id="video-title" class="video-title" hidden aria-live="polite"></h2>
 <div class="transport"><button id="play" class="secondary" disabled>Reproducir</button><button id="skip" class="secondary" disabled>Saltar ↠</button></div>
 <div class="timeline"><input type="range" id="seek" min="0" max="0" value="0" aria-label="Posición del video" disabled><span id="time">0:00</span></div>
 <label class="audio-level" for="karaoke-volume"><span>Volumen del video en la sala</span><input id="karaoke-volume" type="range" min="0" max="100" value="100" disabled><output id="karaoke-volume-value" for="karaoke-volume">100 %</output></label>

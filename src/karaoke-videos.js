@@ -13,7 +13,7 @@ export function videoRange(header, size) {
   return Number.isSafeInteger(start) && Number.isSafeInteger(end) && start >= 0 && start < size && end >= start ? [start, end] : null;
 }
 function remove(storage, id) {
-  for (const [key] of storage.kv.list({ prefix: 'video-chunk:' + id + ':' })) storage.kv.delete(key);
+  for (const [key] of [...storage.kv.list({ prefix: 'video-chunk:' + id + ':' })]) storage.kv.delete(key);
   storage.kv.delete('video-meta:' + id);
 }
 function videoType(bytes) {
@@ -24,7 +24,7 @@ function videoType(bytes) {
 export function cleanKaraokeVideos(storage, room) {
   if (room.top || room.drawing || room.thinkie || room.stitch) return;
   const used = new Set([room.current?.video, ...room.queue.map(item => item.video), ...Object.values(room.contest?.songs ?? {})]);
-  for (const [key, meta] of storage.kv.list({ prefix: 'video-meta:' })) {
+  for (const [key, meta] of [...storage.kv.list({ prefix: 'video-meta:' })]) {
     const id = key.slice('video-meta:'.length);
     if (!meta.uploading && !used.has(id)) remove(storage, id);
   }
@@ -69,7 +69,7 @@ export async function karaokeVideo(request, storage, room, guestMode) {
   const type = request.headers.get('Content-Type')?.split(';')[0];
   if (!['video/mp4', 'video/webm'].includes(type)) return Response.json({ error: 'Selecciona un video MP4 o WebM.' }, { status: 400 });
   if (Number(request.headers.get('Content-Length')) > MAX_FILE) return Response.json({ error: 'El video debe pesar hasta 50 MB.' }, { status: 413 });
-  const reserved = [...storage.kv.list({ prefix: 'video-meta:' }).values()].reduce((n, m) => n + m.size, 0);
+  const reserved = [...storage.kv.list({ prefix: 'video-meta:' })].reduce((n, [, m]) => n + m.size, 0);
   if (reserved + MAX_FILE > MAX_ROOM) return Response.json({ error: 'La sala alcanzó el espacio disponible para videos (100 MB).' }, { status: 409 });
   const id = 'upload:' + crypto.randomUUID();
   storage.kv.put('video-meta:' + id, { uploading: true, size: MAX_FILE });
