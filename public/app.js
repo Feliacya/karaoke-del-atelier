@@ -85,6 +85,7 @@ let initialised = false;
 let resumeSession;
 let preferredName;
 let gameAccount;
+let canCreateBingo = false;
 
 let latestThinkie;
 let receivedThinkieReward;
@@ -305,6 +306,7 @@ $('entry').addEventListener('submit', event => {
   event.preventDefault();
   preferredName = $('name').value.trim();
   if (!preferredName && !gameAccount) return notice('Escribe tu nombre.');
+  if (!roomCode && selectedMode === 'bingo' && !canCreateBingo) return notice('Solo los Plushmakers pueden crear una partida de Bingo.');
   if (selectedMode === 'karaoke') unlockAudio();
   connect(null);
 });
@@ -325,6 +327,10 @@ async function prepareGameAccount() {
       return;
     }
     gameAccount = user;
+    if (user) {
+      try { canCreateBingo = (await api('/api/juegos/bingo/permisos')).canCreate === true; } catch {}
+    }
+    if (!roomCode) setMode(selectedMode);
     if (user) {
       if (user.avatar) {
         const avatar = $('game-avatar');

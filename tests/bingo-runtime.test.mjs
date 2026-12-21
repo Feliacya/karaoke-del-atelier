@@ -1,8 +1,8 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-const base=process.env.BINGO_TEST_URL;
-function client(code,resume){
- const ws=new WebSocket(base.replace(/^http/,'ws')+'/live'+(code?'?sala='+code:''));
+const base=process.env.BINGO_AUTH_TEST_URL || process.env.BINGO_TEST_URL;
+function client(code,resume,endpoint=base){
+ const ws=new WebSocket(endpoint.replace(/^http/,'ws')+'/live'+(code?'?sala='+code:''));
  const messages=[];ws.onmessage=e=>messages.push(JSON.parse(e.data));
  ws.onopen=()=>ws.send(JSON.stringify(resume?{type:'resume',...resume}:code?{type:'join',code,name:'Invitado'}:{type:'create',mode:'bingo',name:'Anfitrión',visibility:'public'}));
  const send=(type,extra)=>ws.send(JSON.stringify({type,...extra}));
@@ -16,7 +16,7 @@ function client(code,resume){
  return {ws,messages,send,wait};
 }
 
-test('Bingo runtime: private cards, server animation, round authorization and reconnect', {skip:!base},async()=>{
+test('Bingo runtime: private cards, server animation, round authorization and reconnect', {skip:!process.env.BINGO_AUTH_TEST_URL},async()=>{
  const host=client();let guest,resumed,welcome;
  try{
   welcome=await host.wait(m=>m.type==='welcome');assert.equal(welcome.mode,'bingo');
@@ -55,4 +55,11 @@ test('Bingo runtime: private cards, server animation, round authorization and re
   if(welcome)await fetch(base+'/api/juegos/salas?sala='+welcome.code,{method:'DELETE',headers:{Origin:base,'X-Room-Token':welcome.token}}).catch(()=>{});
   host.ws.close();guest?.ws.close();resumed?.ws.close();
  }
+});
+
+// Guest-mode local runtime deliberately has no permission bypass for Bingo.
+test('Bingo runtime rejects direct creation without a Plushmaker identity', {skip:!process.env.BINGO_TEST_URL},async()=>{
+ const host=client(undefined,undefined,process.env.BINGO_TEST_URL);
+ try{const error=await host.wait(m=>m.type==='error');assert.match(error.message,/Solo los Plushmakers/);assert.equal(host.messages.some(m=>m.type==='welcome'),false);}
+ finally{host.ws.close();}
 });

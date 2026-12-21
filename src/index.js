@@ -1,3 +1,4 @@
+import { bingoPermission } from './bingo-access.js';
 import { createBingo, advanceBingo, bingoInput, bingoView } from './bingo.js';
 import { TurnCredentials, staticIceServers, turnConfigured } from './turn-credentials.js';
 import { karaokeVideo, cleanKaraokeVideos } from './karaoke-videos.js';
@@ -81,6 +82,11 @@ export default {
       forwarded.headers.delete('X-Game-Viewer');
       if (account.user) forwarded.headers.set('X-Game-Viewer', account.user.id);
       return env.ROOMS.getByName(code).fetch(forwarded);
+    }
+    if (url.pathname === '/api/juegos/bingo/permisos' && request.method === 'GET') {
+      const account = await discordIdentity(request, env);
+      const allowed = await bingoPermission(account.user?.id, env);
+      return Response.json({canCreate: allowed}, {headers: {'Cache-Control':'no-store'}});
     }
     if (url.pathname.startsWith('/auth/') || url.pathname.startsWith('/api/')) return discordRoute(request, env, url);
     if (url.pathname === '/' && url.searchParams.has('sala')) {
@@ -383,7 +389,7 @@ export class KaraokeRoom extends DurableObject {
       for (const peer of this.ctx.getWebSockets()) {
         const id = peer.deserializeAttachment()?.id;
         if (!room.members.has(id)) continue;
-        if (room.bingo) send(peer, bingoView(room, id, Date.now()));
+        if (room.bingo) send(peer, {...bingoView(room, id, Date.now()), reward: gameRewardState(room, this.ctx.storage.kv)});
         if (room.stitch) send(peer, { type: 'stitch-turn', ...stitchView(room, id) });
         if (room.thinkie) send(peer, thinkieView(room, id, Date.now()));
         if (room.contest) send(peer, { type: 'karaoke-contest', ...karaokeView(room, id) });
@@ -441,7 +447,7 @@ export class KaraokeRoom extends DurableObject {
     }
     restored.mic = false;
     if (room.thinkie ? !room.members.has(room.host) :
-      room.originalHost === restored.id || room.members.get(room.host)?.disconnectedUntil) room.host = restored.id;
+      room.originalHost === restored.id || (!room.bingo && room.members.get(room.host)?.disconnectedUntil)) room.host = restored.id;
     restored.generation = (restored.generation || 0) + 1;
     session.id = restored.id;
     socket.serializeAttachment(session);
@@ -543,7 +549,12 @@ export class KaraokeRoom extends DurableObject {
           if (this.ctx.storage.kv.get('room')) return fail('No se pudo crear la sala.');
           room.password = { salt: [...salt], hash: [...new Uint8Array(hash)] };
         }
-        if (msg.mode === 'bingo') room.bingo = createBingo();
+        if (msg.mode === 'bingo') {
+          if (!await bingoPermission(session.identity?.id, this.env)) return fail('Solo los Plushmakers pueden crear una partida de Bingo.');
+          if (socket.deserializeAttachment()?.id || this.ctx.storage.kv.get('room') || socket.readyState !== WebSocket.OPEN) return;
+          room.bingo = createBingo();
+          room.bingoOrganizer = session.identity.id;
+        }
         if (msg.mode === 'stitch') room.stitch = { phase: 'waiting' };
         if (msg.mode === 'thinkie') room.thinkie = { phase: 'waiting' };
         if (msg.mode === 'karaoke' && msg.karaokeMode === 'points') room.contest = createKaraokeContest();
@@ -569,7 +580,7 @@ export class KaraokeRoom extends DurableObject {
       socket.serializeAttachment(session);
       room.originalHost ??= room.host ?? member.id;
       room.members.set(member.id, member);
-      if (!room.host || (!room.thinkie && room.members.get(room.host)?.disconnectedUntil)) room.host = member.id;
+      if (!room.host || (!room.thinkie && !room.bingo && room.members.get(room.host)?.disconnectedUntil)) room.host = member.id;
       this.welcome(socket, room, member);
       return broadcast(room);
     }
@@ -700,7 +711,7 @@ export class KaraokeRoom extends DurableObject {
       (id === room.originalHost ? hostReconnectMs : reconnectMs);
     member.disconnectedUntil = Date.now() + grace;
     member.mic = false;
-    if (!room.thinkie && room.host === id) {
+    if (!room.thinkie && !room.bingo && room.host === id) {
       room.host = [...room.members.values()].find(person => !person.disconnectedUntil)?.id ?? id;
     }
     return this.broadcast(room);

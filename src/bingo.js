@@ -9,8 +9,8 @@ function shuffle(values, rng = random) {
   }
   return result;
 }
-export function createBingo(pattern = defaultPattern) {
-  return { phase: 'waiting', round: crypto.randomUUID(), pattern: [...pattern], cards: {}, deck: [], called: [], last: null, pending: null, deadline: null, winner: null };
+export function createBingo(pattern = defaultPattern, options = {}) {
+  return { totalRounds: options.totalRounds ?? 1, roundIndex: options.roundIndex ?? 1, prize: options.prize ?? 1000, matchCode: crypto.randomUUID().replaceAll('-', '').slice(0,12), phase: 'waiting', round: crypto.randomUUID(), pattern: [...pattern], cards: {}, deck: [], called: [], last: null, pending: null, deadline: null, winner: null };
 }
 export function bingoCard(rng = random) {
   const columns = Array.from({ length: 5 }, (_, c) => shuffle(Array.from({ length: 15 }, (_, n) => c * 15 + n + 1), rng).slice(0, 5));
@@ -37,6 +37,7 @@ export function bingoView(room, id, now = Date.now()) {
   const game = room.bingo;
   const own = game.cards[id];
   return { type: 'bingo-state', phase: game.phase, round: game.round, pattern: game.pattern, host: room.host === id,
+    totalRounds: game.totalRounds ?? 1, roundIndex: game.roundIndex ?? 1, prize: game.prize ?? 0, matchCode: game.matchCode,
     called: [...game.called], last: game.last, drawing: Boolean(game.deadline), deadline: game.deadline, now,
     card: own?.card ?? null, marks: own?.marks ?? [], canClaim: Boolean(canBingo(game, id)), winner: game.winner,
     players: Object.keys(game.cards).length, remaining: 75 - game.called.length };
@@ -46,6 +47,16 @@ export function bingoInput(room, member, msg, now, fail, rng = random) {
   if (!game || msg.round !== game.round) return;
   const host = member.id === room.host;
   advanceBingo(room, now);
+  if (msg.type === 'bingo-settings') {
+    if (!host || game.phase !== 'waiting' || (game.roundIndex ?? 1) !== 1) return;
+    if (!Number.isInteger(msg.totalRounds) || msg.totalRounds < 1 || msg.totalRounds > 20 ||
+        !Number.isSafeInteger(msg.prize) || msg.prize < 0 || msg.prize > 1000000) {
+      return fail('Elige entre 1 y 20 rondas y un premio de 0 a 1.000.000 Botones por ronda.');
+    }
+    game.totalRounds = msg.totalRounds;
+    game.prize = msg.prize;
+    return true;
+  }
   if (msg.type === 'bingo-pattern') {
     if (!host || game.phase !== 'waiting') return;
     if (!validPattern(msg.pattern)) return fail('Selecciona al menos una casilla, además del centro libre, para la figura.');
@@ -67,7 +78,7 @@ export function bingoInput(room, member, msg, now, fail, rng = random) {
       }
       if (!card) return fail('No se pudieron repartir los cartones. Vuelve a intentarlo.');
       used.add(card.join(','));
-      cards[player.id] = { card, marks: [FREE] };
+      cards[player.id] = { card, marks: [FREE], discordId: player.discordId };
     }
     game.cards = cards;
     game.deck = shuffle(Array.from({ length: 75 }, (_, i) => i + 1), rng);
@@ -89,13 +100,17 @@ export function bingoInput(room, member, msg, now, fail, rng = random) {
   }
   if (msg.type === 'bingo-claim') {
     if (!canBingo(game, member.id)) return fail('Completa y marca la figura con números que ya hayan salido antes de cantar bingo.');
-    game.winner = { id: member.id, name: member.name, avatar: member.avatar };
+    game.winner = { id: member.id, name: member.name, avatar: member.avatar,
+      card: [...game.cards[member.id].card], marks: [...game.cards[member.id].marks] };
+    game.result = Object.entries(game.cards).map(([id, ticket]) => ({ id,
+      discordId: ticket.discordId, score: Number(id === member.id) }));
     game.phase = 'finished';
     game.pending = game.deadline = null;
     return true;
   }
-  if (msg.type === 'bingo-reset' && host && game.phase === 'finished') {
-    room.bingo = createBingo(game.pattern);
+  if (['bingo-next','bingo-reset'].includes(msg.type) && host && game.phase === 'finished') {
+    if ((game.roundIndex ?? 1) >= (game.totalRounds ?? 1)) return fail('La partida de Bingo ha terminado.');
+    room.bingo = createBingo(game.pattern, {totalRounds: game.totalRounds, prize: game.prize, roundIndex: (game.roundIndex ?? 1) + 1});
     return true;
   }
 }

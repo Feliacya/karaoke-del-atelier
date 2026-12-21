@@ -60,6 +60,10 @@ function setMode(mode) {
     stitch: 'Combina cartas por color, número o símbolo.',
     draw: $('drawing-mode').value === 'normal' ? 'Alternen frases y dibujos. Al final, descubran cómo cambió cada idea.' : 'Dibujen juntos en la misma pizarra.'
   })[mode];
+  if (!roomCode && mode === 'bingo') {
+    $('intro-copy').textContent = canCreateBingo ? 'Organiza las rondas y el premio. Cualquier miembro puede unirse.' : 'Solo los Plushmakers pueden crear partidas. Puedes unirte a las disponibles.';
+  }
+  $('enter').disabled = !roomCode && mode === 'bingo' && !canCreateBingo;
   updatePasswordField();
 
 }

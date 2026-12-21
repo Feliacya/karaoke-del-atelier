@@ -4,6 +4,11 @@ const prefix = 'reward-job:';
 const transportVersion = 2;
 
 function rewardMatch(room) {
+  if (room.bingo) return room.bingo.result && {
+    game: 'bingo', code: room.bingo.matchCode, result: room.bingo.result,
+    separateJob: true, winner: room.bingo.winner?.id,
+    eligible: room.bingo.prize > 0, prize: room.bingo.prize, organizer: room.bingoOrganizer
+  };
   if (room.thinkie) return room.thinkie.result && {
     game: 'thinkie', code: room.thinkie.matchCode, result: room.thinkie.result,
     winner: room.thinkie.winner, eligible: true
@@ -37,7 +42,7 @@ export function prepareGameReward(room, storage, now) {
     storage.put(key, { skipped: true });
     return;
   }
-  storage.put(key, { game: match.game, code: match.code, players, queued: now, next: now, attempts: 0, transport: transportVersion });
+  storage.put(key, { game: match.game, code: match.code, players, ...(match.game === 'bingo' ? {prize: match.prize, organizer: match.organizer} : {}), queued: now, next: now, attempts: 0, transport: transportVersion });
 }
 
 export function gameRewardState(room, storage) {
@@ -75,10 +80,10 @@ async function rewardRequest(job, env) {
   if (origin?.protocol !== 'https:' || origin.username || origin.password || !env.ATELIER_WEB_TOKEN) {
     throw new Error('Conexión con Cami sin configurar');
   }
-  return fetch(new URL('/juegos/recompensas', origin), {
+  return fetch(new URL(job.game === 'bingo' ? '/juegos/bingo/recompensas' : '/juegos/recompensas', origin), {
     method: 'POST',
     headers: { Authorization: 'Bearer ' + env.ATELIER_WEB_TOKEN, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ game: job.game, code: job.code, players: job.players }),
+    body: JSON.stringify({ game: job.game, code: job.code, players: job.players, ...(job.game === 'bingo' ? {prize: job.prize, organizer: job.organizer} : {}) }),
     redirect: 'manual', signal: AbortSignal.timeout(rewardTimeoutMs)
   });
 }
@@ -89,7 +94,9 @@ export async function rewardHealth(env) {
     const response = await rewardRequest({ game: 'thinkie', code: 'HealthCheck0', players: [] }, env);
     const body = response.status === 400 ? await response.json().catch(() => null) : null;
     const valid = typeof body?.error === 'string';
-    return { reachable: valid, ...(valid ? {} : { status: response.status }) };
+    const bingoResponse = valid ? await rewardRequest({game:'bingo',code:'HealthCheck0',players:[],prize:1,organizer:'00000000000000000'},env) : null;
+    const bingoBody = bingoResponse?.status === 400 ? await bingoResponse.json().catch(()=>null) : null;
+    return { reachable: valid, bingoReady: typeof bingoBody?.error === 'string', ...(valid ? {} : { status: response.status }) };
   } catch {
     return { reachable: false };
   }
@@ -104,9 +111,10 @@ async function sendReward(job, env) {
     });
   }
   const { payouts } = await response.json();
-  if (!payouts || job.players.some(player => !Number.isSafeInteger(payouts[player.id]) || payouts[player.id] <= 0)) {
+  if (!payouts || job.players.some(player => !Number.isSafeInteger(payouts[player.id]) || payouts[player.id] < (job.game === 'bingo' && player.score === 0 ? 0 : 1))) {
     throw new Error('Recibo de abono inválido');
   }
+  if (job.game === 'bingo' && job.players.some(player => payouts[player.id] !== (player.score ? job.prize : 0))) throw new Error('Importe de Bingo inválido');
   return payouts;
 }
 
