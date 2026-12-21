@@ -48,7 +48,7 @@ function fixture(mode, account='A') {
 }
 
 for (const [game, mode] of Object.entries({
-  karaoke:{contest:{phase:'singing'}}, tops:{top:{turns:['player']}},
+  bingo:{bingo:{phase:'playing'}}, karaoke:{contest:{phase:'singing'}}, tops:{top:{turns:['player']}},
   draw:{drawing:{mode:'normal',telephone:{}}}, stitch:{stitch:{phase:'playing'}},
   thinkie:{thinkie:{phase:'playing'}}
 })) {

@@ -126,3 +126,15 @@ Guarda `TURN_KEY_ID` y `TURN_KEY_API_TOKEN` como secretos del Worker (Realtime �
 Tras entrar en Karaoke, el Worker genera credenciales temporales por participante mediante `credentials/generate-ice-servers`. La clave principal nunca se envía al navegador. La sala abre sin bloquearse durante la consulta; cuando llegan las credenciales actualiza las conexiones y recupera los pares fallidos usando relay. Las credenciales duran seis horas y se renuevan automáticamente durante la sesión. Las solicitudes están limitadas a miembros conectados y no hay un endpoint público que entregue credenciales. El modo anterior con `TURN_URL`, `TURN_USERNAME` y `TURN_CREDENTIAL` sigue funcionando.
 
 `GET /api/juegos/audio-config` devuelve únicamente si están presentes los secretos necesarios y el proveedor configurado. Este diagnóstico no demuestra que las claves sean válidas ni que una VPN permita el tráfico. Verifica conexiones reales entre redes después del despliegue; el navegador mostrará un aviso si el proveedor rechaza las claves.
+
+## Bingo de 75 bolas
+
+Selecciona **Bingo** en Juegos (`/juegos?modo=bingo`). Admite de 2 a 20 participantes, incluido el anfitrión, con un cartón privado distinto de 5×5 por persona: B 1–15, I 16–30, N 31–45, G 46–60, O 61–75, centro libre.
+
+Antes de cada ronda el anfitrión dibuja y guarda la figura seleccionando casillas. Hay figuras iniciales de fila, columna, X, cuatro esquinas y cartón lleno. **Repartir cartones y empezar** fija la figura y los participantes de la ronda. El anfitrión pulsa **Sacar una bola**; cada extracción tarda 1,8 segundos, se resuelve en el servidor y nunca repite números. El tablero muestra todas las bolas que han salido y destaca la última.
+
+Cada jugador marca manualmente su cartón; solo se aceptan números extraídos. El servidor envía cartón, marcas y elegibilidad únicamente al socket de su propietario. **Cantar BINGO** aparece cuando se completa la figura. El primer canto válido recibido por el servidor gana y detiene la ronda. El anfitrión puede preparar una nueva ronda con cartones nuevos. No se añaden apuestas ni pagos automáticos en esta implementación.
+
+La sala conserva cartones, marcas, extracciones y figura tras hibernaciones y reconexiones. Nuevas personas esperan a que termine la ronda; los participantes pueden recuperar su asiento con su sesión. Quienes estaban desconectados al repartir esperan a la siguiente ronda para recibir cartón. Se aplican los permisos, contraseñas y plazos de reconexión habituales.
+
+Pruebas: `node --test tests/*.test.mjs`. La prueba `tests/bingo-runtime.test.mjs` comprueba privacidad, alarmas de extracción y recuperación del cartón contra `wrangler dev`, usando `BINGO_TEST_URL=http://127.0.0.1:3001 node --test --test-force-exit tests/bingo-runtime.test.mjs`.

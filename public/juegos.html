@@ -6,16 +6,17 @@
 <meta name="theme-color" content="#101015">
 <title>Juegos del Atelier</title>
 <link rel="icon" type="image/png" href="/atelier/dona-algodon.png">
-<link rel="stylesheet" href="/style.css?v=videos">
+<link rel="stylesheet" href="/style.css?v=bingo">
 <link rel="stylesheet" href="/portal.css">
 <script src="/portal.js?v=plushmaker-cami" defer></script>
 <script src="/karaoke-clock.js?v=audio20" defer></script>
-<script src="/app.js?v=turn-cloudflare" defer></script>
-<script src="/chat.js" defer></script>
-<script src="/tops.js?v=controles-video" defer></script>
+<script src="/app.js?v=bingo" defer></script>
+<script src="/chat.js?v=bingo" defer></script>
+<script src="/tops.js?v=bingo" defer></script>
 <script src="/drawing.js" defer></script>
 <script src="/scoring.js?v=videos" defer></script>
 <script src="/stitch.js" defer></script>
+<script src="/bingo.js" defer></script>
 </head>
 <body class="games-page">
 <header id="site-header"></header>
@@ -55,6 +56,7 @@
 <span class="game-copy"><strong><img class="thinkie-wordmark" src="/atelier/thinkie/wordmark.svg" alt="Thinkie" width="1305" height="450"></strong><span>Compitan en cinco rondas de preguntas.</span></span>
 <span class="game-select" aria-hidden="true"></span>
 </button>
+<button class="game-card" id="mode-bingo" type="button" aria-pressed="false"><span class="game-icon" aria-hidden="true">75</span><span class="game-copy"><strong>Bingo</strong><span>Forma la figura, marca tu cartón y canta bingo.</span></span><span class="game-select" aria-hidden="true"></span></button>
 <a class="game-card" id="mode-roblox" href="https://www.roblox.com/es/games/118284977239117/Atelier-de-Peluches" target="_blank" rel="noopener noreferrer">
 <span class="game-icon roblox-icon" aria-hidden="true">◆</span>
 <span class="game-copy"><strong>Roblox</strong><span>Abre Atelier de Peluches en Roblox ↗</span></span>
@@ -383,6 +385,19 @@
 </aside>
 </div>
 </section>
+<section id="bingo" hidden>
+<div class="room-head"><div><p class="eyebrow">BINGO · 75 BOLAS</p><h1 id="bingo-room-name">Bingo del Atelier</h1></div><a href="/juegos" class="secondary">Salir</a></div>
+<p id="bingo-phase" role="status"></p><p id="bingo-winner" class="card bingo-winner" role="status" hidden></p>
+<div class="bingo-layout"><div>
+<section class="card bingo-stage"><div id="bingo-ball" class="bingo-ball" aria-hidden="true">BINGO</div><p id="bingo-ball-status" role="status">Esperando la primera bola</p><p id="bingo-revealed-count">0 / 75 bolas</p><button id="bingo-draw" class="primary" hidden>Sacar una bola</button><button id="bingo-reset" class="primary" hidden>Nueva ronda</button></section>
+<section class="card"><h2>Números que han salido</h2><div id="bingo-called" class="bingo-called"></div></section>
+<section id="bingo-host-setup" class="card" hidden><h2>Preparar la figura</h2><label for="bingo-preset">Comenzar con una figura</label><select id="bingo-preset"><option value="line">Fila superior</option><option value="column">Columna izquierda</option><option value="x">X</option><option value="corners">Cuatro esquinas</option><option value="full">Cartón lleno</option><option value="custom">Personalizada</option></select><p>Selecciona las casillas que se deben completar. El centro siempre es libre.</p><div id="bingo-pattern-editor" class="bingo-pattern-grid"></div><p id="bingo-pattern-help"></p><div class="panel-controls"><button id="bingo-save-pattern" class="secondary">Guardar figura</button><button id="bingo-start" class="primary">Repartir cartones y empezar</button></div></section>
+</div><aside>
+<section class="card"><h2>Figura que hay que formar</h2><div id="bingo-pattern-preview" class="bingo-pattern-grid bingo-pattern-preview" aria-label="Figura ganadora"></div></section>
+<section class="card"><h2>Tu cartón privado</h2><p id="bingo-card-wait">Recibirás un cartón cuando el anfitrión comience la ronda.</p><div id="bingo-own-card" hidden><div class="bingo-card-heading" aria-hidden="true"><b>B</b><b>I</b><b>N</b><b>G</b><b>O</b></div><div id="bingo-card" class="bingo-card"></div><p>Marca los números que hayan salido. Nadie más puede ver tu cartón ni tus marcas.</p><button id="bingo-claim" class="primary" hidden>¡Cantar BINGO!</button></div></section>
+<section class="card"><h2>Participantes <span id="bingo-member-count"></span></h2><ul id="bingo-members"></ul></section><div id="bingo-chat"></div>
+<details class="card"><summary>Cómo jugar</summary><p>Cada persona recibe un cartón distinto: B (1–15), I (16–30), N (31–45), G (46–60), O (61–75). El centro es libre. El anfitrión elige la figura y extrae las bolas manualmente, sin repetir números. Marca las casillas de la figura con números que ya hayan salido. Al completarla se habilita Cantar BINGO. Gana el primer canto válido que reciba la sala.</p></details>
+</aside></div></section>
 <template id="chat-template">
 <section class="card rail chat-card" aria-label="Chat de la sala">
 <h2>Chat de la sala</h2>

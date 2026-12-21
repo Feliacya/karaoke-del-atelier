@@ -1,0 +1,85 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {createBingo,bingoCard,bingoInput,bingoView,advanceBingo,validPattern,canBingo} from '../src/bingo.js';
+import {roomSummary,roomCapacity,games} from '../src/game-rooms.js';
+function fixture(count=3){
+ const members=new Map(Array.from({length:count},(_,i)=>['p'+i,{id:'p'+i,name:'Persona '+i}]));
+ const room={code:'example-room',host:'p0',originalHost:'p0',members,queue:[],current:null,bingo:createBingo()};
+ const errors=[];
+ const input=(id,type,values={},now=100)=>bingoInput(room,members.get(id),{type,round:room.bingo.round,...values},now,error=>errors.push(error));
+ return {room,input,errors};
+}
+
+test('75-ball cards have column ranges, one free center, no repeated numbers and unique distribution',()=>{
+ for(let attempt=0;attempt<100;attempt++){
+  const card=bingoCard();assert.equal(card.length,25);assert.equal(card[12],0);
+  assert.equal(new Set(card.filter(Boolean)).size,24);
+  card.forEach((n,i)=>{if(i!==12)assert.ok(n>=(i%5)*15+1&&n<=(i%5+1)*15);});
+ }
+ const {room,input}=fixture(20);input('p0','bingo-start');
+ assert.equal(new Set(Object.values(room.bingo.cards).map(c=>c.card.join(','))).size,20);
+ assert.equal(roomCapacity(room),20);assert.ok(games.has('bingo'));
+});
+
+test('only host sets a valid pattern before starting; at least two participants are needed',()=>{
+ const {room,input}=fixture();input('p1','bingo-pattern',{pattern:[0,4,20,24]});assert.deepEqual(room.bingo.pattern,[0,1,2,3,4]);
+ for(const pattern of [[],[12],[0,0],[0,25],[true],null])assert.equal(validPattern(pattern),false);
+ input('p0','bingo-pattern',{pattern:[0,4,20,24]});assert.deepEqual(room.bingo.pattern,[0,4,20,24]);
+ input('p1','bingo-start');assert.equal(room.bingo.phase,'waiting');
+ input('p0','bingo-start');input('p0','bingo-pattern',{pattern:[1]});assert.deepEqual(room.bingo.pattern,[0,4,20,24]);
+ const solo=fixture(1);solo.input('p0','bingo-start');assert.equal(solo.room.bingo.phase,'waiting');
+});
+
+test('manual extraction keeps the next ball secret until its animation ends and never repeats',()=>{
+ const {room,input}=fixture();input('p0','bingo-start');
+ input('p1','bingo-draw');assert.equal(room.bingo.deadline,null);
+ let now=100;
+ for(let i=0;i<75;i++){
+  input('p0','bingo-draw',{},now);
+  assert.equal(room.bingo.called.length,i);assert.equal(room.bingo.deck.length,74-i);
+  const view=bingoView(room,'p1');assert.equal(view.drawing,true);assert.equal('pending' in view,false);assert.equal('deck' in view,false);
+  input('p0','bingo-draw',{},now);assert.equal(room.bingo.deck.length,74-i);
+  advanceBingo(room,now+1799);assert.equal(room.bingo.called.length,i);
+  now+=1800;advanceBingo(room,now);assert.equal(room.bingo.called.length,i+1);
+ }
+ assert.equal(new Set(room.bingo.called).size,75);assert.equal(room.bingo.deadline,null);
+ input('p0','bingo-draw',{},now);assert.equal(room.bingo.called.length,75);
+});
+
+test('private manual marks cannot include uncalled numbers and do not change another card',()=>{
+ const {room,input,errors}=fixture();input('p0','bingo-start');
+ const number=room.bingo.cards.p1.card[0];input('p1','bingo-mark',{cell:0});assert.ok(errors.length);
+ room.bingo.called=[number];input('p1','bingo-mark',{cell:0});
+ assert.deepEqual(room.bingo.cards.p1.marks,[12,0]);assert.deepEqual(room.bingo.cards.p2.marks,[12]);
+ const view=bingoView(room,'p2');assert.deepEqual(view.card,room.bingo.cards.p2.card);assert.equal('cards' in view,false);
+ assert.equal('deck' in view,false);assert.equal('p1' in view,false);
+ input('p1','bingo-mark',{cell:0});assert.deepEqual(room.bingo.cards.p1.marks,[12]);
+ input('p1','bingo-mark',{cell:12});assert.deepEqual(room.bingo.cards.p1.marks,[12]);
+});
+
+test('Bingo requires every pattern cell marked and called, and the first valid claim wins',()=>{
+ const {room,input}=fixture();input('p0','bingo-pattern',{pattern:[0]});input('p0','bingo-start');
+ input('p1','bingo-claim');assert.equal(room.bingo.phase,'playing');
+ room.bingo.called=[room.bingo.cards.p1.card[0],room.bingo.cards.p2.card[0]];
+ input('p1','bingo-mark',{cell:0});input('p2','bingo-mark',{cell:0});
+ assert.equal(canBingo(room.bingo,'p1'),true);assert.equal(bingoView(room,'p1').canClaim,true);
+ input('p2','bingo-claim');input('p1','bingo-claim');assert.equal(room.bingo.winner.id,'p2');assert.equal(room.bingo.phase,'finished');
+});
+
+test('full card and custom patterns honor the free center; forged marks without draws do not win',()=>{
+ const {room,input}=fixture();input('p0','bingo-pattern',{pattern:Array.from({length:25},(_,i)=>i)});input('p0','bingo-start');
+ room.bingo.cards.p1.marks=Array.from({length:25},(_,i)=>i);
+ assert.equal(canBingo(room.bingo,'p1'),false);room.bingo.called=Array.from({length:75},(_,i)=>i+1);
+ assert.equal(canBingo(room.bingo,'p1'),true);input('p1','bingo-claim');assert.equal(room.bingo.winner.id,'p1');
+});
+
+test('stored state restores cards and marks, new rounds invalidate old messages and directory gates entry',()=>{
+ const {room,input}=fixture();assert.equal(roomSummary(room).mode,'bingo');assert.equal(roomSummary(room).available,true);
+ input('p0','bingo-start');assert.equal(roomSummary(room).available,false);
+ room.bingo.called=[room.bingo.cards.p1.card[0]];input('p1','bingo-mark',{cell:0});
+ const restored=structuredClone(room);assert.deepEqual(bingoView(restored,'p1').marks,[12,0]);
+ const old=room.bingo.round;room.bingo.phase='finished';input('p1','bingo-reset');assert.equal(room.bingo.round,old);
+ input('p0','bingo-reset');assert.notEqual(room.bingo.round,old);assert.equal(room.bingo.phase,'waiting');
+ input('p0','bingo-start',{round:old});assert.equal(room.bingo.phase,'waiting');
+ assert.equal(Object.keys(room.bingo.cards).length,0);
+});

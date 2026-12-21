@@ -1,4 +1,4 @@
-export const games = new Set(['karaoke', 'tops', 'draw', 'stitch', 'thinkie']);
+export const games = new Set(['karaoke', 'tops', 'draw', 'stitch', 'thinkie', 'bingo']);
 export const roomCode = /^[A-Za-z0-9_-]{12}$/;
 
 export function directory(env) {
@@ -19,10 +19,10 @@ export function roomSummary(room) {
   if (!online.length && (room.thinkie || !hostReturnsBy)) return null;
   const drawingMode = room.drawing ? room.drawing.mode ?? 'free' : undefined;
   const defaultTitle = drawingMode === 'normal' ? 'Dibujos del Atelier' :
-    drawingMode === 'free' ? 'Pizarra compartida' : room.stitch ? 'Unicarta' : room.thinkie ? 'Thinkie' : 'Sala de Karaoke';
+    drawingMode === 'free' ? 'Pizarra compartida' : room.stitch ? 'Unicarta' : room.thinkie ? 'Thinkie' : room.bingo ? 'Bingo' : 'Sala de Karaoke';
   return {
     code: room.code, visibility: room.visibility ?? 'public',
-    mode: room.top ? 'tops' : room.drawing ? 'draw' : room.stitch ? 'stitch' : room.thinkie ? 'thinkie' : 'karaoke',
+    mode: room.top ? 'tops' : room.drawing ? 'draw' : room.stitch ? 'stitch' : room.thinkie ? 'thinkie' : room.bingo ? 'bingo' : 'karaoke',
     title: room.top?.title || room.title || defaultTitle,
     host: currentHost?.name || originalHost?.name || online[0]?.name,
     hostMemberId: currentHost?.id, hostDiscordId: currentHost?.discordId, hostReturnsBy: room.thinkie ? undefined : hostReturnsBy,
@@ -30,7 +30,7 @@ export function roomSummary(room) {
     seats: [...room.members.values()].filter(member => member.discordId)
       .map(member => [member.discordId, member.disconnectedUntil || null]),
     capacity, count: online.length, locked: Boolean(room.password), drawingMode,
-    available: room.members.size < capacity && (!room.thinkie || room.thinkie.phase === 'waiting') && !room.top?.turns && !room.drawing?.telephone && (!room.stitch || room.stitch.phase === 'waiting') && (!room.contest || room.contest.phase === 'songs'),
+    available: room.members.size < capacity && (!room.bingo || room.bingo.phase !== 'playing') && (!room.thinkie || room.thinkie.phase === 'waiting') && !room.top?.turns && !room.drawing?.telephone && (!room.stitch || room.stitch.phase === 'waiting') && (!room.contest || room.contest.phase === 'songs'),
     karaokeMode: room.contest ? 'points' : undefined
   };
 }

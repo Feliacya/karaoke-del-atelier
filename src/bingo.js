@@ -1,0 +1,101 @@
+const FREE = 12;
+const defaultPattern = [0, 1, 2, 3, 4];
+const random = () => crypto.getRandomValues(new Uint32Array(1))[0] / 4294967296;
+function shuffle(values, rng = random) {
+  const result = [...values];
+  for (let i = result.length - 1; i > 0; i--) {
+    const j = Math.floor(rng() * (i + 1));
+    [result[i], result[j]] = [result[j], result[i]];
+  }
+  return result;
+}
+export function createBingo(pattern = defaultPattern) {
+  return { phase: 'waiting', round: crypto.randomUUID(), pattern: [...pattern], cards: {}, deck: [], called: [], last: null, pending: null, deadline: null, winner: null };
+}
+export function bingoCard(rng = random) {
+  const columns = Array.from({ length: 5 }, (_, c) => shuffle(Array.from({ length: 15 }, (_, n) => c * 15 + n + 1), rng).slice(0, 5));
+  return Array.from({ length: 25 }, (_, i) => i === FREE ? 0 : columns[i % 5][Math.floor(i / 5)]);
+}
+export function validPattern(value) {
+  return Array.isArray(value) && value.length <= 25 && value.some(i => i !== FREE) &&
+    value.every(i => Number.isInteger(i) && i >= 0 && i < 25) && new Set(value).size === value.length;
+}
+export function advanceBingo(room, now) {
+  const game = room.bingo;
+  if (game?.phase === 'playing' && game.deadline && now >= game.deadline) {
+    game.last = game.pending;
+    game.called.push(game.pending);
+    game.pending = game.deadline = null;
+  }
+}
+export function canBingo(game, id) {
+  const own = game.cards[id];
+  return game.phase === 'playing' && own && game.pattern.every(i => i === FREE ||
+    own.marks.includes(i) && game.called.includes(own.card[i]));
+}
+export function bingoView(room, id, now = Date.now()) {
+  const game = room.bingo;
+  const own = game.cards[id];
+  return { type: 'bingo-state', phase: game.phase, round: game.round, pattern: game.pattern, host: room.host === id,
+    called: [...game.called], last: game.last, drawing: Boolean(game.deadline), deadline: game.deadline, now,
+    card: own?.card ?? null, marks: own?.marks ?? [], canClaim: Boolean(canBingo(game, id)), winner: game.winner,
+    players: Object.keys(game.cards).length, remaining: 75 - game.called.length };
+}
+export function bingoInput(room, member, msg, now, fail, rng = random) {
+  const game = room.bingo;
+  if (!game || msg.round !== game.round) return;
+  const host = member.id === room.host;
+  advanceBingo(room, now);
+  if (msg.type === 'bingo-pattern') {
+    if (!host || game.phase !== 'waiting') return;
+    if (!validPattern(msg.pattern)) return fail('Selecciona al menos una casilla, además del centro libre, para la figura.');
+    game.pattern = [...msg.pattern].sort((a, b) => a - b);
+    return true;
+  }
+  if (msg.type === 'bingo-start') {
+    if (!host || game.phase !== 'waiting') return;
+    const players = [...room.members.values()].filter(p => !p.disconnectedUntil);
+    if (players.length < 2) return fail('Se necesitan al menos dos participantes para repartir los cartones.');
+    if (!validPattern(game.pattern)) return fail('Primero elige una figura válida.');
+    const used = new Set(), cards = {};
+    for (const player of players) {
+      let card;
+      for (let tries = 0; tries < 100; tries++) {
+        card = bingoCard(rng);
+        if (!used.has(card.join(','))) break;
+        card = null;
+      }
+      if (!card) return fail('No se pudieron repartir los cartones. Vuelve a intentarlo.');
+      used.add(card.join(','));
+      cards[player.id] = { card, marks: [FREE] };
+    }
+    game.cards = cards;
+    game.deck = shuffle(Array.from({ length: 75 }, (_, i) => i + 1), rng);
+    game.phase = 'playing';
+    return true;
+  }
+  if (msg.type === 'bingo-draw') {
+    if (!host || game.phase !== 'playing' || game.deadline || !game.deck.length) return;
+    game.pending = game.deck.shift();
+    game.deadline = now + 1800;
+    return true;
+  }
+  if (msg.type === 'bingo-mark') {
+    const own = game.cards[member.id], cell = msg.cell;
+    if (game.phase !== 'playing' || !own || !Number.isInteger(cell) || cell < 0 || cell > 24 || cell === FREE) return;
+    if (!game.called.includes(own.card[cell])) return fail('Ese número todavía no ha salido.');
+    own.marks = own.marks.includes(cell) ? own.marks.filter(i => i !== cell) : [...own.marks, cell];
+    return true;
+  }
+  if (msg.type === 'bingo-claim') {
+    if (!canBingo(game, member.id)) return fail('Completa y marca la figura con números que ya hayan salido antes de cantar bingo.');
+    game.winner = { id: member.id, name: member.name, avatar: member.avatar };
+    game.phase = 'finished';
+    game.pending = game.deadline = null;
+    return true;
+  }
+  if (msg.type === 'bingo-reset' && host && game.phase === 'finished') {
+    room.bingo = createBingo(game.pattern);
+    return true;
+  }
+}

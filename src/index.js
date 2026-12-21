@@ -1,3 +1,4 @@
+import { createBingo, advanceBingo, bingoInput, bingoView } from './bingo.js';
 import { TurnCredentials, staticIceServers, turnConfigured } from './turn-credentials.js';
 import { karaokeVideo, cleanKaraokeVideos } from './karaoke-videos.js';
 import { DurableObject } from 'cloudflare:workers';
@@ -135,6 +136,7 @@ function publicState(room) {
   };
   if (room.stitch) state.stitch = true;
   if (room.thinkie) state.thinkie = true;
+  if (room.bingo) state.bingo = true;
   if (room.top) {
     const { title, size, clip, turns, revealed, active } = room.top;
     state.top = { title, size, clip, volume: room.top.volume ?? 100, revealed, started: Boolean(turns), active: active ?? null };
@@ -315,7 +317,7 @@ export class KaraokeRoom extends DurableObject {
   iceServers() { return staticIceServers(this.env); }
 
   queueTurnCredentials(socket, room, member) {
-    if (room.top || room.drawing || room.stitch || room.thinkie) return;
+    if (room.top || room.drawing || room.stitch || room.thinkie || room.bingo) return;
     const task = Promise.resolve().then(async () => {
       const initial = this.ctx.storage.kv.get('room');
       if (!initial?.members.has(member.id) || socket.readyState !== WebSocket.OPEN) return;
@@ -356,6 +358,7 @@ export class KaraokeRoom extends DurableObject {
     if (room.current?.video?.startsWith('upload:') && !room.current.title) {
       room.current.title = this.ctx.storage.kv.get('video-meta:' + room.current.video)?.title || 'Video subido';
     }
+    advanceBingo(room, now);
     advanceStitch(room, now);
     advanceThinkie(room, now);
     expireKaraoke(room, now);
@@ -366,6 +369,7 @@ export class KaraokeRoom extends DurableObject {
     if (Number.isFinite(room.top?.active?.endsAt)) deadlines.push(room.top.active.endsAt);
     if (room.drawing?.telephone?.deadline) deadlines.push(room.drawing.telephone.deadline);
     if (room.contest?.deadline) deadlines.push(room.contest.deadline);
+    if (room.bingo?.deadline) deadlines.push(room.bingo.deadline);
     if (room.stitch?.deadline) deadlines.push(room.stitch.deadline);
     if (room.thinkie?.deadline) deadlines.push(room.thinkie.deadline);
     deadlines.push(...rewardDeadlines(this.ctx.storage.kv));
@@ -375,10 +379,11 @@ export class KaraokeRoom extends DurableObject {
     room = this.ctx.storage.kv.get('room');
     if (!room) return;
     this.sendToRoom(room, { ...publicState(room), rewards: gameRewardState(room, this.ctx.storage.kv) });
-    if (room.contest || room.top?.scoring || room.stitch || room.thinkie) {
+    if (room.contest || room.top?.scoring || room.stitch || room.thinkie || room.bingo) {
       for (const peer of this.ctx.getWebSockets()) {
         const id = peer.deserializeAttachment()?.id;
         if (!room.members.has(id)) continue;
+        if (room.bingo) send(peer, bingoView(room, id, Date.now()));
         if (room.stitch) send(peer, { type: 'stitch-turn', ...stitchView(room, id) });
         if (room.thinkie) send(peer, thinkieView(room, id, Date.now()));
         if (room.contest) send(peer, { type: 'karaoke-contest', ...karaokeView(room, id) });
@@ -517,6 +522,7 @@ export class KaraokeRoom extends DurableObject {
         }
         const capacity = roomCapacity(room);
         if (room.members.size >= capacity) return fail('La sala está llena (' + capacity + ' personas).');
+        if (room.bingo?.phase === 'playing') return fail('El Bingo ya empezó. Puedes entrar cuando termine la ronda.');
         if (room.thinkie && room.thinkie.phase !== 'waiting') return fail('La partida ya empezó. Puedes entrar cuando vuelvan a la sala de espera.');
         if (room.top?.turns || room.drawing?.telephone || (room.stitch && room.stitch.phase !== 'waiting') || (room.contest && room.contest.phase !== 'songs')) return fail('La partida ya empezó. Puedes entrar en una nueva sala.');
       } else {
@@ -537,6 +543,7 @@ export class KaraokeRoom extends DurableObject {
           if (this.ctx.storage.kv.get('room')) return fail('No se pudo crear la sala.');
           room.password = { salt: [...salt], hash: [...new Uint8Array(hash)] };
         }
+        if (msg.mode === 'bingo') room.bingo = createBingo();
         if (msg.mode === 'stitch') room.stitch = { phase: 'waiting' };
         if (msg.mode === 'thinkie') room.thinkie = { phase: 'waiting' };
         if (msg.mode === 'karaoke' && msg.karaokeMode === 'points') room.contest = createKaraokeContest();
@@ -577,6 +584,10 @@ export class KaraokeRoom extends DurableObject {
       return;
     }
     if (msg.type === 'chat-send') return this.addChatMessage(socket, room, member, msg, now);
+    if (room.bingo) {
+      if (bingoInput(room, member, msg, now, fail)) return broadcast(room);
+      return;
+    }
     if (room.drawing?.mode === 'normal') {
       const reply = update => send(socket, update);
       if (telephoneInput(room, member, msg, this.ctx.storage.kv, now, fail, reply)) return broadcast(room);
@@ -669,11 +680,11 @@ export class KaraokeRoom extends DurableObject {
   welcome(socket, room, member) {
     send(socket, {
       type: 'welcome', karaokeMode: room.contest ? 'points' : undefined, id: member.id, code: room.code, token: member.token,
-      picks: member.picks, chat: room.chat ?? [], iceServers: room.top || room.drawing || room.stitch || room.thinkie ? [] : this.iceServers(),
+      picks: member.picks, chat: room.chat ?? [], iceServers: room.top || room.drawing || room.stitch || room.thinkie || room.bingo ? [] : this.iceServers(),
       drawing: room.drawing?.mode === 'normal' ? { mode: 'normal' } : room.drawing && {
         ...room.drawing, strokes: visibleStrokes(room.drawing.strokes),
         history: drawingHistory(room.drawing.strokes, member.id)
-      }, mode: room.top ? 'tops' : room.drawing ? 'draw' : room.stitch ? 'stitch' : room.thinkie ? 'thinkie' : 'karaoke'
+      }, mode: room.top ? 'tops' : room.drawing ? 'draw' : room.stitch ? 'stitch' : room.thinkie ? 'thinkie' : room.bingo ? 'bingo' : 'karaoke'
     });
     this.queueTurnCredentials(socket, room, member);
   }

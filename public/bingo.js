@@ -1,0 +1,105 @@
+'use strict';
+const bingoGame = (() => {
+  const letters = 'BINGO';
+  let view, draft, draftRound, shownBall;
+  const node = (tag, text, cls) => {
+    const element = document.createElement(tag);
+    if (text !== undefined) element.textContent = text;
+    if (cls) element.className = cls;
+    return element;
+  };
+  const label = value => letters[Math.floor((value - 1) / 15)] + ' · ' + value;
+  function action(type, values = {}) { if (view) send(type, { round: view.round, ...values }); }
+  function equal(a, b) { return [...a].sort((x,y)=>x-y).join(',') === [...b].sort((x,y)=>x-y).join(','); }
+  function patternGrid(mount, cells, editing) {
+    mount.replaceChildren(...Array.from({ length:25 }, (_, cell) => {
+      const button = node(editing ? 'button' : 'span', cell === 12 ? '★' : '', 'bingo-pattern-cell');
+      button.classList.toggle('selected', cells.includes(cell));
+      button.setAttribute('aria-label', 'Fila '+(Math.floor(cell/5)+1)+', columna '+(cell%5+1)+(cells.includes(cell)?', seleccionada':', sin seleccionar'));
+      if (editing) {
+        button.type = 'button';
+        button.setAttribute('aria-label', 'Fila '+(Math.floor(cell/5)+1)+', columna '+(cell%5+1));
+        button.setAttribute('aria-pressed', String(cells.includes(cell)));
+        button.onclick = () => {
+          draft = draft.includes(cell) ? draft.filter(i=>i!==cell) : [...draft,cell];
+          $('bingo-preset').value='custom';
+          drawEditor();
+        };
+      }
+      return button;
+    }));
+  }
+  function drawEditor() {
+    patternGrid($('bingo-pattern-editor'), draft, true);
+    const changed = !equal(draft, view.pattern);
+    $('bingo-save-pattern').disabled = !changed || !draft.some(cell=>cell!==12);
+    $('bingo-start').disabled = changed || state.members.filter(m=>m.online!==false).length<2;
+    $('bingo-pattern-help').textContent = changed ? 'Guarda la figura para que todos la vean antes de empezar.' : 'Figura guardada. Se repartirá un cartón distinto por persona.';
+  }
+  function members() {
+    if (!state?.bingo) return;
+    $('bingo-room-name').textContent = state.title || 'Bingo del Atelier';
+    $('bingo-member-count').textContent = state.members.filter(m=>m.online!==false).length + ' / 20';
+    $('bingo-members').replaceChildren(...state.members.map(member => {
+      const item = node('li', member.name+(member.id===state.host?' · Anfitrión':'')+(member.online===false?' · Reconectando':''));
+      if (member.id===self) item.append(node('small','Tú'));
+      return item;
+    }));
+  }
+  function render(next) {
+    view = next;
+    members();
+    if (draftRound !== view.round) { draftRound=view.round;draft=[...view.pattern];shownBall=undefined;$('bingo-preset').value='custom'; }
+    $('bingo-phase').textContent = ({waiting:'El anfitrión prepara la figura y reparte los cartones.',playing:'Marca en tu cartón los números que vayan saliendo.',finished:'Ronda terminada.'})[view.phase];
+    patternGrid($('bingo-pattern-preview'), view.pattern, false);
+    $('bingo-host-setup').hidden = !view.host || view.phase!=='waiting';
+    if (view.host && view.phase==='waiting') drawEditor();
+    $('bingo-draw').hidden = !view.host || view.phase!=='playing';
+    $('bingo-draw').disabled = view.drawing || view.remaining===0;
+    $('bingo-draw').textContent = view.drawing ? 'Sacando bola…' : 'Sacar una bola';
+    $('bingo-reset').hidden = !view.host || view.phase!=='finished';
+    $('bingo-revealed-count').textContent = view.called.length+' / 75 bolas';
+    const ball=$('bingo-ball');
+    ball.classList.toggle('drawing',view.drawing);
+    ball.textContent = view.drawing ? '…' : view.last ? label(view.last) : 'BINGO';
+    if (!view.drawing && view.last!==shownBall && !matchMedia('(prefers-reduced-motion: reduce)').matches) { shownBall=view.last;ball.animate?.([{transform:'scale(.75)',opacity:.5},{transform:'scale(1)',opacity:1}],{duration:300}); }
+    $('bingo-ball-status').textContent = view.drawing ? 'El anfitrión está sacando una bola…' : view.last ? 'Último número: '+label(view.last) : 'Esperando la primera bola';
+    $('bingo-called').replaceChildren(...Array.from({length:5},(_,column)=>{
+      const group=node('div',undefined,'bingo-number-column');group.append(node('strong',letters[column]));
+      for(let i=1;i<=15;i++){
+        const value=column*15+i,number=node('span',String(value));
+        number.classList.toggle('called',view.called.includes(value));number.classList.toggle('latest',value===view.last);
+        number.setAttribute('aria-label',label(value)+(view.called.includes(value)?', salió':', no ha salido'));
+        group.append(number);
+      }
+      return group;
+    }));
+    $('bingo-own-card').hidden = !view.card;
+    $('bingo-card-wait').hidden = Boolean(view.card);
+    $('bingo-card-wait').textContent = view.phase==='waiting' ? 'Recibirás un cartón cuando el anfitrión comience la ronda.' : 'Esta ronda empezó sin ti. Recibirás un cartón en la próxima ronda.';
+    if (view.card) $('bingo-card').replaceChildren(...view.card.map((value,cell)=>{
+      const button=node('button',cell===12?'★':String(value),'bingo-cell');
+      button.type='button';
+      button.disabled=cell===12 || view.phase!=='playing' || !view.called.includes(value);
+      button.classList.toggle('marked',view.marks.includes(cell));
+      button.classList.toggle('available',view.called.includes(value));
+      button.setAttribute('aria-label',cell===12?'Centro libre':label(value));
+      button.setAttribute('aria-pressed',String(view.marks.includes(cell)));
+      button.onclick=()=>action('bingo-mark',{cell});
+      return button;
+    }));
+    $('bingo-claim').hidden=!view.canClaim;
+    $('bingo-winner').hidden=!view.winner;
+    $('bingo-winner').textContent=view.winner?'¡BINGO! Ganó '+view.winner.name+'.':'';
+  }
+  $('bingo-save-pattern').onclick=()=>action('bingo-pattern',{pattern:draft});
+  $('bingo-start').onclick=()=>action('bingo-start');
+  $('bingo-draw').onclick=()=>action('bingo-draw');
+  $('bingo-claim').onclick=()=>action('bingo-claim');
+  $('bingo-reset').onclick=()=>action('bingo-reset');
+  $('bingo-preset').onchange=event=>{
+    const presets={line:[0,1,2,3,4],column:[0,5,10,15,20],x:[0,4,6,8,12,16,18,20,24],corners:[0,4,20,24],full:Array.from({length:25},(_,i)=>i)};
+    if(presets[event.target.value]){draft=[...presets[event.target.value]];drawEditor();}
+  };
+  return { render, members };
+})();

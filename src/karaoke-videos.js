@@ -22,7 +22,7 @@ function videoType(bytes) {
   return null;
 }
 export function cleanKaraokeVideos(storage, room) {
-  if (room.top || room.drawing || room.thinkie || room.stitch) return;
+  if (room.top || room.drawing || room.thinkie || room.stitch || room.bingo) return;
   const used = new Set([room.current?.video, ...room.queue.map(item => item.video), ...Object.values(room.contest?.songs ?? {})]);
   for (const [key, meta] of [...storage.kv.list({ prefix: 'video-meta:' })]) {
     const id = key.slice('video-meta:'.length);
@@ -30,7 +30,7 @@ export function cleanKaraokeVideos(storage, room) {
   }
 }
 export async function karaokeVideo(request, storage, room, guestMode) {
-  if (!room || room.top || room.drawing || room.thinkie || room.stitch) return new Response(null, { status: 404 });
+  if (!room || room.top || room.drawing || room.thinkie || room.stitch || room.bingo) return new Response(null, { status: 404 });
   const url = new URL(request.url);
   const viewer = request.headers.get('X-Game-Viewer');
   const token = request.headers.get('X-Room-Token') || url.searchParams.get('token');

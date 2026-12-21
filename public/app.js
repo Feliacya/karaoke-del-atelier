@@ -226,6 +226,7 @@ function connect(resume) {
       if (!clockSamples.length) clockOffset = msg.now - Date.now();
       state = msg;
       $('private-room-tools').hidden = msg.visibility !== 'private';
+      if (state.bingo) { bingoGame.members(); return; }
       if (state.stitch || state.thinkie) return;
       if (state.top) return renderTop();
       if (state.drawing) return drawingBoard.renderRoom(state);
@@ -233,6 +234,7 @@ function connect(resume) {
       render();
       syncVideo();
     }
+    if (msg.type === 'bingo-state') bingoGame.render(msg);
     if (msg.type === 'karaoke-contest') renderKaraokeContest(msg);
     if (msg.type === 'karaoke-reaction') showKaraokeReaction(msg);
     if (msg.type === 'stitch-turn') renderStitch(msg);
@@ -856,7 +858,7 @@ function updateTimeline() {
   $('time').textContent = Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0');
 }
 setInterval(() => {
-  if (!state || state.top || state.drawing || state.stitch || state.thinkie) return;
+  if (!state || state.top || state.drawing || state.stitch || state.thinkie || state.bingo) return;
   syncVideo();
   updateTimeline();
 }, 500);
