@@ -55,3 +55,15 @@ test('TURN: the default transport invokes native fetch with the Workers global r
   assert.deepEqual(result.iceServers, generated.iceServers);
   assert.equal(calls, 1);
 });
+
+test('TURN limita las emisiones nuevas por cuenta sin cobrar aciertos de caché ni llamadas simultáneas',async()=>{
+ const keys=[];
+ let issued=0;
+ const config={...env,TURN_LIMIT:{limit:async({key})=>{keys.push(key);return {success:keys.length===1};}}};
+ const service=new TurnCredentials(config,async()=>{issued++;return Response.json(generated);});
+ await Promise.all([service.get('alex',0),service.get('alex',0)]);
+ await service.get('alex',1000);
+ await assert.rejects(service.get('alex',31*60000),/quota/);
+ assert.deepEqual(keys,['alex','alex']);
+ assert.equal(issued,1);
+});

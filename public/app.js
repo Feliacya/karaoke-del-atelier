@@ -119,6 +119,7 @@ function rememberSession(message) {
 }
 
 let reconnectUntil = 0;
+let reconnectAttempts = 0;
 let initialised = false;
 let resumeSession;
 let preferredName;
@@ -250,6 +251,7 @@ function connect(resume) {
       clockTimer = setInterval(probeClock, 6000);
       if (resume || joiningRoom?.canReturn) notice('Volviste a la sala.');
       reconnectUntil = 0;
+      reconnectAttempts = 0;
       $('lobby').hidden = true;
       const roomArea = $(msg.mode === 'karaoke' ? 'studio' : msg.mode);
       roomArea.hidden = false;
@@ -395,7 +397,8 @@ function connect(resume) {
     reconnectUntil ||= Date.now() + (state?.thinkie && state.host === self ? 59000 : state?.originalHost === self ? 295000 : 115000);
     if (Date.now() < reconnectUntil) {
       notice('Se perdió la conexión. Intentando volver a la sala…');
-      setTimeout(() => { if (socket === connection) connect(previous); }, 1600);
+      const delay = Math.min(10000, 1600 * 2 ** Math.min(reconnectAttempts++, 3)) + Math.random() * 500;
+      setTimeout(() => { if (socket === connection) connect(previous); }, delay);
     } else {
       forgetSession(roomCode);
       location.replace(location.href);

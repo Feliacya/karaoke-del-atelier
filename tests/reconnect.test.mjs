@@ -312,3 +312,16 @@ test('al caducar la sesión deja de recibir actualizaciones aunque siga conectad
   }
   assert.equal(old.messages.length,1);
 });
+
+test('el límite de chat sobrevive a una reconexión y se recupera tras la pausa',async()=>{
+  const {service,old,next,room,player,join}=fixture({bingo:{phase:'waiting'}});
+  service.ctx.storage.kv.put=()=>{};
+  const post=(socket,now)=>service.addChatMessage(socket,room,player,{requestId:crypto.randomUUID(),text:'Hola'},now);
+  for(let i=0;i<8;i++) post(old,10000+i*1000);
+  await join();
+  post(next,18000);
+  assert.equal(room.chat.length,8);
+  assert.match(next.messages.at(-1).error,/Espera/);
+  post(next,25000);
+  assert.equal(room.chat.length,9);
+});

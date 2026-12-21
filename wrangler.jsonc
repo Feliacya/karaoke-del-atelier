@@ -39,6 +39,15 @@
       }
     ]
   },
+  "ratelimits": [
+    {"name": "NETWORK_LIMIT", "namespace_id": "4101", "simple": {"limit": 240, "period": 10}},
+    {"name": "CREATE_LIMIT", "namespace_id": "4102", "simple": {"limit": 5, "period": 60}},
+    {"name": "JOIN_LIMIT", "namespace_id": "4103", "simple": {"limit": 60, "period": 60}},
+    {"name": "CAMI_READ_LIMIT", "namespace_id": "4104", "simple": {"limit": 180, "period": 60}},
+    {"name": "CAMI_WRITE_LIMIT", "namespace_id": "4105", "simple": {"limit": 30, "period": 60}},
+    {"name": "UPLOAD_LIMIT", "namespace_id": "4106", "simple": {"limit": 30, "period": 60}},
+    {"name": "TURN_LIMIT", "namespace_id": "4107", "simple": {"limit": 8, "period": 60}}
+  ],
   "observability": {
     "enabled": true
   },

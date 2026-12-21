@@ -1,3 +1,4 @@
+import { actionAllowed, allowed, entrance, network, roomAdmission, slowDown } from './traffic.js';
 import { bingoPermission, bingoAccess } from './bingo-access.js';
 import { createBingo, advanceBingo, bingoInput, bingoSync, bingoView } from './bingo.js';
 import { TurnCredentials, staticIceServers, turnConfigured } from './turn-credentials.js';
@@ -35,6 +36,8 @@ export default {
 const routes = {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
+    const limited = await entrance(request, env, url.pathname);
+    if (limited) return limited;
     if (url.pathname === '/api/portada' || url.pathname.startsWith('/api/portada/')) return homepageRoute(request, env, url);
     if (url.pathname.startsWith('/api/cami/')) return camiRoute(request, env, url);
     if (/^\/(?:cuenta|ajustes|rankings|comandos|roles|boosters|tienda|saldo|niveles|plushmaker|perfil\/[0-9]{17,20})$/.test(url.pathname)) {
@@ -82,6 +85,7 @@ const routes = {
       const account = await discordIdentity(request, env, { reuseMember: true });
       if (account.mode !== 'guest' && !account.user) return new Response(null, { status: 401 });
       if (request.method === 'POST' && request.headers.get('Origin') !== url.origin) return new Response(null, { status: 403 });
+      if (request.method === 'POST' && !await allowed(env.UPLOAD_LIMIT, 'video:' + (account.user?.id ?? network(request)))) return slowDown();
       url.pathname = '/karaoke-video';
       const forwarded = new Request(url, request);
       forwarded.headers.delete('X-Game-Viewer');
@@ -94,6 +98,7 @@ const routes = {
       const account = await discordIdentity(request, env, { reuseMember: true });
       if (account.mode !== 'guest' && !account.user) return new Response(null, { status: 401 });
       if (request.method === 'POST' && request.headers.get('Origin') !== url.origin) return new Response(null, { status: 403 });
+      if (request.method === 'POST' && !await allowed(env.UPLOAD_LIMIT, 'image:' + (account.user?.id ?? network(request)))) return slowDown();
       url.pathname = '/top-image';
       const forwarded = new Request(url, request);
       forwarded.headers.delete('X-Game-Viewer');
@@ -132,6 +137,8 @@ const routes = {
       const unavailable = account.mode === 'unavailable' || account.problem === 'discord';
       return new Response('Se requiere una sesión activa de Discord.', { status: unavailable ? 503 : 401 });
     }
+    const denied = await roomAdmission(request, env, account.user, invited !== null);
+    if (denied) return denied;
     const forwarded = new Request(url, request);
     forwarded.headers.delete('Cookie');
     forwarded.headers.delete('x-atelier-user');
@@ -365,7 +372,8 @@ export class KaraokeRoom extends DurableObject {
       if (!connected()) return;
       const credentials = this.turnCredentials ??= new TurnCredentials(this.env);
       try {
-        const result = await credentials.get(member.discordId || member.id);
+        const result = await credentials.get(member.discordId || member.id, Date.now(),
+          member.discordId ? undefined : socket.deserializeAttachment().clientKey);
         if (!connected()) return;
         send(socket, { type: 'ice-servers', ...result, turnConfigured: turnConfigured(this.env) });
       } catch {
@@ -474,8 +482,12 @@ export class KaraokeRoom extends DurableObject {
     if (room.chat?.some(message => message.id === id)) return respond();
     if (now - (member.lastChatAt ?? 0) < 900) return respond('Espera un momento antes de enviar otro mensaje.');
 
+    const recent = (member.chatTimes ?? []).filter(at => now - at < 15000);
+    if (recent.length >= 8)
+      return respond('Has enviado muchos mensajes. Espera unos segundos.');
     const message = { id, sender: member.id, name: member.name, avatar: member.avatar, text, at: now };
     member.lastChatAt = now;
+    member.chatTimes = [...recent, now];
     room.chat = [...(room.chat ?? []), message].slice(-chatLimit);
     this.ctx.storage.kv.put('room', room);
     this.sendToRoom(room, { type: 'chat-message', message });
@@ -508,6 +520,7 @@ export class KaraokeRoom extends DurableObject {
   async webSocketMessage(socket, raw) {
     let session = socket.deserializeAttachment();
     if (session.replaced) return;
+    if (typeof raw !== 'string' || raw.length > 65536) return socket.close(1009);
     const mode = discordMode(this.env);
     if (mode !== 'guest') {
       if (mode !== 'discord' || !session.identity || session.grant?.userId !== session.identity.id ||
@@ -523,18 +536,29 @@ export class KaraokeRoom extends DurableObject {
         session.checkedAt = Date.now();
       }
     }
-    if (typeof raw !== 'string' || raw.length > 65536) return socket.close(1009);
     const now = Date.now();
     if (!session.id && now - session.windowStart > 20000) return socket.close(1008);
     if (session.id && now - session.windowStart >= 10000) {
       session.windowStart = now;
       session.count = 0;
     }
-    if (++session.count > 300) return socket.close(1008);
-    socket.serializeAttachment(session);
+    if (++session.count > (session.id ? 300 : 12)) return socket.close(1008);
     let msg;
-    try { msg = JSON.parse(raw); } catch { return; }
-    if (!msg || typeof msg !== 'object') return;
+    try { msg = JSON.parse(raw); } catch { /* Count malformed messages too. */ }
+    if (!msg || typeof msg.type !== 'string') {
+      socket.serializeAttachment(session);
+      return;
+    }
+    const accept = actionAllowed(session, msg.type, now);
+    socket.serializeAttachment(session);
+    if (!accept) {
+      if (!session.actions.warned) {
+        session.actions.warned = true;
+        socket.serializeAttachment(session);
+        send(socket, {type:'error',message:'Demasiadas acciones. Espera dos segundos.'});
+      }
+      return;
+    }
     const fail = message => send(socket, { type: 'error', message });
     const broadcast = room => this.broadcast(room);
     let room = this.ctx.storage.kv.get('room');
@@ -710,8 +734,9 @@ export class KaraokeRoom extends DurableObject {
       return;
     }
     if (room.thinkie) {
+      const phase = room.thinkie.phase;
       advanceThinkie(room, now);
-      thinkieInput(room, member, msg, now);
+      if (!thinkieInput(room, member, msg, now) && phase === room.thinkie.phase) return;
       return broadcast(room);
     }
     if (room.stitch) {

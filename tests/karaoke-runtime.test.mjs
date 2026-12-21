@@ -2,11 +2,11 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 
 const base=process.env.KARAOKE_TEST_URL;
-function member(code) {
+function member(code,resume) {
  const ws=new WebSocket(base.replace(/^http/,'ws')+'/live'+(code?'?sala='+code:''));
  const messages=[];
  ws.addEventListener('message',event=>messages.push(JSON.parse(event.data)));
- ws.addEventListener('open',()=>ws.send(JSON.stringify(code?{type:'join',name:'Invitado local',code}:{type:'create',name:'Anfitrión local',mode:'karaoke',visibility:'public'})));
+ ws.addEventListener('open',()=>ws.send(JSON.stringify(resume?{type:'resume',id:resume.id,token:resume.token}:code?{type:'join',name:'Invitado local',code}:{type:'create',name:'Anfitrión local',mode:'karaoke',visibility:'public'})));
  const send=(type,values={})=>ws.send(JSON.stringify({type,...values}));
  async function wait(predicate,after=0) {
   for(let i=0;i<150;i++) {const found=messages.slice(after).find(predicate);if(found)return found;await new Promise(r=>setTimeout(r,20));}
@@ -58,4 +58,24 @@ test('Cloudflare runtime: video upload/range and shared permissions with two rea
   if(welcome)await fetch(base+'/api/juegos/salas?sala='+welcome.code,{method:'DELETE',headers:{Origin:base,'X-Room-Token':welcome.token}}).catch(()=>{});
   host.ws.close();guest?.ws.close();
  }
+});
+
+test('Karaoke local admite 20 conexiones desde la misma red y conserva el asiento al volver',
+ {skip:!base || !['localhost','127.0.0.1'].includes(new URL(base).hostname)},async()=>{
+  const host=member(), connections=[host];
+  let room;
+  try {
+    room=await host.wait(m=>m.type==='welcome');
+    for(let i=1;i<20;i++) connections.push(member(room.code));
+    const welcomes=await Promise.all(connections.map(c=>c.wait(m=>m.type==='welcome')));
+    await host.wait(m=>m.type==='state' && m.members.length===20);
+    connections[1].ws.close();
+    const back=member(room.code,welcomes[1]);
+    connections.push(back);
+    assert.equal((await back.wait(m=>m.type==='welcome')).id,welcomes[1].id);
+    await back.wait(m=>m.type==='state' && m.members.length===20 && m.members.every(p=>p.online));
+  } finally {
+    if(room) await fetch(base+'/api/juegos/salas?sala='+room.code,{method:'DELETE',headers:{Origin:base,'X-Room-Token':room.token}}).catch(()=>{});
+    for(const c of connections) c.ws.close();
+  }
 });
