@@ -20,6 +20,21 @@ const iconPaths = {
   chevron: 'm7 10 5 5 5-5'
 };
 const commandGroups = [
+  ["Lycantopia · Hombre Lobo", [
+    ["/start", "Abrir una partida: Normal, Caos, Mighty, Foolish, Romantic, Cultist o Custom"],
+    ["/lycantopia", "Consultar victorias, derrotas, MVP, racha y winrate. Con accion: entrar, salir o ver jugadores"],
+    ["/go", "El anfitrión inicia la partida de este canal con al menos 5 jugadores"],
+    ["/extend", "El anfitrión o un administrador amplía el tiempo de la sala de espera"],
+    ["/cancel", "Cancelar la partida según los permisos configurados"],
+    ["/guide", "Recibir la guía interactiva original por privado: reglas, roles, modos y controles"],
+    ["/rolelist", "Consultar los roles disponibles y sus habilidades"],
+    ["/vote", "Votar el linchamiento; también puedes usar los botones de la partida"],
+    ["/unvote", "Retirar tu voto si las reglas de la partida lo permiten"],
+    ["/instance", "Administradores: asignar o liberar un canal como instancia de juego"],
+    ["/config set", "Administradores: configurar jugadores, duración de fases y reglas del canal"],
+    ["/config ver", "Consultar la configuración de Lycantopia en este canal"],
+    ["/kickout", "Expulsar de la partida según los permisos del juego"],
+  ]],
   ["Perfil y cuenta", [
     ["/perfil", "Ver el perfil público de un miembro"],
     ["/tipo-perfil", "Elegir si tu perfil es CG, Little, ambos o según tus roles"],
