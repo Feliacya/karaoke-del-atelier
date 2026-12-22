@@ -15,3 +15,20 @@ test('manual legacy badges update while unrelated items retain their artwork',()
  assert.equal(badgeImage({id:'atelier-001',image:'fresita.webp'}),'fresita.webp');
  assert.equal(badgeImage(null),null);
 });
+
+test('relic shelf is separate from equipped badges in both profiles', () => {
+  const view = source.slice(source.indexOf('function profileView('), source.indexOf('function renderProfileCommunity('));
+  const art = source.slice(source.indexOf('function badgeImage('), source.indexOf('function positionDecoration('));
+  const make = (tag, text, cls) => ({
+    tag, text, cls, children: [], append(...nodes) { this.children.push(...nodes); }
+  });
+  const render = vm.runInNewContext(view + art + ';profileView', {make});
+  const heart = {name: 'Corazón de Algodón', image: 'https://cdn.discordapp.com/emojis/1584967641716490392.webp?size=128'};
+  for (const publicPage of [false, true]) {
+    const profile = {name: 'Maya', relics: [heart]};
+    const shelf = render(profile, publicPage).children[0].children[1];
+    assert.equal(shelf.children[0].text, '✧ Reliquias · 1/12');
+    assert.equal(shelf.children[1].children[0].src, heart.image);
+    assert.equal(render({name: 'Maya'}, publicPage).children[0].children.length, 1);
+  }
+});
