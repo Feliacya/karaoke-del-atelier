@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { registerHooks } from 'node:module';
 import { readFileSync } from 'node:fs';
+import { createBingo, bingoInput, bingoView } from '../src/bingo.js';
 import { roomSummary, visibleRooms } from '../src/game-rooms.js';
 
 // Load the actual message handler under Node without starting Cloudflare.
@@ -54,7 +55,7 @@ for (const [game, mode] of Object.entries({
 })) {
   test(game + ' permite continuar con la misma cuenta durante la partida', async () => {
     const {room, player, old, next, join, service} = fixture(mode);
-    assert.equal(roomSummary(room).available, false);
+    assert.equal(roomSummary(room).available, game==='bingo');
     await join();
     assert.equal(old.closed,4001);
     assert.equal(next.messages[0].mode,game);
@@ -324,4 +325,33 @@ test('el límite de chat sobrevive a una reconexión y se recupera tras la pausa
   assert.match(next.messages.at(-1).error,/Espera/);
   post(next,25000);
   assert.equal(room.chat.length,9);
+});
+
+
+test('Bingo admite una cuenta nueva durante la ronda con cartón privado y conserva el tablero',async()=>{
+ const {service,room,player,next,join}=fixture({bingo:createBingo()},'B');
+ room.members.set('second',{id:'second',discordId:'C',name:'Otra persona'});
+ bingoInput(room,player,{type:'bingo-start',round:room.bingo.round},Date.now(),message=>{throw Error(message)});
+ room.bingo.called=[3,19];room.bingo.last=19;
+ const before=structuredClone({deck:room.bingo.deck,called:room.bingo.called,cards:room.bingo.cards});
+ await join();const id=next.deserializeAttachment().id;
+ assert.equal(next.messages[0].type,'welcome');assert.equal(room.members.size,3);assert.equal(room.host,player.id);
+ const view=bingoView(room,id);assert.equal(view.card.length,25);assert.equal(view.card[12],0);assert.deepEqual(view.marks,[12]);assert.equal(view.joinedMidRound,true);
+ assert.deepEqual(room.bingo.called,before.called);assert.deepEqual(room.bingo.deck,before.deck);assert.deepEqual(room.bingo.cards.player,before.cards.player);
+ assert.equal('cards' in view,false);assert.equal('deck' in view,false);assert.equal(roomSummary(room).available,true);
+ const again=connection('B');await service.webSocketMessage(again,JSON.stringify({type:'join',code}));
+ assert.equal(again.messages[0].id,id);assert.deepEqual(bingoView(room,id).card,view.card);
+ // Once a seat reservation has been removed, the same verified account still keeps its ticket.
+ room.members.delete(id);const later=connection('B');await service.webSocketMessage(later,JSON.stringify({type:'join',code}));
+ const restored=later.deserializeAttachment().id;assert.notEqual(restored,id);assert.deepEqual(bingoView(room,restored).card,view.card);
+ assert.equal(Object.values(room.bingo.cards).filter(t=>t.discordId==='B').length,1);
+});
+
+test('la entrada tardía a Bingo sigue respetando aforo y expulsiones',async()=>{
+ for(const excluded of [false,true]){
+  const {room,next,join}=fixture({bingo:createBingo()},'B');room.bingo.phase='playing';
+  if(excluded)room.excluded=new Set(['B']);else for(let i=1;i<20;i++)room.members.set('full'+i,{id:'full'+i});
+  await join();assert.equal(Object.keys(room.bingo.cards).length,0);
+  if(excluded)assert.equal(next.closed,4007);else assert.match(next.messages[0].message,/llena/);
+ }
 });

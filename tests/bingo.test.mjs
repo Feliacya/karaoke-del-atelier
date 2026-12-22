@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {createBingo,bingoCard,bingoInput,bingoView,advanceBingo,validPattern,canBingo,classicLines} from '../src/bingo.js';
+import {createBingo,bingoCard,bingoInput,bingoView,advanceBingo,validPattern,canBingo,classicLines,joinBingo} from '../src/bingo.js';
 import {roomSummary,roomCapacity,games} from '../src/game-rooms.js';
 function fixture(count=3){
  const members=new Map(Array.from({length:count},(_,i)=>['p'+i,{id:'p'+i,name:'Persona '+i}]));
@@ -73,9 +73,9 @@ test('full card and custom patterns honor the free center; forged marks without 
  assert.equal(canBingo(room.bingo,'p1'),true);input('p1','bingo-claim');assert.equal(room.bingo.winner.id,'p1');
 });
 
-test('stored state restores cards and marks, new rounds invalidate old messages and directory gates entry',()=>{
+test('stored state restores cards and marks, new rounds invalidate old messages and ongoing rounds stay joinable',()=>{
  const {room,input}=fixture();room.bingo.totalRounds=2;assert.equal(roomSummary(room).mode,'bingo');assert.equal(roomSummary(room).available,true);
- input('p0','bingo-start');assert.equal(roomSummary(room).available,false);
+ input('p0','bingo-start');assert.equal(roomSummary(room).available,true);
  room.bingo.called=[room.bingo.cards.p1.card[0]];input('p1','bingo-mark',{cell:0});
  const restored=structuredClone(room);assert.deepEqual(bingoView(restored,'p1').marks,[12,0]);
  const old=room.bingo.round;room.bingo.phase='finished';input('p1','bingo-reset');assert.equal(room.bingo.round,old);
@@ -293,4 +293,48 @@ test('only the final verified claim starts the three-minute room countdown',()=>
  }
  input('p1','bingo-claim',{},7000);
  assert.equal(bingoView(structuredClone(room),'p1',9000).closesAt,185000);
+});
+
+
+test('late ticket is unique, uses previous calls and never exposes the pending draw',()=>{
+ const {room,input,errors}=fixture(2);input('p0','bingo-pattern',{pattern:[0]});input('p0','bingo-start');
+ room.bingo.called=[4,19,34];room.bingo.last=34;input('p0','bingo-draw',{},100);
+ const pending=room.bingo.pending,deadline=room.bingo.deadline,deck=[...room.bingo.deck];
+ const member={id:'late',discordId:'333333333333333333',name:'Llegó después'};room.members.set(member.id,member);
+ assert.equal(joinBingo(room,member),true);const view=bingoView(room,member.id);
+ assert.equal(view.joinedMidRound,true);assert.equal(view.card.length,25);assert.equal(view.card[12],0);assert.deepEqual(view.marks,[12]);
+ assert.equal(new Set(Object.values(room.bingo.cards).map(t=>t.card.join(','))).size,3);
+ assert.deepEqual(view.called,[4,19,34]);assert.equal('pending' in view,false);assert.equal(room.bingo.pending,pending);assert.equal(room.bingo.deadline,deadline);assert.deepEqual(room.bingo.deck,deck);
+ const number=view.card[0];room.bingo.called.push(number);input('late','bingo-mark',{cell:0},100);input('late','bingo-claim',{},100);
+ assert.equal(room.bingo.winner.id,'late');assert.equal(errors.length,0);
+});
+
+test('offline participants receive a ticket on return, repeated joins retain it, and failed allocation is atomic',()=>{
+ const {room,input}=fixture(2);room.members.set('offline',{id:'offline',name:'Offline',disconnectedUntil:1000});input('p0','bingo-start');
+ const member=room.members.get('offline');assert.equal(room.bingo.cards.offline,undefined);member.disconnectedUntil=null;
+ assert.equal(joinBingo(room,member),true);const saved=structuredClone(room.bingo.cards.offline);assert.equal(joinBingo(room,member),true);assert.deepEqual(room.bingo.cards.offline,saved);
+ const other={id:'fresh',name:'Fresh'};const duplicate=bingoCard(()=>0);room.bingo.cards.block={card:duplicate,marks:[12]};
+ const keys=Object.keys(room.bingo.cards);assert.equal(joinBingo(room,other,()=>0),false);assert.deepEqual(Object.keys(room.bingo.cards),keys);
+});
+
+test('classic late entrants get a nearest line and no joining hint in the next round',()=>{
+ const {room,input}=fixture(2);room.bingo.totalRounds=2;input('p0','bingo-mode',{mode:'classic'});input('p0','bingo-start');
+ const member={id:'late',discordId:'333333333333333333',name:'Late'};room.members.set(member.id,member);joinBingo(room,member);
+ room.bingo.called=[0,6,18,24].map(i=>room.bingo.cards.late.card[i]);let view=bingoView(room,'late');
+ assert.deepEqual(view.targetPattern,[0,6,12,18,24]);assert.equal(view.canClaim,false);
+ for(const cell of [0,6,18,24])input('late','bingo-mark',{cell});input('late','bingo-claim');input('p0','bingo-next');input('p0','bingo-start');
+ view=bingoView(room,'late');assert.equal(view.joinedMidRound,false);assert.equal(view.card.length,25);
+});
+
+test('winner payout remains valid if participant turnover creates more than twenty historical tickets',()=>{
+ const {room,input}=fixture(2);room.members.get('p0').discordId='100000000000000000';room.members.get('p1').discordId='100000000000000001';
+ input('p0','bingo-pattern',{pattern:[0]});input('p0','bingo-start');let winner;
+ for(let i=0;i<22;i++){
+  const member={id:'late'+i,discordId:String(200000000000000000n+BigInt(i)),name:'Late '+i};room.members.set(member.id,member);joinBingo(room,member);
+  if(i<21)room.members.delete(member.id);else winner=member;
+ }
+ room.bingo.called=[room.bingo.cards[winner.id].card[0]];input(winner.id,'bingo-mark',{cell:0});input(winner.id,'bingo-claim');
+ assert.equal(room.bingo.result.length,20);assert.equal(room.bingo.result.filter(p=>p.score===1).length,1);
+ assert.equal(room.bingo.result.find(p=>p.score===1).discordId,winner.discordId);
+ assert.equal(new Set(room.bingo.result.map(p=>p.discordId)).size,20);
 });

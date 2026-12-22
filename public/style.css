@@ -1431,3 +1431,6 @@ body:has(#bingo:not([hidden])) main{width:100%;max-width:none;margin:0;padding:0
   #bingo-own-card .bingo-card-heading>b{padding:1px}
   #bingo .bingo-board-panel{margin-bottom:6px}
 }
+/* Private guidance for a ticket received after the round began. */
+#bingo-own-card .bingo-cell.late-pending{background:#ffe6a6;color:#563c16;outline:3px solid #b98524;outline-offset:-4px}
+#bingo-own-card .bingo-cell.late-pending:focus-visible{outline-color:#fff0c0;outline-offset:1px}

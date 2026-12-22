@@ -31,7 +31,7 @@ export function roomSummary(room) {
     seats: [...room.members.values()].filter(member => member.discordId)
       .map(member => [member.discordId, member.disconnectedUntil || null]),
     capacity, count: online.length, locked: Boolean(room.password), drawingMode,
-    available: room.members.size < capacity && (!room.bingo || room.bingo.phase !== 'playing') && (!room.thinkie || room.thinkie.phase === 'waiting') && !room.top?.turns && !room.drawing?.telephone && (!room.stitch || room.stitch.phase === 'waiting') && (!room.contest || room.contest.phase === 'songs'),
+    available: room.members.size < capacity && (!room.thinkie || room.thinkie.phase === 'waiting') && !room.top?.turns && !room.drawing?.telephone && (!room.stitch || room.stitch.phase === 'waiting') && (!room.contest || room.contest.phase === 'songs'),
     karaokeMode: room.contest ? 'points' : undefined
   };
 }

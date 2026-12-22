@@ -1,6 +1,6 @@
 import { actionAllowed, allowed, entrance, network, roomAdmission, slowDown } from './traffic.js';
 import { bingoPermission, bingoAccess } from './bingo-access.js';
-import { createBingo, advanceBingo, bingoInput, bingoSync, bingoView } from './bingo.js';
+import { createBingo, advanceBingo, bingoInput, bingoSync, bingoView, joinBingo } from './bingo.js';
 import { TurnCredentials, staticIceServers, turnConfigured } from './turn-credentials.js';
 import { karaokeVideo, cleanKaraokeVideos } from './karaoke-videos.js';
 import { DurableObject } from 'cloudflare:workers';
@@ -495,6 +495,7 @@ export class KaraokeRoom extends DurableObject {
   }
 
   restoreMember(socket, session, room, restored) {
+    if (!joinBingo(room,restored)) return send(socket,{type:'error',message:'No se pudo preparar tu cartón. Vuelve a intentarlo.'});
     for (const previous of this.ctx.getWebSockets()) {
       if (previous === socket || previous.deserializeAttachment()?.id !== restored.id) continue;
       previous.serializeAttachment({ ...previous.deserializeAttachment(), id: null, replaced: true });
@@ -625,7 +626,6 @@ export class KaraokeRoom extends DurableObject {
         }
         const capacity = roomCapacity(room);
         if (room.members.size >= capacity) return fail('La sala está llena (' + capacity + ' personas).');
-        if (room.bingo?.phase === 'playing') return fail('El Bingo ya empezó. Puedes entrar cuando termine la ronda.');
         if (room.thinkie && room.thinkie.phase !== 'waiting') return fail('La partida ya empezó. Puedes entrar cuando vuelvan a la sala de espera.');
         if (room.top?.turns || room.drawing?.telephone || (room.stitch && room.stitch.phase !== 'waiting') || (room.contest && room.contest.phase !== 'songs')) return fail('La partida ya empezó. Puedes entrar en una nueva sala.');
       } else {
@@ -675,6 +675,7 @@ export class KaraokeRoom extends DurableObject {
         id: crypto.randomUUID(), token: crypto.randomUUID(), name, mic: false, generation: 0,
         discordId: session.identity?.id, avatar: session.identity?.avatar, username: session.identity?.username
       };
+      if (!joinBingo(room,member)) return fail('No se pudo preparar tu cartón. Vuelve a intentarlo.');
       session.generation = member.generation;
       session.id = member.id;
       socket.serializeAttachment(session);

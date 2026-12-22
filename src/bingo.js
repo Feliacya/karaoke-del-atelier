@@ -16,6 +16,32 @@ export function bingoCard(rng = random) {
   const columns = Array.from({ length: 5 }, (_, c) => shuffle(Array.from({ length: 15 }, (_, n) => c * 15 + n + 1), rng).slice(0, 5));
   return Array.from({ length: 25 }, (_, i) => i === FREE ? 0 : columns[i % 5][Math.floor(i / 5)]);
 }
+function uniqueTicket(member, used, rng) {
+  for (let tries=0;tries<100;tries++) {
+    const card=bingoCard(rng);
+    if (!used.has(card.join(','))) return {card,marks:[FREE],discordId:member.discordId,name:member.name,avatar:member.avatar};
+  }
+  return null;
+}
+// Called only after the room's normal identity, password, exclusion and capacity checks.
+export function joinBingo(room, member, rng=random) {
+  const game=room.bingo;
+  if (game?.phase!=='playing') return true;
+  game.cards ??= {};
+  if (game.cards[member.id]) return true;
+  // An expired connection reservation must not let the same account reroll its ticket.
+  const previous=member.discordId && Object.entries(game.cards).find(([,ticket])=>ticket.discordId===member.discordId);
+  if (previous) {
+    game.cards[member.id]=previous[1];
+    delete game.cards[previous[0]];
+    return true;
+  }
+  const used=new Set(Object.values(game.cards).map(ticket=>ticket.card.join(',')));
+  const ticket=uniqueTicket(member,used,rng);
+  if (!ticket) return false;
+  game.cards[member.id]={...ticket,joinedMidRound:true};
+  return true;
+}
 export function validPattern(value) {
   return Array.isArray(value) && value.length <= 25 && value.some(i => i !== FREE) &&
     value.every(i => Number.isInteger(i) && i >= 0 && i < 25) && new Set(value).size === value.length;
@@ -82,7 +108,7 @@ export function bingoView(room, id, now = Date.now()) {
       ? [...(game.previousWinners ?? []), roundResult(game)] : [],
     ...(room.host === id && game.phase === 'waiting' && game.roundIndex === 1 ? {items: room.bingoItems ?? [], prizes: game.prizes} : {}),
     called: [...game.called], last: game.last, drawing: Boolean(game.deadline), deadline: game.deadline, now,
-    card: own?.card ?? null, marks: own?.marks ?? [], canClaim: Boolean(canBingo(game, id)), winner: game.winner, nearby: game.phase === 'finished' ? game.nearby ?? [] : [],
+    joinedMidRound: Boolean(own?.joinedMidRound), card: own?.card ?? null, marks: own?.marks ?? [], canClaim: Boolean(canBingo(game, id)), winner: game.winner, nearby: game.phase === 'finished' ? game.nearby ?? [] : [],
     players: Object.keys(game.cards).length, remaining: 75 - game.called.length };
 }
 export function bingoInput(room, member, msg, now, fail, rng = random) {
@@ -130,15 +156,10 @@ export function bingoInput(room, member, msg, now, fail, rng = random) {
     if (game.mode !== 'classic' && !validPattern(game.pattern)) return fail('Primero elige una figura válida.');
     const used = new Set(), cards = {};
     for (const player of players) {
-      let card;
-      for (let tries = 0; tries < 100; tries++) {
-        card = bingoCard(rng);
-        if (!used.has(card.join(','))) break;
-        card = null;
-      }
-      if (!card) return fail('No se pudieron repartir los cartones. Vuelve a intentarlo.');
-      used.add(card.join(','));
-      cards[player.id] = { card, marks: [FREE], discordId: player.discordId, name: player.name, avatar: player.avatar };
+      const ticket=uniqueTicket(player,used,rng);
+      if (!ticket) return fail('No se pudieron repartir los cartones. Vuelve a intentarlo.');
+      used.add(ticket.card.join(','));
+      cards[player.id]=ticket;
     }
     game.cards = cards;
     game.deck = shuffle(Array.from({ length: 75 }, (_, i) => i + 1), rng);
@@ -163,7 +184,12 @@ export function bingoInput(room, member, msg, now, fail, rng = random) {
     game.winner = { id: member.id, name: member.name, avatar: member.avatar,
       pattern: [...completedPattern(game,game.cards[member.id])], card: [...game.cards[member.id].card], marks: [...game.cards[member.id].marks] };
     game.nearby = closestCards(room, member.id);
-    game.result = Object.entries(game.cards).map(([id, ticket]) => ({ id,
+    let roster=Object.entries(game.cards);
+    // The payment bridge accepts up to 20 accounts. Keep the winner and current
+    // participants if turnover has produced more historical tickets in this round.
+    if (roster.length>20) roster=[roster.find(([id])=>id===member.id),
+      ...roster.filter(([id])=>id!==member.id).sort((a,b)=>Number(room.members.has(b[0]))-Number(room.members.has(a[0])))].slice(0,20);
+    game.result = roster.map(([id, ticket]) => ({ id,
       discordId: ticket.discordId, score: Number(id === member.id) }));
     game.phase = 'finished';
     if ((game.roundIndex ?? 1) >= (game.totalRounds ?? 1)) game.closesAt = now + 180_000;
