@@ -657,8 +657,18 @@ function field(label, element) {
   return wrapper;
 }
 
+// Resolve old inventory and active Bingo prize snapshots to the current badge artwork.
+function badgeImage(item) {
+  if (!item) return null;
+  const current = {"atelier-087": "1584729162739097700", "atelier-088": "1584729170594758766", "atelier-089": "1584729178844962888", "atelier-090": "1584729181197963434", "atelier-091": "1584729174776741918", "atelier-092": "1584729168107536494", "atelier-100": "1584729172708818945", "atelier-101": "1584729176534159441", "atelier-102": "1584729183727394960", "atelier-103": "1584729164915675156"};
+  const legacy = {"1577539689768943726": "1584729162739097700", "1577539846463950919": "1584729170594758766", "1577539918240944198": "1584729178844962888", "1577539919625199656": "1584729181197963434", "1577539877182898216": "1584729174776741918", "1577539666608001034": "1584729168107536494"};
+  const previous = String(item.image || '').match(/\/emojis\/(\d+)/)?.[1];
+  const id = current[item.id] || legacy[previous];
+  return id ? 'https://cdn.discordapp.com/emojis/' + id + '.png?size=128' : item.image;
+}
+
 function decorationArt(item) {
-  if (!item.image) {
+  if (!badgeImage(item)) {
     const symbol = make('span', item.symbol || '✦', 'decoration-art');
     symbol.setAttribute('role', 'img');
     symbol.setAttribute('aria-label', item.name);
@@ -666,7 +676,7 @@ function decorationArt(item) {
     return symbol;
   }
   const image = make('img', '', 'decoration-art');
-  image.src = item.image;
+  image.src = badgeImage(item);
   image.alt = image.title = item.name;
   image.draggable = false;
   return image;
@@ -1387,7 +1397,7 @@ function shopItemArt(item) {
     image.alt = '';
     image.loading = 'lazy';
     image.width = image.height = 128;
-    image.src = personalIcon ? '/atelier/booster-roles/icono.png' : item.image || fallback;
+    image.src = personalIcon ? '/atelier/booster-roles/icono.png' : badgeImage(item) || fallback;
     image.onerror = () => { image.onerror = null; image.src = fallback; };
     art.append(image);
   }

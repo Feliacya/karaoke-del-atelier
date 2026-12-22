@@ -197,7 +197,7 @@ const bingoGame = (() => {
   function prizeIcon(mount) {
     const item = view.prizeItem;
     const src = item?.id === 'atelier-099' ? '/atelier/booster-roles/icono.png' :
-      item ? item.image : view.prize ? '/atelier/saldo/botones.png' : null;
+      item ? badgeImage(item) : view.prize ? '/atelier/saldo/botones.png' : null;
     mount.hidden = !(item || view.prize || view.customPrize);
     if (mount.dataset.icon === (src || item?.symbol || '🎁')) return;
     mount.dataset.icon = src || item?.symbol || '🎁';
