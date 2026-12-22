@@ -1574,7 +1574,7 @@ function boosterBenefits(body, user) {
   const benefits = make('ul', '', 'booster-benefit-list');
   for (const [asset, title, detail] of [
     ['doble-botones', 'Doble de botones', 'Recibe el doble de botones por escribir en Discord y por trabajar con /work.'],
-    ['roles-personalizados', 'Dos roles personalizados', 'Crea un rol de color y un título personal.'],
+    ['roles-personalizados', 'Dos roles personalizados', 'Crea un rol de color y un título personal. Con el servidor en nivel 2 también puedes subir tu propia imagen de rol.'],
     ['recompensas-ideas', 'Recompensas e ideas', 'Accede a recompensas y propón ideas para el Atelier, Cami y sus proyectos.']
   ]) {
     const item = make('li');
@@ -1593,58 +1593,79 @@ function boosterBenefits(body, user) {
 }
 
 function iconForm(form, picker) {
-  const grid = make('div', '', 'inventory-icons');
-  const save = make('button', 'Guardar icono', 'primary');
-  const status = make('p');
-  status.setAttribute('role', 'status');
-  form.append(make('h3', 'Emoji personalizado'), make('p', picker.items.length
-    ? 'Elige un objeto de tu inventario. Se mostrará junto a tu nombre sin consumirlo y tendrá prioridad sobre los iconos automáticos.'
-    : 'Necesitas un peluche, biberón, chupete, pañal o placa en tu inventario.'));
-  if (!picker.items.length) return;
-  let selected = picker.selected;
-  const choices = new Map();
-  function select(id) {
-    selected = id;
-    for (const [key, button] of choices) button.setAttribute('aria-pressed', String(id === key));
-    save.disabled = selected === picker.selected;
+  const input = make('input');
+  input.type = 'file';
+  input.accept = 'image/png,image/jpeg,image/webp';
+  const preview = make('img', '', 'role-icon-preview');
+  preview.alt = 'Vista previa de tu icono';
+  preview.width = preview.height = 96;
+  preview.hidden = true;
+  const save = make('button', 'Equipar imagen', 'primary');
+  const remove = make('button', 'Quitar imagen', 'secondary');
+  remove.type = 'button';
+  remove.hidden = !picker.imageEquipped;
+  save.disabled = true;
+  const status = make('p', picker.imageEquipped ? 'Tienes una imagen equipada.' : '');
+  status.setAttribute('role','status');
+  form.append(make('h3','Imagen personalizada'),
+    make('p','PNG, JPG o WebP sin animación. Hasta 8 MiB y 16 megapíxeles.'),
+    make('p','La imagen reemplaza tu icono actual. Para elegir un objeto de tu inventario, usa /icono en Discord.'),
+    field('Selecciona una imagen',input),preview,save,remove,status);
+  let url;
+  function clearPreview() {
+    if (url) URL.revokeObjectURL(url);
+    url = null;
+    preview.removeAttribute('src');
+    preview.hidden = save.disabled = true;
+  }
+  input.onchange = async () => {
+    clearPreview();
     status.textContent = '';
-  }
-  for (const { id, name } of [{ id: null, name: 'Sin icono personalizado' }, ...picker.items]) {
-    const button = make('button', '', 'secondary');
-    button.type = 'button';
-    if (id) {
-      const image = make('img');
-      image.alt = '';
-      image.loading = 'lazy';
-      image.width = image.height = 44;
-      image.src = 'https://cdn.discordapp.com/emojis/' + id + '.png';
-      button.append(image);
+    const file = input.files[0];
+    if (!file) return;
+    if (!input.accept.split(',').includes(file.type) || !file.size || file.size > 8*1024*1024) {
+      status.textContent = 'Elige un PNG, JPG o WebP de hasta 8 MiB.';
+      return;
     }
-    button.append(make('span', name));
-    button.onclick = () => select(id);
-    grid.append(button);
-    choices.set(id, button);
-  }
-  select(selected);
-  form.append(grid, save, status);
-  form.onsubmit = async event => {
-    event.preventDefault();
-    if (save.disabled) return;
-    save.disabled = true;
-    for (const button of choices.values()) button.disabled = true;
-    status.textContent = 'Guardando…';
+    const source = url = URL.createObjectURL(file);
+    preview.src = source;
     try {
-      await api('/api/cami/boosters/icono', { method: 'PUT', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ id: selected }) });
-      picker.selected = selected;
-      status.textContent = selected ? 'Icono equipado en Discord.' : 'Icono personalizado retirado.';
-    } catch (error) {
-      status.textContent = error.message;
-      save.disabled = false;
-    } finally {
-      for (const button of choices.values()) button.disabled = false;
+      await preview.decode();
+      if (url !== source) return;
+      if (preview.naturalWidth*preview.naturalHeight > 16000000) {
+        clearPreview();
+        status.textContent = 'La imagen supera los 16 megapíxeles.';
+        return;
+      }
+      preview.hidden = save.disabled = false;
+    } catch {
+      if (url !== source) return;
+      clearPreview();
+      status.textContent = 'No se pudo leer la imagen.';
     }
   };
+  async function update(removing) {
+    if (input.disabled || (!removing && save.disabled)) return;
+    const file = input.files[0];
+    input.disabled = save.disabled = remove.disabled = true;
+    status.textContent = 'Actualizando Discord…';
+    try {
+      await api('/api/cami/boosters/icono', {method:'PUT',
+        headers:{'Content-Type': removing ? 'application/json' : file.type},
+        body:removing ? JSON.stringify({remove:true}) : file});
+      input.value = '';
+      clearPreview();
+      remove.hidden = removing;
+      status.textContent = removing ? 'Imagen retirada.' : 'Imagen equipada en Discord.';
+    } catch (error) {
+      status.textContent = error.message;
+    } finally {
+      input.disabled = remove.disabled = false;
+      save.disabled = preview.hidden;
+    }
+  }
+  form.onsubmit = event => { event.preventDefault(); update(false); };
+  remove.onclick = () => update(true);
 }
 
 async function boosters(body, user) {
