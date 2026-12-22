@@ -170,3 +170,11 @@ Los contadores de Cloudflare de `wrangler.jsonc` son aproximados y locales a cad
 El Worker responde con HTTP 429 y `Retry-After` al superar los límites de solicitudes. Un navegador puede ocultar el estado del intento de abrir un WebSocket. Los reintentos de conexión se espacian progresivamente. TURN reutiliza credenciales vigentes y agrupa peticiones simultáneas. El límite de emisión no controla el tráfico de audio ya autorizado ni las credenciales estáticas.
 
 Cada participante puede enviar hasta 8 mensajes de chat en 15 segundos con al menos 900 ms entre mensajes. Se admiten 24 acciones cada 2 segundos por conexión activa. Señalización, trazos, reloj, chat y renovación de voz están fuera de ese último contador y siguen sujetos al máximo general de 300 mensajes cada 10 segundos.
+
+## Archivos de la web
+
+La portada admite PNG, JPEG, GIF y WebP de hasta 1 MiB por imagen. Tops admite PNG, JPEG y GIF de hasta 1,5 MiB por puesto, con un máximo de 20 puestos. Se revisan el formato, las dimensiones (16 megapíxeles como máximo) y los límites de animación (300 cuadros y 80 megapíxeles acumulados). En Tops se eliminan las imágenes no elegidas al empezar y las no reveladas cuando se retira el asiento. Los enlaces externos se mantienen separados de las subidas.
+
+En Karaoke se reservan hasta 50 MiB por participante y 100 MiB por sala. La reproducción actual y la cola cuentan para el cupo. Solo se permite una subida simultánea por participante. Las reservas pendientes caducan a los 15 minutos. Los archivos terminados se liberan cuando ya no están en uso o al cerrar la sala.
+
+El Worker comprueba estructuras de archivo y cabeceras. No transcodifica los vídeos ni garantiza que el dispositivo admita su códec. El servicio de Misuzu decodifica las imágenes nuevas que recibe para perfiles, avatares y galerías. Estos controles no modifican archivos anteriores.

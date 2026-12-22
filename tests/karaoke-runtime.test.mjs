@@ -1,3 +1,4 @@
+import {mp4} from './media/samples.mjs';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 
@@ -19,7 +20,7 @@ test('Cloudflare runtime: video upload/range and shared permissions with two rea
  const host=member();let guest,welcome;
  try {
   welcome=await host.wait(m=>m.type==='welcome');
-  const bytes=new Uint8Array(1048576);bytes.set([0,0,0,20,102,116,121,112,105,115,111,109]);
+  const bytes=mp4(1048576);
   const url=base+'/api/juegos/video?sala='+welcome.code;
   async function upload() {
    const response=await fetch(url+'&name=archivo.mp4',{method:'POST',headers:{Origin:base,'X-Room-Token':welcome.token,'Content-Type':'video/mp4'},body:bytes});

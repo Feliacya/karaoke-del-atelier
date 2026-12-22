@@ -13,23 +13,91 @@ export function videoRange(header, size) {
   return Number.isSafeInteger(start) && Number.isSafeInteger(end) && start >= 0 && start < size && end >= start ? [start, end] : null;
 }
 function remove(storage, id) {
-  for (const [key] of [...storage.kv.list({ prefix: 'video-chunk:' + id + ':' })]) storage.kv.delete(key);
+  // List keys in small batches, without retaining up to 50 MiB of video.
+  const prefix = 'video-chunk:' + id + ':';
+  for (;;) {
+    const keys = [];
+    for (const [key] of storage.kv.list({prefix,limit:32})) {
+      keys.push(key);
+      if (keys.length === 32) break;
+    }
+    for (const key of keys) storage.kv.delete(key);
+    if (keys.length < 32) break;
+  }
   storage.kv.delete('video-meta:' + id);
 }
-function videoType(bytes) {
-  if (bytes.length >= 12 && new TextDecoder().decode(bytes.subarray(4, 8)) === 'ftyp') return 'video/mp4';
-  if ([0x1a, 0x45, 0xdf, 0xa3].every((v, i) => bytes[i] === v)) return 'video/webm';
-  return null;
+const UPLOAD_TTL = 15 * 60 * 1000;
+
+function segmentFits(head, at, size) {
+  const width = Math.clz32(head[at]) - 23;
+  if (width > 8 || at + width >= head.length) return false;
+  const mask = 255 >> width;
+  let length = head[at] & mask;
+  let unknown = length === mask;
+  for (let i=1; i<width; i++) {
+    length = length*256 + head[at+i];
+    unknown = unknown && head[at+i] === 255;
+  }
+  // Live recorders can write an unknown-length Segment.
+  return unknown || (length > 0 && length <= size - at - width);
+}
+
+function validVideo(storage, id, type, size) {
+  const chunk = index => storage.kv.get('video-chunk:' + id + ':' + index);
+  let bytes = chunk(0);
+  if (!bytes || size < 32) return false;
+  if (type === 'video/webm') {
+    // EBML header with a WebM DocType followed by a Segment.
+    const head = bytes.subarray(0,4096);
+    const width = Math.clz32(head[4]) - 23;
+    if (new DataView(head.buffer,head.byteOffset).getUint32(0) !== 0x1a45dfa3 || width > 8) return false;
+    let length = head[4] & (255 >> width);
+    for (let i=1;i<width;i++) length = length*256 + head[4+i];
+    const end = 4 + width + length;
+    return end + 8 < head.length && new DataView(head.buffer,head.byteOffset).getUint32(end) === 0x18538067 &&
+      segmentFits(head,end+4,size) && head.subarray(4+width,end).some((_,i,data) =>
+        data[i]===0x42 && data[i+1]===0x82 && data[i+2]===0x84 &&
+        String.fromCharCode(...data.subarray(i+3,i+7))==='webm');
+  }
+  // Walk MP4 boxes without loading the media payload into memory.
+  let index = 0, movie = false, media = false, at = 0;
+  for (let count=0; at < size && count < 4096; count++) {
+    if (index !== Math.floor(at/CHUNK)) {
+      index = Math.floor(at/CHUNK);
+      bytes = chunk(index);
+    }
+    if (!bytes || size-at < 8) return false;
+    let header = bytes.subarray(at%CHUNK,at%CHUNK+16);
+    if (header.length < 16 && size-at > header.length) {
+      const next = chunk(index+1);
+      if (!next) return false;
+      header = Uint8Array.of(...header,...next.subarray(0,16-header.length));
+    }
+    const view = new DataView(header.buffer,header.byteOffset,header.length);
+    let length = view.getUint32(0) || size-at;
+    const tag = String.fromCharCode(...header.subarray(4,8));
+    const minimum = length === 1 ? 16 : 8;
+    if (minimum === 16) {
+      if (header.length < 16 || view.getUint32(8)) return false;
+      length = view.getUint32(12);
+    }
+    if (length < minimum || length > size-at) return false;
+    if (!at && (tag !== 'ftyp' || length < minimum+8)) return false;
+    if (tag === 'moov' && length >= minimum+8) movie = true;
+    if (tag === 'mdat' && length > minimum) media = true;
+    at += length;
+  }
+  return at === size && movie && media;
 }
 export function cleanKaraokeVideos(storage, room) {
   if (room.top || room.drawing || room.thinkie || room.stitch || room.bingo) return;
   const used = new Set([room.current?.video, ...room.queue.map(item => item.video), ...Object.values(room.contest?.songs ?? {})]);
   for (const [key, meta] of [...storage.kv.list({ prefix: 'video-meta:' })]) {
     const id = key.slice('video-meta:'.length);
-    if (!meta.uploading && !used.has(id)) remove(storage, id);
+    if (meta.uploading ? (!meta.expiresAt || meta.expiresAt <= Date.now()) : !used.has(id)) remove(storage, id);
   }
 }
-export async function karaokeVideo(request, storage, room, guestMode) {
+export async function karaokeVideo(request, storage, room, guestMode, schedule) {
   if (!room || room.top || room.drawing || room.thinkie || room.stitch || room.bingo) return new Response(null, { status: 404 });
   const url = new URL(request.url);
   const viewer = request.headers.get('X-Game-Viewer');
@@ -69,21 +137,35 @@ export async function karaokeVideo(request, storage, room, guestMode) {
   const type = request.headers.get('Content-Type')?.split(';')[0];
   if (!['video/mp4', 'video/webm'].includes(type)) return Response.json({ error: 'Selecciona un video MP4 o WebM.' }, { status: 400 });
   if (Number(request.headers.get('Content-Length')) > MAX_FILE) return Response.json({ error: 'El video debe pesar hasta 50 MB.' }, { status: 413 });
-  const reserved = [...storage.kv.list({ prefix: 'video-meta:' })].reduce((n, [, m]) => n + m.size, 0);
-  if (reserved + MAX_FILE > MAX_ROOM) return Response.json({ error: 'La sala alcanzó el espacio disponible para videos (100 MB).' }, { status: 409 });
+  const owner = member.discordId || member.id;
+  cleanKaraokeVideos(storage, room);
+  const files = [...storage.kv.list({ prefix: 'video-meta:' })].map(([,m])=>m);
+  const own = files.filter(m=>m.owner===owner);
+  const total = list => list.reduce((n,m)=>n+m.size,0);
+  const available = Math.min(MAX_ROOM-total(files), MAX_FILE-total(own));
+  const declared = Number(request.headers.get('Content-Length'));
+  if (own.some(m=>m.uploading) || available <= 0 || declared > available)
+    return Response.json({error:'Espera a que termine la subida o se libere espacio. Máximo 50 MiB por persona y 100 MiB por sala.'},{status:409});
+  const reservation = declared > 0 ? declared : available;
   const id = 'upload:' + crypto.randomUUID();
-  storage.kv.put('video-meta:' + id, { uploading: true, size: MAX_FILE });
+  const expiresAt = Date.now()+UPLOAD_TTL;
+  storage.kv.put('video-meta:' + id, { uploading:true, size:reservation, owner, expiresAt });
   let success = false;
   let size = 0, index = 0, used = 0;
   let buffer = new Uint8Array(CHUNK);
   const reader = request.body?.getReader();
   try {
+    if (schedule) await schedule(room);
     if (!reader) return new Response(null, { status: 400 });
     while (true) {
       const { done, value } = await reader.read();
+      if (Date.now() >= expiresAt || !storage.kv.get('video-meta:' + id)) {
+        await reader.cancel();
+        return new Response(null,{status:409});
+      }
       if (done) break;
       size += value.byteLength;
-      if (size > MAX_FILE) { await reader.cancel(); return Response.json({ error: 'El video debe pesar hasta 50 MB.' }, { status: 413 }); }
+      if (size > reservation) { await reader.cancel(); return Response.json({ error: 'El video debe pesar hasta 50 MB.' }, { status: 413 }); }
       let offset = 0;
       while (offset < value.length) {
         const count = Math.min(CHUNK - used, value.length - offset);
@@ -92,14 +174,13 @@ export async function karaokeVideo(request, storage, room, guestMode) {
       }
     }
     if (used) storage.kv.put('video-chunk:' + id + ':' + index, buffer.slice(0, used));
-    const first = storage.kv.get('video-chunk:' + id + ':0');
-    if (!first || videoType(first) !== type) return Response.json({ error: 'El archivo no es un MP4 o WebM válido.' }, { status: 400 });
+    if (!validVideo(storage,id,type,size)) return Response.json({ error: 'El archivo no es un MP4 o WebM válido.' }, { status: 400 });
     const current = storage.kv.get('room');
     if (!current || current.code !== room.code || current.queue.length >= 50 || !current.members.has(member.id) ||
         current.members.get(member.id).token !== token || current.members.get(member.id).disconnectedUntil ||
         (current.contest && (current.contest.phase !== 'songs' || current.contest.songs[member.id]))) return new Response(null, { status: 409 });
     const title = (url.searchParams.get('name') || 'Video subido').slice(0, 120);
-    storage.kv.put('video-meta:' + id, { size, type, title });
+    storage.kv.put('video-meta:' + id, { size, type, title, owner });
     if (current.contest) current.contest.songs[member.id] = id;
     else {
       const entry = { key: crypto.randomUUID(), video: id, title, addedBy: member.name };

@@ -9,5 +9,8 @@
 	},
 	"devDependencies": {
 		"wrangler": "^4.172.1"
+	},
+	"dependencies": {
+		"image-size": "2.4.0"
 	}
 }

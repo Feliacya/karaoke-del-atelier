@@ -1,3 +1,4 @@
+import {mp4, webm} from './media/samples.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { karaokeVideo, videoRange, cleanKaraokeVideos } from '../src/karaoke-videos.js';
@@ -19,7 +20,6 @@ function setup(contest = false) {
   }
   return { storage, room, member, values, request };
 }
-function mp4(size = 100) { const b = new Uint8Array(size); b.set([0, 0, 0, 20, 102, 116, 121, 112, 105, 115, 111, 109]); return b; }
 
 test('video: upload, chunked storage and shared queue selection', async () => {
   const {storage, room, request} = setup();
@@ -172,4 +172,40 @@ test('video titles show the current YouTube title or uploaded filename without s
  context.state.current={video:'upload:1',title:'<b>archivo.mp4</b>'};context.uploadedTrack=()=>true;
  context.updateVideoTitle();assert.equal(title.textContent,'<b>archivo.mp4</b>');
  context.state.current=null;context.updateVideoTitle();assert.equal(title.hidden,true);
+});
+
+test('video: a real WebM is accepted and truncated MP4 boxes are discarded',async()=>{
+  const {storage,room,request,values}=setup();
+  for (const b of [mp4().subarray(0,80), mp4().subarray(0,-1),webm]) {
+    assert.equal((await karaokeVideo(request('POST',b),storage,room,false)).status,400);
+    assert.deepEqual([...values.keys()],['room']);
+  }
+  const truncated=request('POST',webm.subarray(0,-20),{headers:{'Content-Type':'video/webm'}});
+  assert.equal((await karaokeVideo(truncated,storage,room,false)).status,400);
+  const upload=request('POST',webm,{headers:{'Content-Type':'video/webm'}});
+  assert.equal((await karaokeVideo(upload,storage,room,false)).status,200);
+});
+
+test('video: expire abandoned reservations without removing another queued file',async()=>{
+  const {storage,room,request,values}=setup();
+  await karaokeVideo(request(),storage,room,false);
+  const current=storage.kv.get('room');
+  storage.kv.put('video-meta:abandoned',{uploading:true,expiresAt:1,size:1000});
+  storage.kv.put('video-chunk:abandoned:0',new Uint8Array(10));
+  cleanKaraokeVideos(storage,current);
+  assert.equal(values.has('video-chunk:abandoned:0'),false);
+  assert.equal(values.has('video-meta:abandoned'),false);
+  assert.ok(values.has('video-meta:'+current.current.video));
+});
+
+test('video: owner quota includes previous uploads and releases space on playback',async()=>{
+  const {storage,room,request}=setup();
+  await karaokeVideo(request(),storage,room,false);
+  const current=storage.kv.get('room');
+  const key='video-meta:'+current.current.video;
+  storage.kv.put(key,{...storage.kv.get(key),size:50*1024*1024});
+  assert.equal((await karaokeVideo(request(),storage,current,false)).status,409);
+  current.current=null;
+  storage.kv.put('room',current);
+  assert.equal((await karaokeVideo(request(),storage,current,false)).status,200);
 });
