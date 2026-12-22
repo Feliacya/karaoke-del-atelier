@@ -13,7 +13,7 @@ import { countLikes, createKaraokeContest, expireKaraoke, finishScore, karaokeIn
 import { advanceStitch, stitchInput, stitchView } from './stitch.js';
 import { advanceThinkie, thinkieHostGrace, thinkieInput, thinkieView } from './thinkie.js';
 import { gameRewardState, prepareGameReward, rewardDeadlines, rewardHealth, settleGameRewards } from './game-rewards.js';
-import { isTopImage, isTopImageUrl, topImage } from './top-images.js';
+import { isTopImage, isTopImageUrl, releaseTopImages, topImage } from './top-images.js';
 export { AtelierHomepage } from './homepage.js';
 
 export { SessionRevocation } from './session-revocation.js';
@@ -26,6 +26,11 @@ export default {
     const h = result.headers;
     if (request.url.startsWith('https:')) h.set('Strict-Transport-Security','max-age=31536000');
     h.set('X-Content-Type-Options','nosniff');
+    if (new URL(request.url).pathname.startsWith('/api/')) {
+      h.set('Content-Security-Policy', "default-src 'none'; sandbox; frame-ancestors 'none'; base-uri 'none'");
+      h.set('Cross-Origin-Resource-Policy', 'same-origin');
+      h.set('Referrer-Policy','no-referrer');
+    }
     if (!h.has('Referrer-Policy')) h.set('Referrer-Policy','strict-origin-when-cross-origin');
     if (!h.has('X-Frame-Options')) h.set('X-Frame-Options','SAMEORIGIN');
     if (!h.has('Permissions-Policy')) h.set('Permissions-Policy','camera=(), geolocation=(), microphone=(self), display-capture=()');
@@ -236,6 +241,7 @@ function handleTop(room, member, msg, fail, broadcast, kv) {
       if (players.length < 2 || players.some(person => !person.picks)) {
         return fail('Deben participar al menos dos personas y todas deben confirmar su lista.');
       }
+      for (const person of players) releaseTopImages(room, person, kv, person.picks);
       top.scoring = scoring(players);
       top.turns = Array.from({ length: top.size }, (_, index) => top.size - index)
         .flatMap(rank => players.map(({ id }) => ({ rank, id })));
@@ -320,7 +326,8 @@ export class KaraokeRoom extends DurableObject {
       return Response.json({ closed: true }, { headers: { 'Cache-Control': 'no-store' } });
     }
     if (url.pathname === '/karaoke-video') {
-      const response = await karaokeVideo(request, this.ctx.storage, this.ctx.storage.kv.get('room'), discordMode(this.env) === 'guest');
+      const response = await karaokeVideo(request, this.ctx.storage, this.ctx.storage.kv.get('room'),
+        discordMode(this.env) === 'guest', current => this.scheduleRoom(current));
       const room = this.ctx.storage.kv.get('room');
       if (request.method === 'POST' && response.ok && room) await this.broadcast(room);
       return response;
@@ -401,6 +408,25 @@ export class KaraokeRoom extends DurableObject {
     return update;
   }
 
+  async scheduleRoom(room) {
+    const deadlines = [...room.members.values()].map(member => member.disconnectedUntil).filter(Boolean);
+    if (Number.isFinite(room.top?.active?.endsAt)) deadlines.push(room.top.active.endsAt);
+    if (room.drawing?.telephone?.deadline) deadlines.push(room.drawing.telephone.deadline);
+    if (room.contest?.deadline) deadlines.push(room.contest.deadline);
+    if (room.bingo?.closesAt) deadlines.push(room.bingo.closesAt);
+    if (room.bingo?.deadline) deadlines.push(room.bingo.deadline);
+    if (room.stitch?.deadline) deadlines.push(room.stitch.deadline);
+    if (room.thinkie?.deadline) deadlines.push(room.thinkie.deadline);
+    if (!(room.top || room.bingo || room.thinkie || room.stitch || room.drawing)) {
+      for (const [,file] of this.ctx.storage.kv.list({prefix:'video-meta:'})) {
+        if (file.uploading && file.expiresAt) deadlines.push(file.expiresAt);
+      }
+    }
+    deadlines.push(...rewardDeadlines(this.ctx.storage.kv));
+    if (deadlines.length) await this.ctx.storage.setAlarm(Math.max(Date.now(), Math.min(...deadlines)));
+    else await this.ctx.storage.deleteAlarm();
+  }
+
   async broadcast(room) {
     cleanKaraokeVideos(this.ctx.storage, room);
     const now = Date.now();
@@ -414,17 +440,7 @@ export class KaraokeRoom extends DurableObject {
     this.ctx.storage.kv.put('room', room);
     this.syncDirectory(room.code, roomSummary(room));
     prepareGameReward(room, this.ctx.storage.kv, now);
-    const deadlines = [...room.members.values()].map(member => member.disconnectedUntil).filter(Boolean);
-    if (Number.isFinite(room.top?.active?.endsAt)) deadlines.push(room.top.active.endsAt);
-    if (room.drawing?.telephone?.deadline) deadlines.push(room.drawing.telephone.deadline);
-    if (room.contest?.deadline) deadlines.push(room.contest.deadline);
-    if (room.bingo?.closesAt) deadlines.push(room.bingo.closesAt);
-    if (room.bingo?.deadline) deadlines.push(room.bingo.deadline);
-    if (room.stitch?.deadline) deadlines.push(room.stitch.deadline);
-    if (room.thinkie?.deadline) deadlines.push(room.thinkie.deadline);
-    deadlines.push(...rewardDeadlines(this.ctx.storage.kv));
-    if (deadlines.length) await this.ctx.storage.setAlarm(Math.max(Date.now(), Math.min(...deadlines)));
-    else await this.ctx.storage.deleteAlarm();
+    await this.scheduleRoom(room);
     // A newer input may have arrived while the alarm write was pending.
     room = this.ctx.storage.kv.get('room');
     if (!room) return;
@@ -690,6 +706,7 @@ export class KaraokeRoom extends DurableObject {
       const target = room.members.get(msg.target);
       if (!target?.discordId || target.id === member.id) return fail('Participante no disponible.');
       (room.excluded ??= new Set()).add(target.discordId);
+      releaseTopImages(room, target, this.ctx.storage.kv);
       room.members.delete(target.id);
       if (room.contest) delete room.contest.songs[target.id];
       for (const peer of this.ctx.getWebSockets()) {
@@ -878,7 +895,10 @@ export class KaraokeRoom extends DurableObject {
     if (room.bingo?.closesAt && room.bingo.closesAt <= now) return this.closeRoom(room, 4005);
     if (this.hostExpired(room, now)) return this.closeRoom(room, 4002);
     for (const [id, member] of room.members) {
-      if (member.disconnectedUntil && member.disconnectedUntil <= now) room.members.delete(id);
+      if (member.disconnectedUntil && member.disconnectedUntil <= now) {
+        releaseTopImages(room, member, this.ctx.storage.kv);
+        room.members.delete(id);
+      }
     }
     if (!room.members.size) return this.closeRoom(room);
     if (!room.members.has(room.host)) {

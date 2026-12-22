@@ -1,3 +1,4 @@
+import { imageMime } from './media.js';
 import { DurableObject } from 'cloudflare:workers';
 import { atelierOrigin, canEditHomepage, discordIdentity } from './discord.js';
 
@@ -18,16 +19,6 @@ function json(data, status = 200) {
 
 function invalid(message) {
   return json({ error: message }, 400);
-}
-
-function imageMime(buffer) {
-  const bytes = new Uint8Array(buffer, 0, Math.min(buffer.byteLength, 12));
-  const ascii = new TextDecoder().decode(bytes);
-  if ([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a].every((byte, i) => bytes[i] === byte)) return 'image/png';
-  if (bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff) return 'image/jpeg';
-  if (ascii.startsWith('GIF87a') || ascii.startsWith('GIF89a')) return 'image/gif';
-  if (ascii.startsWith('RIFF') && ascii.slice(8, 12) === 'WEBP') return 'image/webp';
-  return null;
 }
 
 let cachedDiscordCounts;
@@ -162,7 +153,8 @@ export async function homepageRoute(request, env, url) {
       if (file.size > maxImageBytes) return invalid('Puedes subir hasta 1 MiB por imagen.');
       const bytes = await file.arrayBuffer();
       const type = imageMime(bytes);
-      if (!type) return invalid('Usa una imagen PNG, JPG, WebP o GIF válida.');
+      if (!type || (file.type && file.type !== 'application/octet-stream' && type !== file.type))
+        return invalid('Usa una imagen PNG, JPG, WebP o GIF válida de hasta 16 megapíxeles.');
       edits[item] = { type, bytes };
     } else if (restore) {
       edits[item] = null;
