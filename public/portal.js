@@ -71,6 +71,7 @@ const commandGroups = [
     ["/dar", "Dar botones de tu saldo a otro miembro"],
     ["/tienda", "Abrir la tienda del Atelier"],
     ["/compras", "Consultar tus recibos y compras pendientes"],
+    ["/reliquias", "Consultar la galería y los certificados de propiedad de un miembro"],
     ["/coleccion", "Mostrar los coleccionables de un miembro"],
     ["/equipar", "Equipar un chupete, pañal o placa de tu colección"],
     ["/desequipar", "Quitar un objeto equipado sin perderlo"],
@@ -582,6 +583,11 @@ function profileView(profile, publicPage = false) {
   identity.append(name);
   content.append(identity);
   if (profile.levelProgress) content.append(profileLevel(profile.levelProgress));
+  if (profile.relics?.length) {
+    const shelf = make('div', '', 'profile-badges');
+    shelf.append(make('strong', '✧ Reliquias · ' + profile.relics.length + '/12'), decorationIcons(profile.relics));
+    content.append(shelf);
+  }
   if (profile.description) content.append(make('p', profile.description.replace(/@\u200b/g, '@'), 'profile-description'));
   card.append(content);
   if (profile.image) {
@@ -1370,7 +1376,7 @@ async function bankPage(body, user) {
 const shopGuild = 'https://discord.com/channels/1398731590124699788';
 const shopCategories = {
   peluche: 'Peluches', chupete: 'Chupetes', panal: 'Pañales', biberon: 'Biberones',
-  juguete: 'Juguetes', placa: 'Placas', accesorio: 'Accesorios', especiales: 'Especiales'
+  reliquia: 'Reliquias', juguete: 'Juguetes', placa: 'Placas', accesorio: 'Accesorios', especiales: 'Especiales'
 };
 const specialShopKinds = new Set(['rol', 'color', 'texto', 'voz', 'apodo', 'bot', 'emoji']);
 const shopFields = {
