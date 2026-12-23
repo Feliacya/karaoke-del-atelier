@@ -15,7 +15,19 @@ export async function connect(sdk, progress, timeout=15000) {
   const initialSource=sdk.source;
   const candidates=[];
   if (hosts.has(parentOrigin) || relay) candidates.push([window.parent,parentOrigin]);
-  if (nested) candidates.push([window.top,outer]);
+  // Mobile webviews can put the Discord client between the native shell
+  // and the outer window, or omit ancestorOrigins entirely. Always pin
+  // postMessage to an exact origin, even when only the referrer is available.
+  if (relay && sdk.platform==='mobile') {
+    let frame=window.parent;
+    for (const origin of ancestors.slice(1)) {
+      frame=frame.parent;
+      if (!frame) break;
+      if (hosts.has(origin)) { candidates.push([frame,origin]); break; }
+    }
+    if (candidates.length===1 && window.top!==window.parent && window.top)
+      candidates.push([window.top,nested?outer:'https://discord.com']);
+  } else if (nested) candidates.push([window.top,outer]);
   let unexpected=false, malformed=false;
   const context=(sdk.platform==='mobile'?'móvil':'web/PC')+' · '+(relay?'intermediario':nested?'anidado':hosts.has(parentOrigin)?'directo':'sin origen reconocido');
   const timers=[];
@@ -46,17 +58,18 @@ export async function connect(sdk, progress, timeout=15000) {
   }
   window.addEventListener('message',observe);
   try {
-    for (const [index,delay] of [1800,6000].entries()) {
+    const delays=sdk.platform==='mobile'?[1200,3800,8000,12500]:[1800,6000];
+    for (const [index,delay] of delays.entries()) {
       timers.push(setTimeout(()=>{
         if (sdk.isReady || readyFrame || typeof sdk.handshake!=='function') return;
         // Only probe known Discord ancestors with the SDK handshake. Bind
         // subsequent OAuth commands to the source that actually replies.
-        const target=candidates[Math.min(index,candidates.length-1)];
+        const target=candidates.length ? candidates[index % candidates.length] : null;
         if (target && (sdk.source!==target[0] || sdk.sourceOrigin!==target[1])) {
           [sdk.source,sdk.sourceOrigin]=target;
           switched=true;
         }
-        progress('Esperando respuesta de Discord · intento '+(index+2)+' de 3…');
+        progress('Esperando respuesta de Discord · intento '+(index+2)+' de '+(delays.length+1)+'…');
         // Re-send only the initial handshake. Never repeat OAuth or create another SDK.
         try { sdk.handshake(); } catch { rejectConnection(new Error('No se pudo contactar con la ventana de Discord')); }
       },delay));
@@ -67,7 +80,7 @@ export async function connect(sdk, progress, timeout=15000) {
         unexpected?'D05 · Llegaron mensajes de una ventana no reconocida':
         malformed?'D06 · Discord envió un mensaje con formato inesperado':
         switched?'D04 · La ventana de Discord no respondió tras cambiar de destino':
-        'D01 · Discord no respondió a los tres intentos de conexión';
+        'D01 · Discord no respondió a los intentos de conexión';
       rejectConnection(new Error(reason+' · '+context));
     },timeout));
     await Promise.race([sdk.ready(),failure]);

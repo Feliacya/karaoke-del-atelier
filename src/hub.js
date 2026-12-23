@@ -7,6 +7,11 @@ const bar = select('nav');
 const status = select('#status');
 const retry = select('#retry');
 let sdk;
+const web=window.top===window && location.origin==='https://atelierdepeluches.com';
+function showMenu() {
+  status.textContent=web?'Elige una actividad para abrirla en la web':'Elige una actividad';
+  select('form').hidden=select('section').hidden=select('#external').hidden=false;
+}
 
 let phase;
 async function step(label,run,ms=12000) {
@@ -20,6 +25,7 @@ async function step(label,run,ms=12000) {
   } finally { clearTimeout(timer); }
 }
 async function start() {
+  if (web) return showMenu();
   phase='Abre Cami desde una actividad de Discord';
   const clientId=/^(\d{17,20})\.discordsays\.com$/.exec(location.hostname)?.[1];
   if (!clientId || window.parent===window) throw new Error();
@@ -56,13 +62,14 @@ async function start() {
     if (session.status===401) phase='El navegador no conservó la sesión de la actividad';
     if (!session.ok || !(await session.json()).active) throw new Error();
   });
-  status.textContent='Elige una actividad';
-  select('form').hidden=select('section').hidden=select('#external').hidden=false;
+  showMenu();
 }
 
 select('#external').onclick=async()=>{
   try {
-    await sdk.commands.openExternalLink({url:'https://www.roblox.com/es/games/118284977239117/Atelier-de-Peluches'});
+    const url='https://www.roblox.com/es/games/118284977239117/Atelier-de-Peluches';
+    if (web) return location.assign(url);
+    await sdk.commands.openExternalLink({url});
   } catch { status.textContent='No se pudo abrir Roblox.'; }
 };
 for (const button of document.querySelectorAll('[data-game]')) {
@@ -86,6 +93,7 @@ function openGame(button,code) {
   frame.title=button.childNodes[1].textContent;
   frame.allow='fullscreen; autoplay; clipboard-write';
   frame.src=game==='cine'?'/cine':'/juegos?modo='+game+(code?'&sala='+code:'');
+  if (web) return location.assign(frame.src);
   select('nav strong').textContent=frame.title;
   menu.hidden=true;
   bar.hidden=false;
