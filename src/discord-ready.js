@@ -1,0 +1,50 @@
+// DiscordSDK 2.5 selects parent.opener for popouts. A browser tab opened by
+// another page can also have an opener. Only switch to a verified Discord host.
+const hosts = new Set(['https://discord.com','https://ptb.discord.com','https://canary.discord.com',
+  'https://discordapp.com','https://ptb.discordapp.com','https://canary.discordapp.com']);
+
+export async function connect(sdk, progress, timeout=15000) {
+  let received=false, readyFrame=false, switched=false;
+  const parentOrigin=location.ancestorOrigins?.[0] || (document.referrer && new URL(document.referrer).origin);
+  const timers=[];
+  let rejectConnection;
+  const failure=new Promise((_,reject)=>{rejectConnection=reject;});
+  function observe(event) {
+    if (event.source!==sdk.source || !hosts.has(event.origin) || !Array.isArray(event.data)) return;
+    const [op,frame]=event.data;
+    received=true;
+    if (op===2 || (op===1 && frame?.evt==='ERROR')) {
+      const code=op===2 ? frame?.code : frame?.data?.code;
+      rejectConnection(Object.assign(new Error('Discord cerró o rechazó la conexión'),{code}));
+    }
+    if (op===1 && frame?.evt==='READY') readyFrame=true;
+  }
+  window.addEventListener('message',observe);
+  try {
+    for (const [index,delay] of [1800,6000].entries()) {
+      timers.push(setTimeout(()=>{
+        if (sdk.isReady || readyFrame || typeof sdk.handshake!=='function') return;
+        if (!received && hosts.has(parentOrigin) && window.parent!==window &&
+            (sdk.source!==window.parent || sdk.sourceOrigin!==parentOrigin)) {
+          sdk.source=window.parent;
+          sdk.sourceOrigin=parentOrigin;
+          switched=true;
+        }
+        progress('Esperando respuesta de Discord · intento '+(index+2)+' de 3…');
+        // Re-send only the initial handshake. Never repeat OAuth or create another SDK.
+        try { sdk.handshake(); } catch { rejectConnection(new Error('No se pudo contactar con la ventana de Discord')); }
+      },delay));
+    }
+    timers.push(setTimeout(()=>{
+      const reason=readyFrame?'D03 · El SDK no reconoció la respuesta READY de Discord':
+        received?'D02 · Discord respondió sin completar la conexión':
+        switched?'D04 · La ventana de Discord no respondió tras cambiar de destino':
+        'D01 · Discord no respondió a los tres intentos de conexión';
+      rejectConnection(new Error(reason));
+    },timeout));
+    await Promise.race([sdk.ready(),failure]);
+  } finally {
+    timers.forEach(clearTimeout);
+    window.removeEventListener('message',observe);
+  }
+}

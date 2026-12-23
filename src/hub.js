@@ -1,3 +1,4 @@
+import { connect } from './discord-ready.js';
 import { DiscordSDK } from '@discord/embedded-app-sdk';
 
 const select = selector => document.querySelector(selector);
@@ -19,15 +20,20 @@ async function step(label,run,ms=12000) {
   } finally { clearTimeout(timer); }
 }
 async function start() {
-  const {clientId}=await step('Cargando configuración',async()=>{
+  phase='Abre Cami desde una actividad de Discord';
+  const clientId=/^(\d{17,20})\.discordsays\.com$/.exec(location.hostname)?.[1];
+  if (!clientId || window.parent===window) throw new Error();
+  phase='Discord no proporcionó los datos necesarios para abrir la actividad';
+  sdk=new DiscordSDK(clientId,{disableConsoleLogOverride:true});
+  try {
+    await connect(sdk,text=>{status.textContent=text;});
+  } catch (error) {
+    phase=error.message;
+    throw error;
+  }
+  await step('Comprobando la aplicación de Cami',async()=>{
     const config=await fetch('/api/cine/config',{cache:'no-store',signal:AbortSignal.timeout(10000)});
-    if (!config.ok) throw new Error();
-    return config.json();
-  });
-  await step('Conectando con Discord',async()=>{
-    if (location.hostname!==clientId+'.discordsays.com') throw new Error();
-    sdk=new DiscordSDK(clientId);
-    await sdk.ready();
+    if (!config.ok || (await config.json()).clientId!==clientId) throw new Error();
   });
   const {code}=await step('Esperando autorización',()=>sdk.commands.authorize({
     client_id:clientId,response_type:'code',scope:['identify'],prompt:'none',state:crypto.randomUUID()
