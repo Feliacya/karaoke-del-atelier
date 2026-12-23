@@ -276,11 +276,13 @@ export async function discordRoute(request, env, url) {
 
 // A spectator grant is deliberately separate from a portal login. It cannot manage the show.
 export async function cinemaLogin(request, env) {
-  const fail = () => json({error:'No se pudo validar tu acceso al Cine del Atelier.'}, 403);
-  if (discordMode(env) !== 'discord' || request.headers.get('Content-Type') !== 'application/json') return fail();
+  let stage = 'solicitud';
+  const fail = () => json({error:'No se pudo validar el acceso al Atelier.',stage}, 403);
+  if (discordMode(env) !== 'discord' || request.headers.get('Content-Type')?.split(';')[0].trim().toLowerCase() !== 'application/json') return fail();
   try {
     const {code} = await request.json();
     if (typeof code !== 'string' || !code || code.length > 512) return fail();
+    stage = 'intercambio';
     const token = await fetch(api + '/oauth2/token', {
       method:'POST', redirect:'error', signal:AbortSignal.timeout(8000),
       body:new URLSearchParams({client_id:env.DISCORD_CLIENT_ID, client_secret:env.DISCORD_CLIENT_SECRET,
@@ -288,13 +290,17 @@ export async function cinemaLogin(request, env) {
     });
     if (!token.ok) return fail();
     const {access_token, scope} = await token.json();
-    if (!access_token || scope !== 'identify') return fail();
+    stage = 'permisos';
+    if (!access_token || typeof scope !== 'string' || !scope.split(/\s+/).includes('identify')) return fail();
+    stage = 'identidad';
     const me = await fetch(api + '/users/@me', {headers:{Authorization:'Bearer '+access_token}, signal:AbortSignal.timeout(5000)});
     if (!me.ok) return fail();
     const {id} = await me.json();
     if (!snowflake.test(id)) return fail();
+    stage = 'membresía';
     const member = await memberOf(id,env);
     if (!member.ok || (await member.json()).pending) return fail();
+    stage = 'sesión';
     const exp = Date.now() + 4 * 3600000;
     const grant = await seal({kind:'cinema', id, exp, sid:crypto.randomUUID()}, env);
     const response = json({access_token}, 200);
