@@ -53,3 +53,20 @@ test('nested Discord Activity binds commands to the responding Discord ancestor'
     assert.equal(sdk.sourceOrigin,relay?shell:'https://discord.com');
   }
 });
+
+test('mobile finds the Discord ancestor between shell and outer frame',async t=>{
+  t.mock.timers.enable({apis:['setTimeout']});
+  const clientId='1570951981105684540',shell='https://shell.'+clientId+'.discordsays.com';
+  const middle={},parent={parent:middle};
+  globalThis.window=Object.assign(new EventTarget(),{parent,top:{}});
+  globalThis.location={ancestorOrigins:[shell,'https://discord.com','https://example.org']};
+  t.after(()=>{delete globalThis.window;delete globalThis.location;});
+  const ready=Promise.withResolvers();
+  const sdk={platform:'mobile',clientId,source:parent,sourceOrigin:shell,ready:()=>ready.promise,handshake(){}};
+  const pending=connect(sdk,()=>{});
+  t.mock.timers.tick(4000);
+  assert.equal(sdk.source,middle);
+  assert.equal(sdk.sourceOrigin,'https://discord.com');
+  ready.resolve();
+  await pending;
+});

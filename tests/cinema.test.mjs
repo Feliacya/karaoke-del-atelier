@@ -156,3 +156,25 @@ test('the web booth checks the role, origin and login before issuing internal au
   assert.ok((await call('part')).ok);
   assert.equal(forwarded,2);
 });
+
+test('Activity exchange follows Discord form encoding and redacts OAuth failures',async t=>{
+  const id='123456789012345678';
+  const env={ATELIER_ORIGIN:'https://atelier.test',ATELIER_SESSION_SECRET:'s'.repeat(40),
+    DISCORD_CLIENT_ID:id,DISCORD_CLIENT_SECRET:'secret',DISCORD_GUILD_ID:id,DISCORD_BOT_TOKEN:'bot'};
+  let reason,request;
+  t.mock.method(globalThis,'fetch',async (url,init)=>{
+    request=new Request(url,init);
+    return Response.json({error:reason,error_description:'sensitive'},{status:400});
+  });
+  for(const [error,tag] of [['invalid_client','E03'],['invalid_grant','E04'],['invalid_request','E05']]){
+    reason=error;
+    const response=await cinemaLogin(new Request('https://atelier.test/cine-activity/api/cine/login',
+      {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({code:'a+b'})}),env);
+    assert.equal(request.url,'https://discord.com/api/oauth2/token');
+    assert.equal(request.headers.get('content-type'),'application/x-www-form-urlencoded');
+    assert.equal((await request.formData()).get('code'),'a+b');
+    const data=await response.json();
+    assert.ok(data.stage.startsWith(tag));
+    assert.ok(!JSON.stringify(data).includes('sensitive'));
+  }
+});
