@@ -4,20 +4,9 @@ import { allowed, network, slowDown } from './traffic.js';
 
 const fail = (error,status=403)=>Response.json({error},{status});
 export async function cinemaRoute(request, env, url) {
-  // The Activity maps / to atelierdepeluches.com/cine-activity. Only expose the player here.
+  // The Activity maps / to atelierdepeluches.com/cine-activity. Only expose viewer operations here.
   const embedded = url.pathname.startsWith('/cine-activity');
   const path = embedded ? url.pathname.slice('/cine-activity'.length) : url.pathname;
-  if (embedded && path === '/atelier/fonts/fredoka-600.woff2') return env.ASSETS.fetch(new URL(path,url));
-  if (embedded && /^\/cine-static\/(player\.js|player\.css)$/.test(path)) {
-    return env.ASSETS.fetch(new URL(path,url));
-  }
-  if (embedded && (path === '' || path === '/')) {
-    const page = await env.ASSETS.fetch(new URL('/cine',url));
-    const headers = new Headers(page.headers);
-    headers.delete('X-Frame-Options');
-    headers.set('Content-Security-Policy', "default-src 'self'; frame-ancestors https://discord.com https://*.discord.com https://*.discordsays.com; base-uri 'none'; object-src 'none'; media-src 'self' blob:; style-src 'self' 'unsafe-inline'");
-    return new Response(page.body,{status:page.status,headers});
-  }
   const op = path.slice('/api/cine'.length);
   if (!path.startsWith('/api/cine/') || !['/config','/login','/state','/media','/control','/begin','/part','/finish','/cancel','/manager'].includes(op))
     return fail('Ruta desconocida.',404);

@@ -18,3 +18,12 @@ Una función compartida para todos los miembros del Atelier. Los vídeos se repr
 - Prueba pausa, cambio de posición, cambio de orden, salto, retirada y avance automático. El cliente consulta el reloj cada dos segundos. Puede haber una demora adicional con conexiones lentas. Comprueba los saltos cerca del final de una película grande a través del proxy real de Discord.
 - Cierra la cabina y comprueba que la sesión continúa. Terminar función vacía la cola y conserva los archivos. Para borrar un archivo, retíralo de la cola y confirma Eliminar en la biblioteca.
 - Revisa que un miembro corriente no vea los controles, que la Activity no permita cambios y que un usuario sin sesión no pueda obtener el vídeo. El acceso privado no impide que un espectador guarde el contenido recibido.
+
+## Menú de actividades
+
+Conserva el mapeo raíz anterior. El SDK permanece en el menú mientras se abre el cine o una partida en un marco del mismo origen. El botón «Actividades» cierra ese marco y desconecta al jugador. La función de cine sigue siendo única para el Atelier. Las partidas comparten el directorio y los identificadores de la web, sin crear otra sala por canal de voz.
+
+- Prueba Bingo con una cuenta Plushmaker y otra sin permisos de creación. Comprueba también Thinkie, Unicarta, Dibujar (incluido teléfono) y Rankear con una imagen. Verifica en Discord si el cliente admite vídeos externos de YouTube.
+- Crea una sala privada en la web, pega el enlace en el menú de Cami y comprueba la vuelta desde otro dispositivo. Prueba también la invitación en sentido inverso.
+- Karaoke permanece en la web. Roblox usa el diálogo de enlace externo de Discord. La cabina de cine sigue en la página de Plushmaker.
+- El límite de participantes de la Activity en el portal de Discord es independiente de la capacidad de cada sala.

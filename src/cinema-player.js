@@ -1,4 +1,3 @@
-import { DiscordSDK } from '@discord/embedded-app-sdk';
 
 const $ = id => document.getElementById(id);
 const video = $('film');
@@ -17,14 +16,6 @@ async function api(path, options={}) {
   return data;
 }
 const post = (path,body) => api(path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
-async function authenticate() {
-  const {clientId} = await api('config');
-  const sdk = new DiscordSDK(clientId);
-  await sdk.ready();
-  const {code} = await sdk.commands.authorize({client_id:clientId,response_type:'code',scope:['identify']});
-  const {access_token} = await post('login',{code});
-  await sdk.commands.authenticate({access_token});
-}
 function button(label, run) {
   const b=document.createElement('button');
   b.type='button';
@@ -225,8 +216,7 @@ setInterval(()=>{
   if (film && !$('seek').matches(':active')) $('seek').value=target();
 },500);
 async function start() {
-  if (embedded) await authenticate();
-  else await refresh(true);
+  if (!embedded) await refresh(true);
   await refresh();
   setInterval(()=>refresh(),2000);
   setInterval(()=>{if(manager && !upload && !polling && !busy) refresh(true);},30000);

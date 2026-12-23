@@ -1,3 +1,4 @@
+import {activityRoute} from '../src/activity.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {programme, control, sync} from '../src/cinema.js';
@@ -90,6 +91,22 @@ test('activity session requires Discord membership, never grants portal or proje
   const cookie=response.headers.get('set-cookie').split(';')[0];
   const url=new URL('https://atelier.test/cine-activity/api/cine/control');
   const request=new Request(url,{method:'POST',headers:{cookie,'X-Cinema-Manager':'1'}});
+  env.SESSION_REVOCATIONS={getByName:()=>({active:async()=>true})};
+  const game=(path,method='GET',origin='https://'+id+'.discordsays.com',auth=cookie)=>{
+    const target=new URL('https://atelier.test/cine-activity'+path);
+    return activityRoute(new Request(target,{method,headers:{cookie:auth,origin}}),env,target,async inner=>{
+      assert.equal(inner.headers.has('Cookie'),false);
+      assert.equal((await discordIdentity(inner,env)).user.id,id);
+      return new Response('ok');
+    });
+  };
+  for(const path of ['/api/session','/live','/api/juegos/salas','/api/juegos/bingo/permisos'])
+    assert.equal((await game(path)).status,200);
+  assert.equal((await game('/api/juegos/imagen','POST')).status,200);
+  assert.equal((await game('/live','GET','https://other.test')).status,403);
+  assert.equal((await game('/api/session','GET',undefined,'')).status,401);
+  for (const path of ['/api/juegos/video','/api/cami/cuenta','/plushmaker','/auth/discord'])
+    assert.equal((await game(path)).status,404);
   assert.equal(await cinemaViewer(request,env),id);
   assert.equal((await discordIdentity(request,env)).user,undefined);
   assert.equal((await cinemaRoute(request,env,url)).status,401);

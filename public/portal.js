@@ -1,4 +1,5 @@
 'use strict';
+if (location.hostname.endsWith(".discordsays.com")) document.documentElement.classList.add("activity");
 
 const find = id => document.getElementById(id);
 const path = location.pathname;
@@ -2391,4 +2392,4 @@ async function boot() {
   document.dispatchEvent(new CustomEvent('atelier:account', { detail: account }));
   await renderPage(account, initialRanking);
 }
-boot();
+if (!location.hostname.endsWith('.discordsays.com')) boot();

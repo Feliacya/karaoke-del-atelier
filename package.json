@@ -6,7 +6,7 @@
 		"deploy": "wrangler deploy",
 		"dev": "wrangler dev",
 		"start": "wrangler dev",
-		"build:cine": "esbuild src/cinema-player.js --bundle --minify --format=esm --outfile=public/cine-static/player.js"
+		"build:cine": "esbuild src/cinema-player.js --bundle --minify --format=esm --outfile=public/cine-static/player.js && esbuild src/hub.js --bundle --minify --format=esm --outfile=public/cine-static/hub.js"
 	},
 	"devDependencies": {
 		"esbuild": "^0.28.2",

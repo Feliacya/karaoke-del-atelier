@@ -116,7 +116,17 @@ function identity(user, member) {
 
 const recentMembers = new Map();
 
+// Only the allowlisted internal game request receives this grant.
+const activitySessions = new WeakMap();
+export async function activityGrant(request, internal, env) {
+  if (discordMode(env) !== 'discord') return false;
+  const grant = await unseal(cookie(request, 'atelier-cine'), env);
+  if (grant?.kind !== 'cinema' || !snowflake.test(grant.id) || !grant.sid || !(grant.exp > Date.now())) return false;
+  activitySessions.set(internal, {id:grant.sid, userId:grant.id, exp:grant.exp});
+  return true;
+}
 async function loginGrant(request, env) {
+  if (activitySessions.has(request)) return activitySessions.get(request);
   const session = await unseal(cookie(request, sessionCookie), env);
   if (session?.kind !== 'session' || !snowflake.test(session.userId) ||
       !Number.isSafeInteger(session.exp)) return null;
@@ -286,7 +296,7 @@ export async function cinemaLogin(request, env) {
     const member = await memberOf(id,env);
     if (!member.ok || (await member.json()).pending) return fail();
     const exp = Date.now() + 4 * 3600000;
-    const grant = await seal({kind:'cinema', id, exp}, env);
+    const grant = await seal({kind:'cinema', id, exp, sid:crypto.randomUUID()}, env);
     const response = json({access_token}, 200);
     response.headers.set('Set-Cookie', 'atelier-cine='+grant+'; Domain='+env.DISCORD_CLIENT_ID+
       '.discordsays.com; Path=/; Secure; HttpOnly; SameSite=None; Partitioned; Max-Age=14400');
