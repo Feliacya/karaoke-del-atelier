@@ -1,4 +1,5 @@
 'use strict';
+if (location.hostname.endsWith(".discordsays.com")) document.documentElement.classList.add("activity");
 
 const find = id => document.getElementById(id);
 const path = location.pathname;
@@ -2285,7 +2286,11 @@ async function plushmakerTools(body) {
     category.disabled = add.disabled = true;
     galleryStatus.textContent = 'No hay categorías disponibles.';
   }
-  body.append(webhook, gallery);
+  const cinema = make('section', '', 'card plushmaker-card');
+  const booth = make('a', 'Abrir cabina de cine', 'primary');
+  booth.href = '/cine';
+  cinema.append(make('h2', 'Cine del Atelier'), make('p', 'Prepara la cola y dirige la función en Discord.'), booth);
+  body.append(cinema, webhook, gallery);
   await loadCategory();
 }
 
@@ -2387,4 +2392,4 @@ async function boot() {
   document.dispatchEvent(new CustomEvent('atelier:account', { detail: account }));
   await renderPage(account, initialRanking);
 }
-boot();
+if (!location.hostname.endsWith('.discordsays.com')) boot();

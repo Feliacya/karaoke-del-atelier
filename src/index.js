@@ -1,3 +1,6 @@
+import { activityRoute } from './activity.js';
+import { cinemaRoute } from './cinema-route.js';
+export { CinemaRoom } from './cinema-room.js';
 import { actionAllowed, allowed, entrance, network, roomAdmission, slowDown } from './traffic.js';
 import { bingoPermission, bingoAccess } from './bingo-access.js';
 import { createBingo, advanceBingo, bingoInput, bingoSync, bingoView, joinBingo } from './bingo.js';
@@ -26,23 +29,28 @@ export default {
     const h = result.headers;
     if (request.url.startsWith('https:')) h.set('Strict-Transport-Security','max-age=31536000');
     h.set('X-Content-Type-Options','nosniff');
-    if (new URL(request.url).pathname.startsWith('/api/')) {
+    const path = new URL(request.url).pathname;
+    if (path.startsWith('/api/cine/') || path.startsWith('/cine-activity/')) h.set('Cache-Control','private, no-store');
+    if (path.startsWith('/api/') || path.startsWith('/cine-activity/api/')) {
       h.set('Content-Security-Policy', "default-src 'none'; sandbox; frame-ancestors 'none'; base-uri 'none'");
       h.set('Cross-Origin-Resource-Policy', 'same-origin');
       h.set('Referrer-Policy','no-referrer');
     }
     if (!h.has('Referrer-Policy')) h.set('Referrer-Policy','strict-origin-when-cross-origin');
-    if (!h.has('X-Frame-Options')) h.set('X-Frame-Options','SAMEORIGIN');
+    if (!/^\/cine-activity(?:\/(?:juegos|thinkie-escenario|cine)?)?$/.test(path) && !h.has('X-Frame-Options')) h.set('X-Frame-Options','SAMEORIGIN');
     if (!h.has('Permissions-Policy')) h.set('Permissions-Policy','camera=(), geolocation=(), microphone=(self), display-capture=()');
     return result;
   }
 };
 
 const routes = {
-  async fetch(request, env, ctx) {
+  async fetch(request, env, ctx, activity = false) {
     const url = new URL(request.url);
+    if (/^\/cine-activity(?:\/|$)/.test(url.pathname) && !url.pathname.startsWith('/cine-activity/api/cine/'))
+      return activityRoute(request,env,url,inner=>routes.fetch(inner,env,ctx,true));
     const limited = await entrance(request, env, url.pathname);
     if (limited) return limited;
+    if (/^\/(?:cine-activity(?:\/|$)|api\/cine\/)/.test(url.pathname)) return cinemaRoute(request,env,url);
     if (url.pathname === '/api/portada' || url.pathname.startsWith('/api/portada/')) return homepageRoute(request, env, url);
     if (url.pathname.startsWith('/api/cami/')) return camiRoute(request, env, url);
     if (/^\/(?:cuenta|ajustes|rankings|comandos|roles|boosters|tienda|saldo|niveles|plushmaker|perfil\/[0-9]{17,20})$/.test(url.pathname)) {
@@ -76,7 +84,7 @@ const routes = {
       }
       const listed = await directory(env).fetch('https://rooms.internal/directory');
       const { rooms } = await listed.json();
-      const listings = visibleRooms(rooms, account);
+      const listings = visibleRooms(activity ? rooms.filter(r=>r.mode !== 'karaoke') : rooms, account);
       return Response.json({ rooms: listings },
         { headers: { 'Cache-Control': 'private, no-store' } });
     }
@@ -146,6 +154,7 @@ const routes = {
     if (denied) return denied;
     const forwarded = new Request(url, request);
     forwarded.headers.delete('Cookie');
+    forwarded.headers.set('x-activity', activity ? '1' : '0');
     forwarded.headers.delete('x-atelier-user');
     forwarded.headers.delete('x-room-grant');
     if (account.grant) forwarded.headers.set('x-room-grant', JSON.stringify(account.grant));
@@ -354,6 +363,7 @@ export class KaraokeRoom extends DurableObject {
     this.ctx.acceptWebSocket(server);
     server.serializeAttachment({
       code: url.searchParams.get('code'),
+      activity: request.headers.get('x-activity') === '1',
       clientKey: request.headers.get('x-room-client'),
       grant: JSON.parse(request.headers.get('x-room-grant') || 'null'),
       checkedAt: Date.now(),
@@ -593,6 +603,9 @@ export class KaraokeRoom extends DurableObject {
     if (session.id && (!room || this.activeId(room, socket) !== session.id))
       return socket.close(4001, 'Conexión anterior');
     if (!member) {
+      if (session.activity && (msg.type === 'create' ? !msg.mode || msg.mode === 'karaoke' :
+          room && !(room.bingo || room.top || room.stitch || room.thinkie || room.drawing)))
+        return fail('Karaoke solo está disponible en la web.');
       if (room?.excluded?.has(session.identity?.id)) return socket.close(4007, 'Acceso retirado');
       if (msg.type === 'resume') {
         const restored = room?.members.get(msg.id);

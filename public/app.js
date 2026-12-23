@@ -1,6 +1,10 @@
 'use strict';
 
 const $ = id => document.getElementById(id);
+function invitationUrl() {
+  return location.hostname.endsWith('.discordsays.com')
+    ? 'https://atelierdepeluches.com'+location.pathname+location.search : location.href;
+}
 let roomCode = new URLSearchParams(location.search).get('sala');
 let joiningRoom;
 let lobbyTimer;
@@ -152,7 +156,7 @@ window.addEventListener('message', event => {
     send(type, { choice, help, token });
   }
   if (type === 'thinkie-share') {
-    thinkieFrame.contentWindow.postMessage({ type: 'thinkie-link', link: location.href }, location.origin);
+    thinkieFrame.contentWindow.postMessage({ type: 'thinkie-link', link: invitationUrl() }, location.origin);
   }
   if (type === 'thinkie-exit') {
     forgetSession(roomCode);
@@ -613,10 +617,10 @@ async function refreshRooms() {
 
 $('private-room-link').onclick = async () => {
   try {
-    await navigator.clipboard.writeText(location.href);
+    await navigator.clipboard.writeText(invitationUrl());
     notice('Enlace privado copiado.');
   } catch {
-    window.prompt('Copia este enlace privado', location.href);
+    window.prompt('Copia este enlace privado', invitationUrl());
   }
 };
 

@@ -1434,3 +1434,6 @@ body:has(#bingo:not([hidden])) main{width:100%;max-width:none;margin:0;padding:0
 /* Private guidance for a ticket received after the round began. */
 #bingo-own-card .bingo-cell.late-pending{background:#ffe6a6;color:#563c16;outline:3px solid #b98524;outline-offset:-4px}
 #bingo-own-card .bingo-cell.late-pending:focus-visible{outline-color:#fff0c0;outline-offset:1px}
+
+html.activity #mode-karaoke, html.activity #mode-roblox,
+html.activity #site-header, html.activity footer, html.activity #game-login-link {display:none!important}

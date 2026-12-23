@@ -165,3 +165,6 @@ dist
 .env*
 !.env.example
 .wrangler/
+
+/public/cine-static/player.js
+/public/cine-static/hub.js

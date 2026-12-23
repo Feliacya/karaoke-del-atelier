@@ -1,8 +1,10 @@
 {
   "name": "karaoke-del-atelier",
+  "build": {"command":"npm run build:cine"},
   "main": "src/index.js",
   "keep_vars": true,
   "compatibility_date": "2026-12-08",
+  "r2_buckets": [{"binding":"FILMS","bucket_name":"atelier-cine-privado"}],
   "migrations": [
     {
       "new_sqlite_classes": [
@@ -21,10 +23,12 @@
       "new_sqlite_classes": [
         "SessionRevocation"
       ]
-    }
+    },
+    {"tag":"v4","new_sqlite_classes":["CinemaRoom"]}
   ],
   "durable_objects": {
     "bindings": [
+      {"name":"CINEMA","class_name":"CinemaRoom"},
       {
         "class_name": "KaraokeRoom",
         "name": "ROOMS"
@@ -56,6 +60,7 @@
     "binding": "ASSETS",
     "run_worker_first": [
       "/",
+      "/cine-activity", "/cine-activity/*",
       "/live",
       "/juegos",
       "/juegos/",

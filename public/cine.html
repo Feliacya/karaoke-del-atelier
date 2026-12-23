@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <title>Cine del Atelier</title>
+  <link rel="stylesheet" href="/cine-static/player.css">
+  <script type="module" src="/cine-static/player.js"></script>
+</head>
+<body>
+<header><h1><span>✦</span> Cine del Atelier</h1><a id="back" href="/plushmaker" hidden>Volver al panel</a></header>
+<main>
+<section class="stage">
+  <div class="screen" id="screen">
+    <div id="curtain"><div class="stars">✧　✦　✧</div><h2>Próxima función</h2><p id="empty">Conectando con la sala…</p></div>
+    <video id="film" playsinline preload="auto" hidden></video>
+    <button id="join" class="gold" hidden>Entrar a la función</button>
+  </div>
+  <div class="bar"><strong id="status" role="status">Conectando…</strong><span id="time"></span>
+    <label>Volumen <input id="volume" type="range" min="0" max="1" step=".01" value=".7"></label>
+    <button id="full">Ampliar</button>
+  </div>
+  <h2 id="title">Cartelera</h2>
+  <p id="problem" role="alert"></p>
+  <a id="login" href="/auth/discord?volver=/cine" hidden>Iniciar sesión con Discord</a>
+  <div id="controls" hidden>
+    <input type="range" id="seek" aria-label="Posición de la película" step=".1" min="0" value="0">
+    <div class="bar"><button class="gold" id="play">Reproducir</button><button id="next">Saltar</button><button id="end">Terminar función</button></div>
+  </div>
+  <section class="card"><h3>A continuación</h3><div id="queue"></div></section>
+</section>
+<aside id="booth" hidden>
+  <div class="card">
+    <small>PLUSHMAKER</small><h2>Cabina de cine</h2>
+    <form id="upload">
+      <label>Vídeo<input type="file" id="file" accept="video/mp4,video/webm" required></label>
+      <label>Título<input type="text" id="name" required maxlength="100" placeholder="Nombre de la película"></label>
+      <p>MP4 o WebM · Hasta 16 GiB. Para mayor compatibilidad usa MP4 con H.264 y AAC.</p>
+      <button class="gold" id="submit">Subir a la biblioteca</button>
+      <progress id="progress" max="1" value="0" hidden></progress>
+    </form>
+    <p role="status" id="notice"></p>
+    <button id="cancel" hidden>Cancelar subida</button>
+  </div>
+  <section class="card"><h3>Biblioteca</h3><div id="library"></div></section>
+</aside>
+</main>
+</body></html>
