@@ -1,3 +1,5 @@
+import { cinemaRoute } from './cinema-route.js';
+export { CinemaRoom } from './cinema-room.js';
 import { actionAllowed, allowed, entrance, network, roomAdmission, slowDown } from './traffic.js';
 import { bingoPermission, bingoAccess } from './bingo-access.js';
 import { createBingo, advanceBingo, bingoInput, bingoSync, bingoView, joinBingo } from './bingo.js';
@@ -26,13 +28,15 @@ export default {
     const h = result.headers;
     if (request.url.startsWith('https:')) h.set('Strict-Transport-Security','max-age=31536000');
     h.set('X-Content-Type-Options','nosniff');
-    if (new URL(request.url).pathname.startsWith('/api/')) {
+    const path = new URL(request.url).pathname;
+    if (path.startsWith('/api/cine/') || path.startsWith('/cine-activity/')) h.set('Cache-Control','private, no-store');
+    if (path.startsWith('/api/') || path.startsWith('/cine-activity/api/')) {
       h.set('Content-Security-Policy', "default-src 'none'; sandbox; frame-ancestors 'none'; base-uri 'none'");
       h.set('Cross-Origin-Resource-Policy', 'same-origin');
       h.set('Referrer-Policy','no-referrer');
     }
     if (!h.has('Referrer-Policy')) h.set('Referrer-Policy','strict-origin-when-cross-origin');
-    if (!h.has('X-Frame-Options')) h.set('X-Frame-Options','SAMEORIGIN');
+    if (!/^\/cine-activity\/?$/.test(path) && !h.has('X-Frame-Options')) h.set('X-Frame-Options','SAMEORIGIN');
     if (!h.has('Permissions-Policy')) h.set('Permissions-Policy','camera=(), geolocation=(), microphone=(self), display-capture=()');
     return result;
   }
@@ -43,6 +47,7 @@ const routes = {
     const url = new URL(request.url);
     const limited = await entrance(request, env, url.pathname);
     if (limited) return limited;
+    if (/^\/(?:cine-activity(?:\/|$)|api\/cine\/)/.test(url.pathname)) return cinemaRoute(request,env,url);
     if (url.pathname === '/api/portada' || url.pathname.startsWith('/api/portada/')) return homepageRoute(request, env, url);
     if (url.pathname.startsWith('/api/cami/')) return camiRoute(request, env, url);
     if (/^\/(?:cuenta|ajustes|rankings|comandos|roles|boosters|tienda|saldo|niveles|plushmaker|perfil\/[0-9]{17,20})$/.test(url.pathname)) {
