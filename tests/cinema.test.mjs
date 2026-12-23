@@ -77,13 +77,13 @@ test('activity session requires Discord membership, never grants portal or proje
   let member=false;
   t.mock.method(globalThis,'fetch',async input=>{
     const path=new URL(input).pathname;
-    if(path.endsWith('/oauth2/token')) return Response.json({access_token:'test',scope:'identify'});
+    if(path.endsWith('/oauth2/token')) return Response.json({access_token:'test',scope:'identify applications.commands'});
     if(path.endsWith('/users/@me')) return Response.json({id});
     if(path.endsWith('/members/'+id)) return Response.json({user:{id}},{status:member?200:404});
     throw Error('Unexpected request');
   });
   const login=()=>cinemaLogin(new Request('https://atelier.test/cine-activity/api/cine/login',
-    {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({code:'test'})}),env);
+    {method:'POST',headers:{'Content-Type':'application/json; charset=utf-8'},body:JSON.stringify({code:'test'})}),env);
   assert.equal((await login()).status,403);
   member=true;
   const response=await login();
@@ -100,6 +100,8 @@ test('activity session requires Discord membership, never grants portal or proje
       return new Response('ok');
     });
   };
+  assert.deepEqual(await (await game('/api/session?check=1')).json(),{active:true});
+  assert.equal((await game('/api/session?check=1','GET',undefined,'')).status,401);
   for(const path of ['/api/session','/live','/api/juegos/salas','/api/juegos/bingo/permisos'])
     assert.equal((await game(path)).status,200);
   assert.equal((await game('/api/juegos/imagen','POST')).status,200);

@@ -33,6 +33,10 @@ export async function activityRoute(request,env,url,dispatch) {
   url.pathname=path;
   const internal=new Request(url,request);
   if (!await activityGrant(request,internal,env)) return Response.json({error:'Vuelve a abrir la actividad.'},{status:401});
+  // Membership was just verified at login. Avoid a second member lookup and
+  // a guild-wide roles request just to verify the partitioned cookie.
+  if (path==='/api/session' && url.searchParams.get('check')==='1')
+    return Response.json({active:true});
   internal.headers.delete('Cookie');
   internal.headers.set('Origin',url.origin);
   return dispatch(internal);

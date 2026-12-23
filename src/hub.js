@@ -7,21 +7,49 @@ const status = select('#status');
 const retry = select('#retry');
 let sdk;
 
+let phase;
+async function step(label,run,ms=12000) {
+  phase=label;
+  status.textContent=label+'…';
+  let timer;
+  try {
+    return await Promise.race([run(),new Promise((_,reject)=>{
+      timer=setTimeout(()=>reject(new Error('timeout')),ms);
+    })]);
+  } finally { clearTimeout(timer); }
+}
 async function start() {
-  const config = await fetch('/api/cine/config');
-  const {clientId} = await config.json();
-  if (location.hostname !== clientId+'.discordsays.com') throw new Error('Discord');
-  sdk = new DiscordSDK(clientId);
-  await sdk.ready();
-  const {code} = await sdk.commands.authorize({client_id:clientId,response_type:'code',scope:['identify']});
-  const login = await fetch('/api/cine/login',{
-    method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({code})
+  const {clientId}=await step('Cargando configuración',async()=>{
+    const config=await fetch('/api/cine/config',{cache:'no-store',signal:AbortSignal.timeout(10000)});
+    if (!config.ok) throw new Error();
+    return config.json();
   });
-  if (!login.ok) throw new Error('Acceso');
-  const {access_token} = await login.json();
-  await sdk.commands.authenticate({access_token});
-  const session = await fetch('/api/session',{cache:'no-store'});
-  if (!session.ok || !(await session.json()).user) throw new Error('Sesión');
+  await step('Conectando con Discord',async()=>{
+    if (location.hostname!==clientId+'.discordsays.com') throw new Error();
+    sdk=new DiscordSDK(clientId);
+    await sdk.ready();
+  });
+  const {code}=await step('Esperando autorización',()=>sdk.commands.authorize({
+    client_id:clientId,response_type:'code',scope:['identify'],prompt:'none',state:crypto.randomUUID()
+  }),90000);
+  const {access_token}=await step('Validando tu cuenta',async()=>{
+    const login=await fetch('/api/cine/login',{
+      method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({code}),
+      credentials:'include',signal:AbortSignal.timeout(23000)
+    });
+    const data=await login.json();
+    if (!login.ok || !data.access_token) {
+      phase='Validando tu cuenta · '+(data.stage || 'HTTP '+login.status);
+      throw new Error();
+    }
+    return data;
+  },25000);
+  await step('Confirmando con Discord',()=>sdk.commands.authenticate({access_token}),20000);
+  await step('Comprobando sesión',async()=>{
+    const session=await fetch('/api/session?check=1',{credentials:'include',cache:'no-store',signal:AbortSignal.timeout(10000)});
+    if (session.status===401) phase='El navegador no conservó la sesión de la actividad';
+    if (!session.ok || !(await session.json()).active) throw new Error();
+  });
   status.textContent='Elige una actividad';
   select('form').hidden=select('section').hidden=select('#external').hidden=false;
 }
@@ -64,7 +92,9 @@ function openGame(button,code) {
   };
 }
 retry.onclick=()=>location.reload();
-start().catch(()=>{
-  status.textContent='Abre la actividad en Discord y autoriza el acceso con tu cuenta del Atelier.';
+start().catch(error=>{
+  const reason=error?.message==='timeout'?'Tiempo agotado':'No se pudo entrar';
+  const detail=Number.isInteger(error?.code)?' · Discord '+error.code:'';
+  status.textContent=reason+' · '+phase+detail;
   retry.hidden=false;
 });
