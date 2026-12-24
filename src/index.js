@@ -10,7 +10,7 @@ import { DurableObject } from 'cloudflare:workers';
 import { atelierOrigin, discordIdentity, discordMode, discordRoute, sessionActive } from './discord.js';
 import { camiRoute } from './cami.js';
 import { homepageRoute } from './homepage.js';
-import { directory, drawInput, drawingHistory, games, matchesPassword, passwordHash, roomCode, roomCapacity, roomSummary, visibleRooms, visibleStrokes } from './game-rooms.js';
+import { directory, drawInput, drawingHistory, games, matchesPassword, passwordHash, roomCode, roomCapacity, roomMode, roomSummary, visibleRooms, visibleStrokes } from './game-rooms.js';
 import { advanceTelephone, roundTimes, telephoneInput, telephoneView } from './telephone.js';
 import { countLikes, createKaraokeContest, expireKaraoke, finishScore, karaokeInput, karaokeMicAllowed, karaokeView, publicResult, scoring, vote } from './scoring.js';
 import { advanceStitch, stitchInput, stitchView } from './stitch.js';
@@ -623,6 +623,8 @@ export class KaraokeRoom extends DurableObject {
       if (msg.type === 'join') {
         if (!session.joining || msg.code !== session.code) return fail('Enlace de sala inválido.');
         if (!room) return fail('Esta sala ya no está disponible.');
+        if (msg.fromActivity && msg.mode !== roomMode(room))
+          return fail('El enlace pertenece a otro juego.');
         if (room.visibility === 'friends') return fail('Crea una sala pública o privada para enviar un enlace nuevo.');
         if (room.password) {
           const attempts = this.passwordAttempts ??= new Map();
@@ -846,7 +848,7 @@ export class KaraokeRoom extends DurableObject {
       drawing: room.drawing?.mode === 'normal' ? { mode: 'normal' } : room.drawing && {
         ...room.drawing, strokes: visibleStrokes(room.drawing.strokes),
         history: drawingHistory(room.drawing.strokes, member.id)
-      }, mode: room.top ? 'tops' : room.drawing ? 'draw' : room.stitch ? 'stitch' : room.thinkie ? 'thinkie' : room.bingo ? 'bingo' : 'karaoke'
+      }, mode: roomMode(room)
     });
     this.queueTurnCredentials(socket, room, member);
   }

@@ -17,3 +17,27 @@ nav{height:40px;display:flex;align-items:center;justify-content:space-between;pa
 iframe{display:block;border:0;width:100%;height:calc(100dvh - 40px)}
 @media(max-width:560px){section{grid-template-columns:repeat(2,1fr);gap:8px}section button{padding:12px 4px}small{font-size:12px}}
 form{display:flex;gap:8px;margin:8px 0}input{min-width:0;flex:1;border-radius:12px;border:1px solid #965477;background:#210f21;color:white;padding:10px;font:16px system-ui}input::placeholder{color:#dcbacb}
+
+#game-panel{width:min(100%,580px);margin:0 auto}
+#catalog{color:#ffdfa3;margin-bottom:10px}
+#choices{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+#choices button,.room,details{border-radius:18px;background:#431f37;border:1px solid #915270}
+#choices button{padding:18px 8px;font-size:clamp(1rem,3vw,1.25rem)}
+#choices button:enabled:hover,.room button:enabled:hover{background:#793557}
+button:disabled{opacity:.62;cursor:default;outline:none}
+details{margin:12px 0;text-align:left;padding:12px 16px}
+summary{cursor:pointer;font:1rem Fredoka,system-ui}
+details label{display:grid;margin:12px 0 4px;gap:6px;font-size:14px}
+details select{border-radius:10px;padding:10px;background:#210f21;color:white;border:1px solid #965477;font-size:16px}
+#directory{margin-top:18px}
+.row{display:flex;justify-content:space-between;align-items:center;text-align:left;gap:10px}
+.row h2{font:1.15rem Fredoka,system-ui;margin:0}
+#refresh{color:#ffdfa3}
+.room{padding:12px 14px;margin:8px 0;overflow-wrap:anywhere;font-weight:600}
+.room button,form button{background:#ffd1e3;color:#572041;border-radius:12px;flex-shrink:0;padding-inline:16px}
+.room button:enabled:hover{color:white}
+#invite-error,#permission{color:#ffdfa3;font-size:14px}
+#result:empty,#invite-error:empty{display:none}
+@media(max-height:550px){main{padding-block:10px}.label{display:none}h1{font-size:1.65rem}#status{margin:6px}#choices button{padding:10px}#choices b{width:36px;height:36px;font-size:22px}}
+details label.protect{display:flex;align-items:center}
+.protect input{flex:none;accent-color:#ee89aa}

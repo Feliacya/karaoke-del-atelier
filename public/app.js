@@ -201,7 +201,7 @@ function connect(resume) {
   socket.onopen = () => {
     if (resume) send('resume', { id: resume.id, token: resume.token });
     else send(roomCode ? 'join' : 'create', {
-      name: preferredName, code: roomCode, ...topSettings(), visibility: $('room-visibility').value, roomTitle: $('room-name').value,
+      name: preferredName, code: roomCode, fromActivity: document.documentElement.classList.contains('activity-launch'), ...topSettings(), visibility: $('room-visibility').value, roomTitle: $('room-name').value,
       password: $('password-field').hidden ? '' : $('room-password').value
     });
   };
@@ -424,6 +424,46 @@ $('entry').addEventListener('submit', event => {
   connect(null);
 });
 
+function launchActivityRoom() {
+  if (!location.hash.startsWith('#launch=')) return false;
+  const key=location.hash.slice(8);
+  history.replaceState(null,'',location.pathname+location.search);
+  let intent;
+  try {
+    intent=JSON.parse(sessionStorage.getItem('atelier:launch'));
+    if (!intent || intent.key!==key) return false;
+    sessionStorage.removeItem('atelier:launch');
+  } catch { return false; }
+  if (intent.expires<Date.now() || intent.game!==selectedMode || intent.code!==roomCode) return false;
+  document.documentElement.classList.add('activity-launch');
+  $('back-to-rooms').addEventListener('click',event=>{
+    event.stopImmediatePropagation();
+    location.assign(window.parent===window?'/cine-activity':'/juegos');
+  },{capture:true});
+  if (roomCode) {
+    joiningRoom={code:roomCode,mode:selectedMode,locked:intent.locked};
+    setMode(selectedMode);
+    const previous=readSession(roomCode);
+    if (previous) { connect(previous); return true; }
+    if (intent.locked) { $('room-password').focus(); return true; }
+  } else {
+    $('room-lock').checked=Boolean(intent.protect);
+    $('room-name').value=intent.title;
+    $('room-visibility').value=intent.visibility;
+    $('top-name').value=intent.title || 'Top del Atelier';
+    if (selectedMode==='tops') $('top-size').value=intent.size;
+    if (selectedMode==='draw') $('drawing-mode').value=intent.kind;
+    setMode(selectedMode);
+    if (intent.protect) {
+      $('room-settings').open=true;
+      $('room-password').focus();
+      return true;
+    }
+  }
+  $('entry').requestSubmit();
+  return true;
+}
+
 async function prepareGameAccount() {
   const link = $('game-login-link');
   const url = new URL('/auth/discord', location.origin);
@@ -466,6 +506,7 @@ async function prepareGameAccount() {
       $('game-account').hidden = false;
     }
     $('entry').hidden = false;
+    if (user && launchActivityRoom()) return;
     $('room-directory').hidden = false;
     refreshRooms();
     lobbyTimer = setInterval(() => {

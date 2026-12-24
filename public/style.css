@@ -1437,3 +1437,5 @@ body:has(#bingo:not([hidden])) main{width:100%;max-width:none;margin:0;padding:0
 
 html.activity #mode-karaoke, html.activity #mode-roblox,
 html.activity #site-header, html.activity footer, html.activity #game-login-link {display:none!important}
+html.activity-launch #mode-picker{display:none!important}
+html.activity-launch #lobby .lobby-grid{display:block;max-width:500px;margin-inline:auto}
