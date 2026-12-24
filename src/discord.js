@@ -284,7 +284,7 @@ export async function cinemaLogin(request, env) {
     if (typeof code !== 'string' || !code || code.length > 512) return fail();
     stage = 'E01 · No se pudo contactar con Discord';
     const token = await fetch('https://discord.com/api/oauth2/token', {
-      method:'POST', redirect:'error', signal:AbortSignal.timeout(10000),
+      method:'POST', redirect:'manual', signal:AbortSignal.timeout(10000),
       headers:{'Content-Type':'application/x-www-form-urlencoded'},
       body:new URLSearchParams({client_id:env.DISCORD_CLIENT_ID.trim(), client_secret:env.DISCORD_CLIENT_SECRET.trim(),
         grant_type:'authorization_code', code}).toString()
@@ -292,7 +292,8 @@ export async function cinemaLogin(request, env) {
     // Never return Discord's response body or error_description to the browser.
     const result = await token.json().catch(()=>null);
     if (!token.ok) {
-      if (token.status===429) stage='E02 · Discord pide esperar antes de reintentar';
+      if (token.status>=300 && token.status<400) stage='E08 · Redirección de Discord rechazada';
+      else if (token.status===429) stage='E02 · Discord pide esperar antes de reintentar';
       else if (result?.error==='invalid_client') stage='E03 · Discord rechazó las credenciales de Cami';
       else if (result?.error==='invalid_grant') stage='E04 · Discord rechazó el código de autorización';
       else if (result?.error==='invalid_request') stage='E05 · Discord rechazó la solicitud de autorización';

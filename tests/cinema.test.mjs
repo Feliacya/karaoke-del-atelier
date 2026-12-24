@@ -164,13 +164,15 @@ test('Activity exchange follows Discord form encoding and redacts OAuth failures
   let reason,request;
   t.mock.method(globalThis,'fetch',async (url,init)=>{
     request=new Request(url,init);
+    if(reason==='redirect') return Response.redirect('https://example.org/');
     return Response.json({error:reason,error_description:'sensitive'},{status:400});
   });
-  for(const [error,tag] of [['invalid_client','E03'],['invalid_grant','E04'],['invalid_request','E05']]){
+  for(const [error,tag] of [['invalid_client','E03'],['invalid_grant','E04'],['invalid_request','E05'],['redirect','E08']]){
     reason=error;
     const response=await cinemaLogin(new Request('https://atelier.test/cine-activity/api/cine/login',
       {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({code:'a+b'})}),env);
     assert.equal(request.url,'https://discord.com/api/oauth2/token');
+    assert.equal(request.redirect,'manual');
     assert.equal(request.headers.get('content-type'),'application/x-www-form-urlencoded');
     assert.equal((await request.formData()).get('code'),'a+b');
     const data=await response.json();
