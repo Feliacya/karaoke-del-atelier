@@ -1439,3 +1439,97 @@ html.activity #mode-karaoke, html.activity #mode-roblox,
 html.activity #site-header, html.activity footer, html.activity #game-login-link {display:none!important}
 html.activity-launch #mode-picker{display:none!important}
 html.activity-launch #lobby .lobby-grid{display:block;max-width:500px;margin-inline:auto}
+
+/* Discord shares its viewport with the call and the native participant list. */
+html.activity {
+  & body {margin:0;min-height:100dvh}
+  & body main {width:100%;max-width:none;margin:0;padding:4px 8px max(4px,env(safe-area-inset-bottom))}
+  & :is(#stitch,#draw,#tops)>.grid {grid-template-columns:minmax(0,1fr);padding:0;gap:6px}
+  & :is(#stitch,#draw,#tops,#bingo) .room-head {display:flex;align-items:center;gap:8px;flex-wrap:nowrap;margin:0;padding:3px 0 6px}
+  & .room-head .eyebrow, & [id$="-chat"], & .waiting-players, & #telephone-welcome-art,
+  & #stitch-room-tools, & #stitch #stitch-sidebar, & #draw aside>section:first-child,
+  & #tops aside .section-title:has(#top-count), & #bingo .bingo-people {display:none!important}
+  & .room-head h1 {font-size:clamp(16px,2.4vw,23px);line-height:1.2;max-width:30vw;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+  & .room-head>div {min-width:0}
+  & .room-head .stitch-room-actions {flex:none}
+  & main .room-head a.secondary {white-space:nowrap;padding:6px 9px;min-height:32px;font-size:12px}
+  & #private-room-tools {display:flex;justify-content:center;gap:5px;margin:0;padding:0}
+  & #private-room-tools[hidden]{display:none}
+  & #private-room-tools button {padding:4px 8px;font-size:12px;min-height:30px}
+  & main .card.rail {padding:10px;min-width:0}
+  & main .room-head ul.player-strip {min-width:0;flex:1;display:flex;align-items:center;flex-wrap:nowrap;overflow:auto;gap:4px;margin:0;padding:2px;list-style:none;scrollbar-width:thin;max-height:none}
+  & main .room-head ul.player-strip>li {display:block;width:28px;height:28px;flex:none;margin:0;border:0;padding:0}
+  & main .room-head ul.player-strip>li.away {opacity:.5}
+  & main .room-head ul.player-strip>li>:not(.avatar,img){display:none}
+  & main .room-head ul.player-strip>li>:is(.avatar,img){width:28px;height:28px;border-radius:50%;object-fit:cover;font-size:12px}
+  & #stitch:not(:has(#stitch-board:not([hidden]))) .stitch-table {min-height:clamp(145px,52dvh,320px);display:grid;place-content:center;text-align:center;gap:16px}
+  & .unicarta-table-view main {height:100%;min-height:0;flex:1}
+  & .unicarta-table-view #stitch>.grid {grid-template-rows:minmax(0,1fr)}
+  & .unicarta-table-view #stitch .stitch-table {padding:4px;gap:3px}
+  & .unicarta-table-view #stitch .player-strip {visibility:hidden}
+  & .unicarta-table-view #stitch .stitch-hand {justify-content:safe center}
+  & .unicarta-table-view #stitch .stitch-seat {min-width:0}
+  & #tops .grid>aside {display:contents}
+  & #tops .grid>aside>section:first-child {order:-1;display:flex;gap:6px;flex-wrap:wrap;align-items:center;padding:4px 8px}
+  & #top-wait {margin:0;font-size:13px}
+  & #tops .grid>aside>section:first-child:has(#top-start[hidden]):has(#top-wait:empty){display:none}
+  & #tops .cinema iframe, & #tops .cinema video, & #tops .cinema img:not(.avatar img){max-height:52dvh;object-fit:contain}
+  & #draw .drawing-tools{gap:5px;margin-bottom:6px}
+  & #draw .drawing-tools :is(button,label){margin:0;min-height:30px;padding:4px 7px;font-size:12px}
+  & #draw .drawing-surface{width:min(100%,max(260px,calc((100dvh - 164px)*1.5)));margin-inline:auto}
+  & #bingo .bingo-bottom {display:block;margin:6px 0}
+  & #bingo .bingo-bottom .bingo-rules {padding:6px}
+  & #bingo .bingo-board-panel .bingo-panel-heading {display:none}
+  & #bingo .bingo-board-panel {padding:5px;margin-bottom:5px}
+  & #bingo #bingo-phase {width:auto;font-size:12px;order:0}
+  & #bingo .bingo-number-column>span {height:clamp(15px,3.4dvh,24px)}
+  & #bingo .bingo-theatre {max-width:min(100%,48dvh)}
+  & #bingo .bingo-layout {gap:6px}
+  & #bingo .card {padding:7px}
+  & #bingo #bingo-own-card .bingo-cell {min-height:30px}
+}
+@media(min-width:701px){
+  html.activity #bingo[data-phase=playing]{display:block}
+  html.activity #bingo[data-phase=playing] .bingo-layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(280px,37%)}
+  html.activity #bingo[data-phase=playing] .bingo-main{display:grid;gap:5px}
+}
+@media(max-height:510px){
+  html.activity .unicarta-table-view #stitch .stitch-hand>.stitch-card{flex-basis:clamp(38px,10dvh,50px)}
+  html.activity .unicarta-table-view #stitch .stitch-seat .avatar{width:22px;height:22px}
+  html.activity .unicarta-table-view #stitch .stitch-felt{border-radius:20px}
+  html.activity #bingo[data-phase=playing] .bingo-theatre{max-width:41dvh}
+  html.activity #bingo #bingo-own-card .bingo-paper{max-width:202px}
+  html.activity #bingo .bingo-pattern-preview{max-width:44px}
+  html.activity #bingo .bingo-ticket-top{margin:0}
+}
+@media(max-width:700px){
+  html.activity body main{padding-inline:5px}
+  html.activity #bingo .room-head {flex-wrap:wrap}
+  html.activity #bingo .room-head>div {flex:0 1 auto}
+  html.activity #bingo #bingo-phase {display:none}
+  html.activity #bingo .bingo-theatre{max-width:min(32dvh,270px)}
+  html.activity #bingo .bingo-apron{max-width:32dvh}
+  html.activity main .room-head ul.player-strip{min-width:46px}
+  html.activity #stitch #stitch-seats .stitch-seat{min-width:26px}
+  html.activity #draw .drawing-surface{width:100%}
+}
+
+/* Keep the full website catalogue out of the embedded connection step. */
+html.activity #lobby :is(.lobby-heading,#mode-picker,.welcome-identity,#room-directory,#return-room,.capacity){display:none!important}
+html.activity #lobby {width:min(100%,430px);margin:clamp(8px,6dvh,56px) auto;display:block;padding:12px}
+html.activity #lobby .lobby-grid {display:block}
+html.activity #lobby #room-settings {display:none}
+html.activity #lobby .intro {display:block;padding:10px}
+html.activity #lobby .intro .welcome-copy {width:100%}
+html.activity #lobby:has(#enter:disabled) #entry {display:none}
+html.activity #lobby:has(#enter:disabled) #intro-copy{display:none}
+html.activity #lobby:has(#enter:disabled) .welcome-copy::after{content:"Conectando con la sala…";color:#ffdfa3}
+html.activity #lobby:has(#enter:disabled) #headline{display:none}
+@media(max-height:510px) and (min-width:701px){
+  html.activity #bingo #bingo-own-card .bingo-cell{aspect-ratio:auto;min-height:26px;height:clamp(26px,7dvh,34px);font-size:15px;padding:1px}
+  html.activity #bingo #bingo-own-card .bingo-card{gap:2px 4px}
+  html.activity #bingo .bingo-called{gap:1px}
+}
+@media(max-width:700px){
+  html.activity #bingo .bingo-number-column>span{height:clamp(15px,2.5dvh,20px)}
+}

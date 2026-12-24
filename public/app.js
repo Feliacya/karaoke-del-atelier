@@ -160,6 +160,7 @@ window.addEventListener('message', event => {
   }
   if (type === 'thinkie-exit') {
     forgetSession(roomCode);
+    if (discordFrame?.leaveGame) return discordFrame.leaveGame();
     location.assign('/juegos');
   }
 });
@@ -240,6 +241,17 @@ function connect(resume) {
     }
     if (msg.type === 'welcome') {
       joined = true;
+      if (discordFrame) {
+        discordFrame.entered?.();
+        const game=$(msg.mode);
+        const list=game?.querySelector('ul[id$="-members"]');
+        const head=game?.querySelector('.room-head');
+        if (head && list && !head.contains(list)) {
+          list.classList.add('player-strip');
+          list.setAttribute('aria-label','Participantes');
+          head.insertBefore(list,head.lastElementChild);
+        }
+      }
       lastClockAt = Date.now();
       self = msg.id;
       iceServers = msg.iceServers;
@@ -266,7 +278,7 @@ function connect(resume) {
       if (msg.mode === 'thinkie') {
         latestThinkie = undefined;
         if (!thinkieFrame.hasAttribute('src')) thinkieFrame.src = '/thinkie-escenario?sala=1&v=salas-reales';
-      } else roomChat.open(msg.mode, msg.chat ?? []);
+      } else if (!discordFrame) roomChat.open(msg.mode, msg.chat ?? []);
       if (msg.mode === 'tops') restoreTopPicks(msg.picks);
       if (!initialised) {
         initialised = true;
@@ -424,20 +436,24 @@ $('entry').addEventListener('submit', event => {
   connect(null);
 });
 
+const discordFrame=location.hostname.endsWith('.discordsays.com') && window.frameElement;
 function launchActivityRoom() {
-  if (!location.hash.startsWith('#launch=')) return false;
-  const key=location.hash.slice(8);
-  history.replaceState(null,'',location.pathname+location.search);
-  let intent;
-  try {
-    intent=JSON.parse(sessionStorage.getItem('atelier:launch'));
-    if (!intent || intent.key!==key) return false;
-    sessionStorage.removeItem('atelier:launch');
-  } catch { return false; }
+  let intent=discordFrame?.takeRoom?.();
+  if (!intent) {
+    if (!location.hash.startsWith('#launch=')) return false;
+    const key=location.hash.slice(8);
+    history.replaceState(null,'',location.pathname+location.search);
+    try {
+      intent=JSON.parse(sessionStorage.getItem('atelier:launch'));
+      if (!intent || intent.key!==key) return false;
+      sessionStorage.removeItem('atelier:launch');
+    } catch { return false; }
+  }
   if (intent.expires<Date.now() || intent.game!==selectedMode || intent.code!==roomCode) return false;
   document.documentElement.classList.add('activity-launch');
   $('back-to-rooms').addEventListener('click',event=>{
     event.stopImmediatePropagation();
+    if (discordFrame?.leaveGame) return discordFrame.leaveGame();
     location.assign(window.parent===window?'/cine-activity':'/juegos');
   },{capture:true});
   if (roomCode) {
@@ -452,9 +468,14 @@ function launchActivityRoom() {
     $('room-visibility').value=intent.visibility;
     $('top-name').value=intent.title || 'Top del Atelier';
     if (selectedMode==='tops') $('top-size').value=intent.size;
-    if (selectedMode==='draw') $('drawing-mode').value=intent.kind;
+    if (selectedMode==='draw') {
+      $('drawing-mode').value=intent.kind;
+      if (intent.seconds) $('drawing-seconds').value=intent.seconds;
+    }
+    if (selectedMode==='tops') $('top-clip').checked=Boolean(intent.clip);
+    if (intent.protect && intent.password) $('room-password').value=intent.password;
     setMode(selectedMode);
-    if (intent.protect) {
+    if (intent.protect && !intent.password) {
       $('room-settings').open=true;
       $('room-password').focus();
       return true;
@@ -465,6 +486,12 @@ function launchActivityRoom() {
 }
 
 async function prepareGameAccount() {
+  if (discordFrame) {
+    document.querySelectorAll('.room-head a[href="/juegos"]').forEach(link=>{
+      link.textContent='Volver a juegos';
+      link.onclick=event=>{if (discordFrame.leaveGame) {event.preventDefault();discordFrame.leaveGame();}};
+    });
+  }
   const link = $('game-login-link');
   const url = new URL('/auth/discord', location.origin);
   url.searchParams.set('volver', location.pathname + location.search);
@@ -878,6 +905,11 @@ function participantRow(member, status) {
   const role = document.createElement('span');
   role.className = 'role';
   role.textContent = status;
+  if (discordFrame) {
+    row.title=[member.name,status].filter(Boolean).join(' · ');
+    row.setAttribute('aria-label',row.title);
+    row.classList.toggle('away',member.online===false);
+  }
   row.append(avatar, name, role);
   return row;
 }

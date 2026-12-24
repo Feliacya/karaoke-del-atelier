@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Fredoka+One&display=swap');
+@font-face{font-family:'Fredoka One';src:url('/atelier/fonts/fredoka-one.woff2') format('woff2');font-display:swap}
 
 :root {
   color-scheme: dark;
@@ -671,4 +671,19 @@ button:disabled { cursor: default; }
   border-radius: 50%;
   object-fit: cover;
   font-size: clamp(.9rem, 3vw, 1.8rem);
+}
+.embedded-stage .stage{padding:max(5px,env(safe-area-inset-top)) 8px max(5px,env(safe-area-inset-bottom))}
+.embedded-stage .stage-header a{font-size:12px;padding:6px 9px}
+.embedded-stage #contest-status{right:132px}
+.embedded-stage #thinkie-lobby{padding:10px}
+.embedded-stage #thinkie-roster{max-height:32dvh}
+@media(max-height:470px){
+ .embedded-stage #thinkie-roster img{width:34px;height:34px}
+ .embedded-stage #thinkie-roster{margin:5px 0;font-size:12px}
+ .embedded-stage #thinkie-lobby .thinkie-wordmark{max-height:44px}
+}
+@media(max-width:490px){
+ .embedded-stage #contest-status{right:auto;left:8px;top:42px;font-size:10px}
+ .embedded-stage .stage-logo{max-width:36px}
+ .embedded-stage .stage-header a{font-size:11px;padding:6px}
 }

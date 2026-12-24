@@ -46,3 +46,25 @@ p,.bar{font-size:.9rem;color:#edd4e2}
 @media(max-width:880px){body.manager main{grid-template-columns:100%}.bar label{margin-left:0}h1{font-size:1.3rem}}
 @media(max-height:540px) and (orientation:landscape){body:not(.manager) header{display:none}.screen{max-height:76vh}}
 body.wide .screen{position:fixed;inset:0;z-index:5;height:100dvh;border-radius:0}body.wide #full{position:fixed;top:12px;right:12px;z-index:6}
+
+/* The Discord stage is already a viewport inside the call. */
+body.embedded{max-width:none;padding:0;margin:0;background:#090611}
+.embedded header{display:none}
+.embedded .screen{width:100%;height:100dvh;max-height:none;aspect-ratio:auto;border-radius:0;box-shadow:none}
+.embedded video{object-fit:contain}
+.embedded .stage{position:relative}
+.embedded .stage>.bar{position:absolute;top:100dvh;transform:translateY(-100%);left:0;right:0;background:linear-gradient(transparent,#0d0918df 45%);padding:20px 10px max(6px,env(safe-area-inset-bottom));margin:0;gap:8px;transition:opacity .2s;z-index:3}
+.embedded .bar button{font-size:.82rem;padding:7px 10px}
+.embedded .bar label{margin-left:auto}
+.embedded #volume{width:clamp(58px,14vw,140px)}
+.embedded.quiet .stage>.bar:not(:focus-within){opacity:0;pointer-events:none}
+.embedded #title,.embedded .stage>.card,.embedded #problem{margin:12px}
+.embedded #problem:not(:empty){position:absolute;top:0;left:0;background:#241321de;padding:6px;border-radius:8px}
+.embedded.wide .stage>.bar{position:fixed;z-index:7}
+.embedded.wide #full{position:static}
+@media(max-width:520px){
+ .embedded .stage>.bar{font-size:12px;gap:5px}
+ .embedded .bar label{font-size:0;gap:0}
+ .embedded .bar #status{flex:1}
+ .embedded #time{order:-1;flex-basis:100%;font-size:11px}
+}

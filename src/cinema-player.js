@@ -2,6 +2,22 @@
 const $ = id => document.getElementById(id);
 const video = $('film');
 const embedded = location.hostname.endsWith('.discordsays.com');
+if (embedded) {
+  document.body.classList.add('embedded');
+  const back=document.createElement('button');
+  back.textContent='‹ Juegos';
+  back.onclick=()=>window.frameElement?.leaveGame?.();
+  document.querySelector('.bar').prepend(back);
+  let hideTimer;
+  function revealControls(){
+    clearTimeout(hideTimer);
+    document.body.classList.remove('quiet');
+    if (!video.paused) hideTimer=setTimeout(()=>document.body.classList.add('quiet'),3000);
+  }
+  for (const event of ['pointermove','pointerdown','keydown']) document.addEventListener(event,revealControls);
+  video.addEventListener('playing',revealControls);
+  video.addEventListener('pause',revealControls);
+}
 const clock = seconds => new Date(Math.max(0,seconds)*1000).toISOString().slice(11,19);
 let state, manager=false, selected, lastList, sampledAt, busy=false, polling=false, sequence=0, upload;
 const message = text => { $('notice').textContent=text; };
