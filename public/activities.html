@@ -2,15 +2,15 @@
 <html lang="es">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Actividades del Atelier</title>
+<title>Juegos del Atelier</title>
 <link rel="stylesheet" href="/cine-static/hub.css">
 <script type="module" src="/cine-static/hub.js"></script>
 <main>
-<p class="label">✦　CAMI　✦</p>
-<h1>Actividades del Atelier</h1>
+<h1 class="wordmark" aria-label="Juegos del Atelier"><span>JUEGOS</span> <span>del Atelier</span></h1>
+<h2 id="game-title" hidden></h2>
 <p id="status" role="status">Conectando con Discord…</p>
 <button id="retry" hidden>Volver a intentar</button>
-<section hidden aria-label="Elige una actividad">
+<section hidden aria-label="Elige un juego">
 <button data-game="cine"><b>▶</b>Cine<small>Función compartida</small></button>
 <button data-game="bingo"><b>75</b>Bingo<small>Completa tu cartón</small></button>
 <button data-game="thinkie"><b>?</b>Thinkie<small>Pon a prueba tu ingenio</small></button>
@@ -18,8 +18,28 @@
 <button data-game="draw"><b>✎</b>Dibujar<small>Pizarra y teléfono</small></button>
 <button data-game="tops"><b>★</b>Rankear<small>Comparte tus favoritos</small></button>
 </section>
-<form hidden><input required maxlength="512" aria-label="Invitación de sala" placeholder="Pega el enlace de una sala"><button>Unirme</button></form>
+<div id="game-panel" hidden>
+<button id="catalog">‹ Todos los juegos</button>
+<div id="choices">
+<button id="create"><b>＋</b>Crear partida<small>Abre una sala nueva</small></button>
+<button id="join"><b>↗</b>Unirse a partida<small>Busca una sala o pega un enlace</small></button>
+</div>
+<p id="permission" hidden>Solo los Plushmakers pueden crear partidas de Bingo.</p>
+<details id="settings"><summary>Opciones de creación</summary>
+<label>Nombre de la partida<input id="title" maxlength="70" placeholder="Opcional"></label>
+<label>Visibilidad<select id="visibility"><option value="public">Pública</option><option value="private">Privada · Solo con enlace</option></select></label>
+<label class="protect"><input type="checkbox" id="protect"> Solicitar contraseña al crear</label>
+<label id="drawing">Modo de dibujo<select id="kind"><option value="normal">Teléfono</option><option value="free">Pizarra libre</option></select></label>
+<label id="ranking">Puestos por persona<input id="size" type="number" min="5" max="20" value="10" required></label>
+</details>
+</div>
+<div id="directory" hidden>
+<form><input required maxlength="512" aria-label="Invitación de sala" placeholder="Pega el enlace de una sala"><button>Unirme</button></form>
+<p id="invite-error" role="alert"></p>
+<div class="row"><h2>Partidas públicas</h2><button id="refresh">Actualizar</button></div>
+<p id="result" role="status"></p><div id="rooms"></div>
+</div>
 <button id="external" hidden>Abrir el Atelier en Roblox ↗</button>
 </main>
-<nav hidden><button id="home">‹ Actividades</button><strong></strong></nav>
+<nav hidden><button id="home">‹ Juegos</button><strong></strong></nav>
 </html>

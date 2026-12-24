@@ -1,3 +1,4 @@
+import {availableRooms,gameRooms,roomAction,invitationCode} from './activity-lobby.js';
 import { connect } from './discord-ready.js';
 import { DiscordSDK } from '@discord/embedded-app-sdk';
 
@@ -9,8 +10,13 @@ const retry = select('#retry');
 let sdk;
 const web=window.top===window && location.origin==='https://atelierdepeluches.com';
 function showMenu() {
-  status.textContent=web?'Elige una actividad para abrirla en la web':'Elige una actividad';
-  select('form').hidden=select('section').hidden=select('#external').hidden=false;
+  status.textContent='Elige un juego';
+  select('#game-panel').hidden=true;
+  select('h1').hidden=false;
+  select('#game-title').hidden=true;
+  chosen=null;
+  showDirectory();
+  select('section').hidden=select('#external').hidden=false;
 }
 
 let phase;
@@ -72,28 +78,145 @@ select('#external').onclick=async()=>{
     await sdk.commands.openExternalLink({url});
   } catch { status.textContent='No se pudo abrir Roblox.'; }
 };
+let chosen, refreshTimer, generation=0;
+const directory=select('#directory');
+const titleOf=button=>button.childNodes[1].textContent;
+function stopRefresh() {
+  clearInterval(refreshTimer);
+  generation++;
+}
+select('#catalog').onclick=()=>{
+  stopRefresh();
+  const previous=chosen;
+  showMenu();
+  previous.focus();
+};
 for (const button of document.querySelectorAll('[data-game]')) {
-  button.onclick=()=>openGame(button);
+  button.onclick=async()=>{
+    const game=button.dataset.game;
+    if (game==='cine') return openGame(button);
+    stopRefresh();
+    chosen=button;
+    select('section').hidden=select('#external').hidden=true;
+    select('#game-panel').hidden=false;
+    select('h1').hidden=true;
+    select('#game-title').hidden=false;
+    select('#game-title').textContent=titleOf(button);
+    status.textContent='¿Cómo quieres jugar?';
+    directory.hidden=true;
+    select('#rooms').replaceChildren();
+    select('form').reset();
+    select('#invite-error').textContent='';
+    select('#settings').open=false;
+    select('#title').value='';
+    select('#visibility').value='public';
+    select('#protect').checked=false;
+    select('#drawing').hidden=game!=='draw';
+    select('#ranking').hidden=game!=='tops';
+    select('#permission').hidden=true;
+    select('#create').disabled=select('#settings').hidden=game==='bingo';
+    select('#join').focus({preventScroll:true});
+    if (game==='bingo') {
+      try {
+        const access=await fetch('/api/juegos/bingo/permisos',{cache:'no-store',signal:AbortSignal.timeout(8000)});
+        const allowed=access.ok && (await access.json()).canCreate===true;
+        if (chosen!==button) return;
+        select('#create').disabled=select('#settings').hidden=!allowed;
+        select('#permission').hidden=allowed;
+      } catch { if(chosen===button) status.textContent='No se pudieron consultar tus permisos de Bingo.'; }
+    }
+  };
+}
+select('#create').onclick=()=>{
+  if (chosen.dataset.game==='tops' && !select('#size').checkValidity()) {
+    select('#settings').open=true;
+    select('#size').reportValidity();
+    return;
+  }
+  openGame(chosen);
+};
+select('#join').onclick=()=>showDirectory();
+function showDirectory(){
+  select('form').hidden=select('#invite-error').hidden=!chosen;
+  select('#directory h2').textContent=chosen?'Partidas públicas':'Partidas disponibles';
+  select('#rooms').replaceChildren();
+  stopRefresh();
+  directory.hidden=false;
+  select('#settings').open=false;
+  refreshRooms();
+  refreshTimer=setInterval(()=>{if(!document.hidden && !select('#refresh').disabled) refreshRooms();},10000);
+  if (chosen) directory.scrollIntoView({block:'nearest'});
+}
+select('#refresh').onclick=refreshRooms;
+async function refreshRooms() {
+  const id=++generation;
+  const result=select('#result');
+  const list=select('#rooms');
+  select('#refresh').disabled=true;
+  if(!list.children.length) result.textContent='Buscando partidas…';
+  try {
+    const response=await fetch('/api/juegos/salas',{cache:'no-store',signal:AbortSignal.timeout(8000)});
+    if(!response.ok) throw new Error();
+    const {rooms}=await response.json();
+    if(id!==generation) return;
+    const visible=chosen?gameRooms(rooms,chosen.dataset.game):availableRooms(rooms);
+    result.textContent=visible.length?'':!chosen?'No hay partidas disponibles. Elige un juego para crear una.':'Todavía no hay partidas públicas de '+titleOf(chosen)+'.';
+    list.replaceChildren(...visible.map(room=>{
+      const row=document.createElement('div');
+      row.className='row room';
+      const label=document.createElement('div');
+      const button=chosen || select('[data-game="'+room.mode+'"]');
+      const game=titleOf(button);
+      label.textContent=room.title || game;
+      const meta=document.createElement('small');
+      meta.textContent=(!chosen && room.title!==game?game+' · ':'')+(room.host || 'Anfitrión ausente')+' · '+room.count+'/'+room.capacity+(room.locked?' · Con contraseña':'');
+      label.append(meta);
+      const enter=document.createElement('button');
+      const action=roomAction(room);
+      enter.disabled=action.disabled;
+      enter.textContent=action.label;
+      enter.onclick=()=>openGame(button,room.code,room.locked);
+      row.append(label,enter);
+      return row;
+    }));
+  } catch {
+    if(id===generation) result.textContent='No se pudo actualizar la lista. Comprueba tu sesión e inténtalo otra vez.';
+  } finally { if(id===generation) select('#refresh').disabled=false; }
 }
 select('form').onsubmit=event=>{
   event.preventDefault();
   try {
-    const url=new URL(select('input').value.trim());
-    const code=url.searchParams.get('sala');
-    const mode=url.searchParams.get('modo');
-    const button=[...document.querySelectorAll('[data-game]')].find(b=>b.dataset.game===mode);
-    if (url.origin!=='https://atelierdepeluches.com' || url.pathname!=='/juegos' ||
-        !button || mode==='cine' || !code || !/^[A-Za-z0-9_-]{12}$/.test(code)) throw new Error();
-    openGame(button,code);
-  } catch { status.textContent='Pega un enlace de partida del Atelier compatible con Discord.'; }
+    const code=invitationCode(select('form input').value,chosen.dataset.game);
+    select('#invite-error').textContent='';
+    openGame(chosen,code);
+  } catch {select('#invite-error').textContent='Pega un enlace válido de '+titleOf(chosen)+'.';}
 };
-function openGame(button,code) {
+function openGame(button,code=null,locked=false) {
+  stopRefresh();
   const game=button.dataset.game;
   const frame=document.createElement('iframe');
   frame.title=button.childNodes[1].textContent;
   frame.allow='fullscreen; autoplay; clipboard-write';
   frame.src=game==='cine'?'/cine':'/juegos?modo='+game+(code?'&sala='+code:'');
+  if (game!=='cine') {
+    // Consume a one-use intent in the same tab. A URL alone cannot create a room.
+    const key=crypto.randomUUID();
+    try {
+      sessionStorage.setItem('atelier:launch',JSON.stringify({key,game,code,locked,expires:Date.now()+30000,
+        title:select('#title').value.trim(),visibility:select('#visibility').value,
+        protect:select('#protect').checked,kind:select('#kind').value,size:select('#size').value}));
+      frame.src+='#launch='+key;
+    } catch { /* The regular room form remains available without storage. */ }
+  }
   if (web) return location.assign(frame.src);
+  frame.addEventListener('load',()=>{
+    try {
+      const page=frame.contentWindow;
+      if (page.location.pathname==='/juegos' && !page.location.search && game!=='cine') {
+        select('#home').click();
+      }
+    } catch { /* Ignore cross-origin navigations. */ }
+  });
   select('nav strong').textContent=frame.title;
   menu.hidden=true;
   bar.hidden=false;
@@ -102,7 +225,8 @@ function openGame(button,code) {
     frame.remove();
     bar.hidden=true;
     menu.hidden=false;
-    button.focus();
+    if (!directory.hidden) showDirectory();
+    (chosen?select('#join'):button).focus({preventScroll:true});
   };
 }
 retry.onclick=()=>location.reload();

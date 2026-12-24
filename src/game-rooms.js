@@ -9,6 +9,10 @@ export function roomCapacity(room) {
   return room.top || room.drawing || room.stitch ? 10 : 20;
 }
 
+export function roomMode(room) {
+  return room.top ? 'tops' : room.drawing ? 'draw' : room.stitch ? 'stitch' : room.thinkie ? 'thinkie' : room.bingo ? 'bingo' : 'karaoke';
+}
+
 export function roomSummary(room) {
   if (room.visibility && room.visibility !== 'public') return null;
   const online = [...room.members.values()].filter(member => !member.disconnectedUntil);
@@ -22,7 +26,7 @@ export function roomSummary(room) {
     drawingMode === 'free' ? 'Pizarra compartida' : room.stitch ? 'Unicarta' : room.thinkie ? 'Thinkie' : room.bingo ? 'Bingo' : 'Sala de Karaoke';
   return {
     code: room.code, visibility: room.visibility ?? 'public',
-    mode: room.top ? 'tops' : room.drawing ? 'draw' : room.stitch ? 'stitch' : room.thinkie ? 'thinkie' : room.bingo ? 'bingo' : 'karaoke',
+    mode: roomMode(room),
     title: room.top?.title || room.title || defaultTitle,
     host: currentHost?.name || originalHost?.name || online[0]?.name,
     hostMemberId: originalHost?.id ?? currentHost?.id, hostDiscordId: (originalHost ?? currentHost)?.discordId, hostReturnsBy: room.thinkie ? undefined : hostReturnsBy,
