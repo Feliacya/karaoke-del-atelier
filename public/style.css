@@ -1523,7 +1523,6 @@ html.activity #lobby .intro {display:block;padding:10px}
 html.activity #lobby .intro .welcome-copy {width:100%}
 html.activity #lobby:has(#enter:disabled) #entry {display:none}
 html.activity #lobby:has(#enter:disabled) #intro-copy{display:none}
-html.activity #lobby:has(#enter:disabled) .welcome-copy::after{content:"Conectando con la sala…";color:#ffdfa3}
 html.activity #lobby:has(#enter:disabled) #headline{display:none}
 @media(max-height:510px) and (min-width:701px){
   html.activity #bingo #bingo-own-card .bingo-cell{aspect-ratio:auto;min-height:26px;height:clamp(26px,7dvh,34px);font-size:15px;padding:1px}
@@ -1532,4 +1531,97 @@ html.activity #lobby:has(#enter:disabled) #headline{display:none}
 }
 @media(max-width:700px){
   html.activity #bingo .bingo-number-column>span{height:clamp(15px,2.5dvh,20px)}
+}
+
+/* Discord room entry and play surfaces */
+html.activity {
+ & #lobby:not([hidden]){min-height:80dvh;display:grid;align-content:center;margin:0 auto}
+ & #lobby .intro{background:none;border:none;box-shadow:none}
+ & #lobby .intro .welcome-copy{background:#33162eef;color:#fff6fa;box-shadow:0 12px 46px #1c081f55;border:1px solid #ffacc44d;text-align:center;padding:24px;border-radius:22px}
+ & #lobby :is(#headline,#intro-copy){display:none}
+ & #lobby:has(#game-login[hidden]):is(:has(#entry[hidden]),:has(#enter:disabled)) .welcome-copy::before{content:"";display:block;width:26px;height:26px;border-radius:50%;border:3px solid #ffffff27;border-top-color:#ffb5d1;margin:0 auto 14px;animation:roomSpin 1s linear infinite}
+ & #lobby:has(#game-login[hidden]):is(:has(#entry[hidden]),:has(#enter:disabled)) .welcome-copy::after{content:"Conectando con la sala…";font-weight:600}
+ & main .room-head h1{display:none}
+ & main .room-head ul.player-strip{overflow-y:hidden;scrollbar-width:none}
+ & main .room-head a.secondary{border-radius:20px;background:#2e102dbb}
+ & #draw .drawing-paper{background:none;border:none;padding:0;box-shadow:none}
+ & #draw .drawing-tools{background:#31172ed4;border-radius:16px;padding:7px;justify-content:center}
+ & #draw .drawing-tools button{border-radius:10px}
+ & #draw .drawing-surface{width:min(100%,105dvh)}
+ & #draw .drawing-paper:has(#telephone-panel[hidden]) .drawing-surface{width:100%}
+}
+@keyframes roomSpin{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){html.activity #lobby .welcome-copy::before{animation:none!important}}
+@media(min-width:660px) and (orientation:landscape){
+ html.activity #draw:has(#telephone-panel[hidden]){
+  position:relative;--rail:clamp(166px,24vw,255px);
+  & .room-head{position:absolute;left:0;top:0;width:var(--rail)}
+  & .drawing-paper{display:grid;grid-template-columns:var(--rail) minmax(0,1fr);align-items:center;gap:8px}
+  & #drawing-tools{margin:43px 0 0;max-height:calc(100dvh - 55px);overflow:auto;align-self:start}
+  & #drawing-tools>*{flex:1 0 auto;justify-content:center}
+  & #drawing-surface{width:min(100%,calc(150dvh - 24px));max-width:none}
+ }
+}
+html.activity .unicarta-table-view #stitch {
+ & .room-head{position:absolute;right:8px;top:4px;z-index:3;padding:0}
+ & .room-head .player-strip{display:none}
+ & >.grid{grid-row:2;padding:0}
+ & .stitch-table{background:radial-gradient(ellipse at 50% 42%,#923054,#481936 73%);border:1px solid #ffcad34d;border-radius:22px;padding:4px 8px}
+ & .stitch-table>.section-title{min-height:32px;padding:0 126px 0 8px;justify-content:flex-start;gap:10px}
+ & #stitch-clock{background:#fff0d8;color:#5d213e;padding:4px 10px}
+ & .stitch-felt{border:0;box-shadow:none;background:radial-gradient(ellipse,#902e4a77,#4d153678);gap:2px;padding:0;outline:1px solid #ffaac338;outline-offset:-2px}
+ & .stitch-felt::before,& .stitch-felt::after{display:none}
+ & #stitch-seats{flex-wrap:nowrap;justify-content:safe center;gap:12px;overflow-x:auto;scrollbar-width:none}
+ & #stitch-seats .stitch-seat{width:auto;flex:none;display:flex;align-items:center;gap:4px;padding:3px 7px;border-radius:24px;background:#35132ca6}
+ & .stitch-pile{--pile-card-width:clamp(44px,16dvh,92px);background:none;box-shadow:none;border:0;padding:0}
+ & .stitch-player-zone{background:none;box-shadow:none;padding:0}
+ & .stitch-turn-controls:not(:has(#stitch-pass:not([hidden]))){display:none}
+ & #stitch-hand{gap:0;padding:6px;align-items:center}
+ & #stitch-hand>.stitch-card{flex:0 0 clamp(52px,18dvh,91px);height:auto;min-height:0;aspect-ratio:2/3;box-shadow:-3px 3px 8px #1a051c70}
+ & #stitch-hand>.stitch-card+.stitch-card{margin-left:clamp(-25px,-4dvh,-9px)}
+ & #stitch-hand>.stitch-card:enabled:is(:hover,:focus-visible){z-index:2;translate:0 -5px}
+}
+html.activity #bingo[data-phase=playing]{
+ & .room-head{padding:0 0 4px}
+ & #bingo-playing-layout{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(258px,1fr);align-items:start}
+ & .bingo-main{display:grid;grid-template-columns:minmax(0,1fr)}
+ & #bingo-stage{grid-area:1/1}
+ & .bingo-prize-panel{display:contents}
+ & #bingo-stage{display:grid;grid-template-columns:1fr;justify-items:center;align-content:center;padding:5px 4px 38px}
+ & #bingo-stage .bingo-panel-heading{display:none}
+ & #bingo-stage .bingo-theatre{width:100%;max-width:clamp(182px,calc((100dvh - 203px)*1.64),510px);grid-area:auto}
+ & #bingo-stage .bingo-ball{width:40%;height:auto;aspect-ratio:1;font-size:clamp(10px,3dvh,18px)}
+ & #bingo-stage .bingo-apron{display:block;width:65%;height:8px;margin:0}
+ & #bingo-stage .panel-controls{position:absolute;bottom:4px;right:6px;margin:0}
+ & #bingo-draw{font-size:13px;min-height:32px;padding:6px 10px}
+ & .bingo-prize-line{grid-area:1/1;align-self:end;justify-self:start;z-index:1;margin:0 0 4px 7px;max-width:calc(100% - 126px);border:0;background:#311128b8;border-radius:18px;padding:3px 9px;box-shadow:none}
+ & .bingo-prize-icon{width:26px;height:26px}
+ & #bingo-prize-title{display:none}
+ & #bingo-current-prize{font-size:13px;overflow-wrap:anywhere}
+ & .bingo-ticket-title>.bingo-art{display:none}
+ & .bingo-ticket-title h2{display:none}
+ & .bingo-pattern-preview{max-width:38px}
+ & .bingo-ticket-top{margin:0 auto 3px}
+ & #bingo-own-card .bingo-paper{max-width:min(100%,clamp(200px,calc(100dvh - 180px),390px))}
+}
+@media(max-width:580px){
+ html.activity #bingo[data-phase=playing] #bingo-playing-layout{grid-template-columns:1fr}
+ html.activity #bingo[data-phase=playing] #bingo-stage .bingo-theatre{max-width:32dvh}
+ html.activity #bingo[data-phase=playing] #bingo-own-card .bingo-paper{max-width:min(236px,35dvh)}
+}
+@media(max-width:580px){
+ html.activity .unicarta-table-view #stitch #stitch-hand>.stitch-card{flex-basis:clamp(56px,19vw,82px)}
+ html.activity #draw .drawing-paper:has(#telephone-panel[hidden]){display:flex;flex-direction:column}
+ html.activity #draw .drawing-paper:has(#telephone-panel[hidden]) #drawing-tools{order:2;margin-top:10px}
+}
+@media(min-width:701px) and (max-height:390px){
+ html.activity #bingo[data-phase=playing]{
+  & .room-head{float:right;width:140px;flex-direction:column-reverse;gap:5px}
+  & .room-head .player-strip{width:100%;justify-content:safe center;flex:none}
+  & .bingo-board-panel{margin-right:144px;padding:3px}
+  & .bingo-layout{clear:both}
+  & .bingo-ticket-top{min-height:0}
+  & #bingo-own-card .bingo-cell{height:25px;min-height:25px}
+  & #bingo-own-card .bingo-paper{padding-block:1px}
+ }
 }

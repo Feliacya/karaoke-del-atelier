@@ -10,7 +10,7 @@ const retry = select('#retry');
 let sdk;
 const web=window.top===window && location.origin==='https://atelierdepeluches.com';
 function showMenu() {
-  status.textContent='Elige un juego';
+  status.textContent='';
   select('#game-panel').hidden=true;
   select('h1').hidden=false;
   select('#game-title').hidden=true;
@@ -178,7 +178,7 @@ async function refreshRooms() {
     const {rooms}=await response.json();
     if(id!==generation) return;
     const visible=chosen?gameRooms(rooms,chosen.dataset.game):availableRooms(rooms);
-    result.textContent=visible.length?'':!chosen?'No hay partidas disponibles. Elige un juego para crear una.':'Todavía no hay partidas públicas de '+titleOf(chosen)+'.';
+    result.textContent=visible.length?'':!chosen?'No hay partidas disponibles.':'Todavía no hay partidas públicas de '+titleOf(chosen)+'.';
     list.replaceChildren(...visible.map(room=>{
       const row=document.createElement('div');
       row.className='row room';
