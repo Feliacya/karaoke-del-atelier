@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#101015">
 <title>Juegos del Atelier</title>
 <link rel="icon" type="image/png" href="/atelier/dona-algodon.png">
-<link rel="stylesheet" href="/style.css?v=bingo-entrada-tardia">
+<link rel="stylesheet" href="/style.css?v=escenario31">
 <link rel="stylesheet" href="/portal.css">
 <script src="/portal.js?v=placas-v3" defer></script>
 <script src="/karaoke-clock.js?v=audio20" defer></script>
@@ -16,7 +16,7 @@
 <script src="/drawing.js" defer></script>
 <script src="/scoring.js?v=videos" defer></script>
 <script src="/stitch.js" defer></script>
-<script src="/bingo.js?v=placas-v3" defer></script>
+<script src="/bingo.js?v=escenario31" defer></script>
 </head>
 <body class="games-page">
 <header id="site-header"></header>
@@ -420,7 +420,7 @@
 </section>
 <div id="bingo-playing-layout" class="bingo-layout">
 <div class="bingo-main">
-<section id="bingo-stage" class="card bingo-stage"><div class="bingo-panel-heading"><h2>El bombo</h2><span class="bingo-live-label">EN VIVO</span></div><div id="bingo-theatre" class="bingo-theatre" data-scene="idle">
+<section id="bingo-stage" class="card bingo-stage"><div class="bingo-panel-heading"><h2>El bombo</h2><span class="bingo-live-label">EN VIVO</span></div><div class="bingo-set"><div id="bingo-theatre" class="bingo-theatre" data-scene="idle">
 <svg class="bingo-crank" viewBox="0 0 400 420" aria-hidden="true" fill="none" stroke="#240e1b" stroke-width="5" stroke-linejoin="round">
   <path d="M85 158H40Q21 158 21 182V310" stroke-width="22" stroke-linecap="round"/>
   <path d="M85 158H40Q21 158 21 182V310" stroke="#99dfc1" stroke-width="13" stroke-linecap="round"/>
@@ -433,7 +433,7 @@
   </g>
   <circle cx="21" cy="310" r="7" fill="#ffdbad"/>
 </svg>
-<div class="bingo-cami" role="img" aria-label="Cami, anfitriona de Bingo"><span class="bingo-cami-number" aria-hidden="true"></span></div><div class="bingo-draw-machine"><div class="bingo-art bingo-art-machine bingo-machine-art" aria-hidden="true"></div><div class="bingo-drum-viewport" aria-hidden="true"><div class="bingo-machine-drum"></div><span class="bingo-tumble-ball"></span><span class="bingo-tumble-ball"></span><span class="bingo-tumble-ball"></span></div><div id="bingo-ball" class="bingo-ball" aria-hidden="true"><span id="bingo-ball-label">BINGO</span></div></div></div><div class="bingo-apron" aria-hidden="true"></div><div class="panel-controls"><button id="bingo-draw" class="primary" hidden>Sacar una bola</button></div></section>
+<div class="bingo-cami" role="img" aria-label="Cami, anfitriona de Bingo"><span class="bingo-cami-number" aria-hidden="true"></span></div><div class="bingo-draw-machine"><div class="bingo-art bingo-art-machine bingo-machine-art" aria-hidden="true"></div><div class="bingo-drum-viewport" aria-hidden="true"><div class="bingo-machine-drum"></div><span class="bingo-tumble-ball"></span><span class="bingo-tumble-ball"></span><span class="bingo-tumble-ball"></span></div><div id="bingo-ball" class="bingo-ball" aria-hidden="true"><span id="bingo-ball-label">BINGO</span></div></div></div><div class="bingo-apron" aria-hidden="true"></div></div><div class="panel-controls"><button id="bingo-draw" class="primary" hidden>Sacar una bola</button></div></section>
 <section class="card bingo-prize-panel" aria-label="Premios de la partida">
   <div class="bingo-prize-line"><span class="bingo-prize-icon" id="bingo-current-icon" aria-hidden="true"></span>
     <div><h2 id="bingo-prize-title"></h2><strong id="bingo-current-prize"></strong></div>
@@ -466,7 +466,7 @@
 </div>
 <aside class="bingo-player-panel">
 <section class="card bingo-ticket"><div class="bingo-ticket-top"><div class="bingo-ticket-title"><span class="bingo-art bingo-art-paper-icon" aria-hidden="true"></span><div><h2>Tu cartón privado</h2><span id="bingo-ticket-last" role="status">Último número: —</span></div></div><div class="bingo-pattern-summary"><h3 id="bingo-rule-title">Figura requerida</h3><p id="bingo-rule-summary" hidden>Fila, columna o diagonal</p><div id="bingo-pattern-preview" class="bingo-pattern-grid bingo-pattern-preview" aria-label="Figura ganadora"></div></div></div>
-<p id="bingo-card-wait">Recibirás un cartón cuando el anfitrión comience la ronda.</p><div id="bingo-own-card" hidden><div class="bingo-paper"><div class="bingo-card-heading" aria-hidden="true"><b>B</b><b>I</b><b>N</b><b>G</b><b>O</b></div><div id="bingo-card" class="bingo-card"></div></div><p id="bingo-required-legend" class="bingo-required-legend">El borde indica las casillas necesarias para ganar.</p><button id="bingo-claim" class="primary" hidden>¡Cantar BINGO!</button></div>
+<p id="bingo-card-wait">Recibirás un cartón cuando el anfitrión comience la ronda.</p><div id="bingo-own-card" hidden><div class="bingo-sheet"><div class="bingo-paper"><div class="bingo-card-heading" aria-hidden="true"><b>B</b><b>I</b><b>N</b><b>G</b><b>O</b></div><div id="bingo-card" class="bingo-card"></div></div></div><p id="bingo-required-legend" class="bingo-required-legend">El borde indica las casillas necesarias para ganar.</p><button id="bingo-claim" class="primary" hidden>¡Cantar BINGO!</button></div>
 </section>
 </aside>
 </div>
