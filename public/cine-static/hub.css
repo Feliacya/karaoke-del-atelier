@@ -4,7 +4,7 @@
 body{margin:0;background:radial-gradient(ellipse at top,#672449,transparent 78%),#210f21;color:#fff6ee;font:16px system-ui,sans-serif;text-align:center}
 main{margin:auto;max-width:760px;min-height:100dvh;display:flex;flex-direction:column;justify-content:center;padding:22px 14px}
 .label{letter-spacing:.22em;color:#ffde9b;font:bold 12px system-ui}
-h1{font:clamp(1.8rem,5vw,2.8rem) Fredoka,system-ui;margin:0}
+#game-title{font:clamp(1.8rem,5vw,2.8rem) Fredoka,system-ui;margin:0}
 section{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:12px 0}
 button{font:1rem Fredoka,system-ui;cursor:pointer;border:0;background:none;color:inherit;padding:10px}
 section button{border:1px solid #965477;background:linear-gradient(145deg,#572841,#34192f);border-radius:20px;font-size:1.3rem;padding:20px 6px}
@@ -38,6 +38,25 @@ details select{border-radius:10px;padding:10px;background:#210f21;color:white;bo
 .room button:enabled:hover{color:white}
 #invite-error,#permission{color:#ffdfa3;font-size:14px}
 #result:empty,#invite-error:empty{display:none}
-@media(max-height:550px){main{padding-block:10px}.label{display:none}h1{font-size:1.65rem}#status{margin:6px}#choices button{padding:10px}#choices b{width:36px;height:36px;font-size:22px}}
+@media(max-height:550px){main{padding-block:10px}.label{display:none}#game-title{font-size:1.65rem}#status{margin:6px}#choices button{padding:10px}#choices b{width:36px;height:36px;font-size:22px}}
 details label.protect{display:flex;align-items:center}
 .protect input{flex:none;accent-color:#ee89aa}
+.wordmark{display:inline-flex;position:relative;flex-direction:column;align-items:center;font-family:Fredoka,Nunito,sans-serif;font-weight:1000;line-height:.82;transform:rotate(-5deg);color:#fff1dc;text-shadow:0 4px #6c204f,0 8px #311428;-webkit-text-stroke:1px #62204a}
+.wordmark span:first-child{font-size:clamp(2.75rem,7vw,5.2rem);letter-spacing:-.05em}
+.wordmark span:last-child{font-size:clamp(1.9rem,4.4vw,3.5rem);letter-spacing:-.07em;color:#ffc1dd}
+.wordmark::before,.wordmark::after{content:"✦";position:absolute;color:#ffd59d;-webkit-text-stroke:0;text-shadow:none;font-size:clamp(1rem,3vw,2rem)}
+.wordmark::before{left:-1.22em;top:12%}
+.wordmark::after{right:-1.3em;bottom:10%}
+.wordmark { flex-direction: row; gap: .3em; align-items: baseline; transform: rotate(-3deg); }
+.wordmark span:first-child { font-size: clamp(1.75rem, 4.5vw, 3.65rem); }
+.wordmark span:last-child { font-size: clamp(1.1rem, 3.2vw, 2.6rem); }
+.wordmark{align-self:center;margin:12px 0 10px;font-weight:600}
+#directory{width:min(100%,620px);align-self:center;border-top:1px solid #915270;padding-top:12px}
+#directory h2{color:#ffdfa3}
+#result{font-size:.92rem;color:#f6d8e5}
+#rooms{min-width:0}
+#external{margin-top:14px}
+@media(max-width:420px){.row h2{font-size:1.05rem}.room{padding:10px}.room button{padding-inline:12px}}
+.wordmark span{paint-order:stroke fill}
+.wordmark span:last-child{letter-spacing:-.035em;text-shadow:0 3px #6c204f,0 5px #311428}
+@media(max-width:480px){.wordmark span:last-child{font-size:1.25rem}}

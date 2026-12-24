@@ -1,4 +1,4 @@
-import {gameRooms,roomAction,invitationCode} from './activity-lobby.js';
+import {availableRooms,gameRooms,roomAction,invitationCode} from './activity-lobby.js';
 import { connect } from './discord-ready.js';
 import { DiscordSDK } from '@discord/embedded-app-sdk';
 
@@ -10,9 +10,12 @@ const retry = select('#retry');
 let sdk;
 const web=window.top===window && location.origin==='https://atelierdepeluches.com';
 function showMenu() {
-  status.textContent=web?'Elige una actividad para abrirla en la web':'Elige una actividad';
+  status.textContent='Elige un juego';
   select('#game-panel').hidden=true;
-  select('h1').textContent='Actividades del Atelier';
+  select('h1').hidden=false;
+  select('#game-title').hidden=true;
+  chosen=null;
+  showDirectory();
   select('section').hidden=select('#external').hidden=false;
 }
 
@@ -84,17 +87,21 @@ function stopRefresh() {
 }
 select('#catalog').onclick=()=>{
   stopRefresh();
+  const previous=chosen;
   showMenu();
-  chosen.focus();
+  previous.focus();
 };
 for (const button of document.querySelectorAll('[data-game]')) {
   button.onclick=async()=>{
     const game=button.dataset.game;
     if (game==='cine') return openGame(button);
+    stopRefresh();
     chosen=button;
     select('section').hidden=select('#external').hidden=true;
     select('#game-panel').hidden=false;
-    select('h1').textContent=titleOf(button);
+    select('h1').hidden=true;
+    select('#game-title').hidden=false;
+    select('#game-title').textContent=titleOf(button);
     status.textContent='¿Cómo quieres jugar?';
     directory.hidden=true;
     select('#rooms').replaceChildren();
@@ -128,14 +135,18 @@ select('#create').onclick=()=>{
   }
   openGame(chosen);
 };
-select('#join').onclick=()=>{
+select('#join').onclick=()=>showDirectory();
+function showDirectory(){
+  select('form').hidden=select('#invite-error').hidden=!chosen;
+  select('#directory h2').textContent=chosen?'Partidas públicas':'Partidas disponibles';
+  select('#rooms').replaceChildren();
   stopRefresh();
   directory.hidden=false;
   select('#settings').open=false;
   refreshRooms();
   refreshTimer=setInterval(()=>{if(!document.hidden && !select('#refresh').disabled) refreshRooms();},10000);
-  directory.scrollIntoView({block:'nearest'});
-};
+  if (chosen) directory.scrollIntoView({block:'nearest'});
+}
 select('#refresh').onclick=refreshRooms;
 async function refreshRooms() {
   const id=++generation;
@@ -148,21 +159,23 @@ async function refreshRooms() {
     if(!response.ok) throw new Error();
     const {rooms}=await response.json();
     if(id!==generation) return;
-    const visible=gameRooms(rooms,chosen.dataset.game);
-    result.textContent=visible.length?'':'Todavía no hay partidas públicas de '+titleOf(chosen)+'.';
+    const visible=chosen?gameRooms(rooms,chosen.dataset.game):availableRooms(rooms);
+    result.textContent=visible.length?'':!chosen?'No hay partidas disponibles. Elige un juego para crear una.':'Todavía no hay partidas públicas de '+titleOf(chosen)+'.';
     list.replaceChildren(...visible.map(room=>{
       const row=document.createElement('div');
       row.className='row room';
       const label=document.createElement('div');
-      label.textContent=room.title || titleOf(chosen);
+      const button=chosen || select('[data-game="'+room.mode+'"]');
+      const game=titleOf(button);
+      label.textContent=room.title || game;
       const meta=document.createElement('small');
-      meta.textContent=room.host+' · '+room.count+'/'+room.capacity+(room.locked?' · Con contraseña':'');
+      meta.textContent=(!chosen && room.title!==game?game+' · ':'')+(room.host || 'Anfitrión ausente')+' · '+room.count+'/'+room.capacity+(room.locked?' · Con contraseña':'');
       label.append(meta);
       const enter=document.createElement('button');
       const action=roomAction(room);
       enter.disabled=action.disabled;
       enter.textContent=action.label;
-      enter.onclick=()=>openGame(chosen,room.code,room.locked);
+      enter.onclick=()=>openGame(button,room.code,room.locked);
       row.append(label,enter);
       return row;
     }));
@@ -212,8 +225,8 @@ function openGame(button,code=null,locked=false) {
     frame.remove();
     bar.hidden=true;
     menu.hidden=false;
-    if (game!=='cine' && !directory.hidden) select('#join').click();
-    (game==='cine'?button:select('#join')).focus();
+    if (!directory.hidden) showDirectory();
+    (chosen?select('#join'):button).focus({preventScroll:true});
   };
 }
 retry.onclick=()=>location.reload();

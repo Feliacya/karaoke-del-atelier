@@ -1,7 +1,12 @@
 const games=new Set(['draw','bingo','stitch','thinkie','tops']);
 
 export function gameRooms(rooms,game) {
-  return rooms.filter(room=>games.has(game) && room.mode===game && room.visibility!=='private');
+  return rooms.filter(room=>games.has(game) && room.mode===game && (!room.visibility || room.visibility==='public'));
+}
+
+export function availableRooms(rooms) {
+  return rooms.filter(room=>games.has(room.mode) && (!room.visibility || room.visibility==='public')
+    && (room.available || room.canReturn));
 }
 
 export function roomAction(room) {

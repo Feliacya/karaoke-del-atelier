@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {gameRooms,roomAction,invitationCode} from '../src/activity-lobby.js';
+import {availableRooms,gameRooms,roomAction,invitationCode} from '../src/activity-lobby.js';
 import {roomMode} from '../src/game-rooms.js';
 
 test('the lobby only lists matching public games, including ongoing rounds',()=>{
@@ -23,4 +23,11 @@ test('private invitations require the correct site, game and code',()=>{
   assert.throws(()=>invitationCode(link,'draw'));
   assert.throws(()=>invitationCode(link.replace('.com','.com.example.org'),'bingo'));
   assert.throws(()=>invitationCode(link.replace('abcd',''),'bingo'));
+});
+
+test('the home directory shows joinable public games and reserved seats only',()=>{
+  const open={mode:'draw',available:true,visibility:'public'};
+  const reserved={mode:'bingo',canReturn:true,available:false};
+  assert.deepEqual(availableRooms([open,{...open,mode:'karaoke'},{...open,visibility:'private'},
+    {...open,available:false},{...reserved,visibility:'friends'},reserved]),[open,reserved]);
 });
