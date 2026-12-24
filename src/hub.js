@@ -64,7 +64,12 @@ async function start() {
   },25000);
   await step('Confirmando con Discord',()=>sdk.commands.authenticate({access_token}),20000);
   await step('Comprobando sesión',async()=>{
-    const session=await fetch('/api/session?check=1',{credentials:'include',cache:'no-store',signal:AbortSignal.timeout(10000)});
+    const check=()=>fetch('/api/session?check=1',{credentials:'include',cache:'no-store',signal:AbortSignal.timeout(4000)});
+    let session=await check();
+    if (session.status===401) {
+      await new Promise(resolve=>setTimeout(resolve,650));
+      session=await check();
+    }
     if (session.status===401) phase='El navegador no conservó la sesión de la actividad';
     if (!session.ok || !(await session.json()).active) throw new Error();
   });
@@ -111,6 +116,10 @@ for (const button of document.querySelectorAll('[data-game]')) {
     select('#title').value='';
     select('#visibility').value='public';
     select('#protect').checked=false;
+    select('#password-wrap').hidden=true;
+    select('#secret').value='';
+    select('#duration').hidden=game!=='draw' || select('#kind').value==='free';
+    select('#clips').hidden=game!=='tops';
     select('#drawing').hidden=game!=='draw';
     select('#ranking').hidden=game!=='tops';
     select('#permission').hidden=true;
@@ -127,7 +136,16 @@ for (const button of document.querySelectorAll('[data-game]')) {
     }
   };
 }
+select('#protect').onchange=()=>{select('#password-wrap').hidden=web || !select('#protect').checked;};
+select('#kind').onchange=()=>{select('#duration').hidden=select('#kind').value==='free';};
 select('#create').onclick=()=>{
+  select('#settings').open=true;
+  directory.hidden=true;
+  stopRefresh();
+  select('#settings').scrollIntoView({block:'nearest'});
+};
+select('#confirm-create').onclick=()=>{
+  if (!web && select('#protect').checked && !select('#secret').reportValidity()) return;
   if (chosen.dataset.game==='tops' && !select('#size').checkValidity()) {
     select('#settings').open=true;
     select('#size').reportValidity();
@@ -198,13 +216,21 @@ function openGame(button,code=null,locked=false) {
   frame.title=button.childNodes[1].textContent;
   frame.allow='fullscreen; autoplay; clipboard-write';
   frame.src=game==='cine'?'/cine':'/juegos?modo='+game+(code?'&sala='+code:'');
-  if (game!=='cine') {
+  if (!web && game!=='cine') {
+    // Same-origin, single-use handoff. Avoid depending on iframe storage on iOS.
+    const intent={game,code,locked,title:select('#title').value.trim(),
+      visibility:select('#visibility').value,protect:!code && select('#protect').checked,
+      password:code || !select('#protect').checked?'':select('#secret').value,kind:select('#kind').value,
+      seconds:select('#seconds').value,clip:select('#clip').checked,size:select('#size').value};
+    select('#secret').value='';
+    frame.takeRoom=()=>{ delete frame.takeRoom; return intent; };
+  } else if (game!=='cine') {
     // Consume a one-use intent in the same tab. A URL alone cannot create a room.
     const key=crypto.randomUUID();
     try {
       sessionStorage.setItem('atelier:launch',JSON.stringify({key,game,code,locked,expires:Date.now()+30000,
         title:select('#title').value.trim(),visibility:select('#visibility').value,
-        protect:select('#protect').checked,kind:select('#kind').value,size:select('#size').value}));
+        seconds:select('#seconds').value,clip:select('#clip').checked,protect:select('#protect').checked,kind:select('#kind').value,size:select('#size').value}));
       frame.src+='#launch='+key;
     } catch { /* The regular room form remains available without storage. */ }
   }
@@ -219,14 +245,17 @@ function openGame(button,code=null,locked=false) {
   });
   select('nav strong').textContent=frame.title;
   menu.hidden=true;
-  bar.hidden=false;
+  bar.hidden=game==='cine';
+  frame.className='game-view';
+  frame.entered=()=>{bar.hidden=true;};
+  frame.leaveGame=()=>select('#home').click();
   document.body.append(frame);
   select('#home').onclick=()=>{
     frame.remove();
     bar.hidden=true;
     menu.hidden=false;
-    if (!directory.hidden) showDirectory();
-    (chosen?select('#join'):button).focus({preventScroll:true});
+    showMenu();
+    button.focus({preventScroll:true});
   };
 }
 retry.onclick=()=>location.reload();

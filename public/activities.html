@@ -31,6 +31,10 @@
 <label class="protect"><input type="checkbox" id="protect"> Solicitar contraseña al crear</label>
 <label id="drawing">Modo de dibujo<select id="kind"><option value="normal">Teléfono</option><option value="free">Pizarra libre</option></select></label>
 <label id="ranking">Puestos por persona<input id="size" type="number" min="5" max="20" value="10" required></label>
+<label id="duration">Tiempo por turno<select id="seconds"><option value="30">30 segundos</option><option value="60">1 minuto</option><option value="90" selected>90 segundos</option><option value="120">2 minutos</option><option value="180">3 minutos</option></select></label>
+<label class="protect" id="clips" hidden><input type="checkbox" id="clip"> Fragmentos de 30 segundos</label>
+<label id="password-wrap" hidden>Contraseña<input id="secret" type="password" autocomplete="new-password" minlength="4" maxlength="64" required></label>
+<button id="confirm-create">Crear sala</button>
 </details>
 </div>
 <div id="directory" hidden>

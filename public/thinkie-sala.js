@@ -236,6 +236,10 @@ if (thinkieRoomMode && parent !== window) {
   start.addEventListener('click', () => dispatch('thinkie-start'));
   share.addEventListener('click', () => dispatch('thinkie-share'));
   document.getElementById('thinkie-moderate').onclick = () => dispatch('thinkie-moderate');
+  if (location.hostname.endsWith('.discordsays.com')) {
+    document.documentElement.classList.add('embedded-stage');
+    document.querySelector('.exit-link').textContent='Volver a juegos';
+  }
   document.querySelector('.exit-link').addEventListener('click', event => {
     event.preventDefault();
     dispatch('thinkie-exit');

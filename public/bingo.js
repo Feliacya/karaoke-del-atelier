@@ -228,6 +228,8 @@ const bingoGame = (() => {
       photo.onerror = ()=>{photo.onerror=null;photo.src='/atelier/dona-algodon.png';};
       photo.src = member.avatar || '/atelier/dona-algodon.png';
       item.append(photo,node('span',member.name+(member.id===state.host?' · Anfitrión':'')+(member.online===false?' · Reconectando':'')));
+      item.title=item.textContent;
+      item.setAttribute('aria-label',item.title);
       if (member.id===self) item.append(node('small','Tú'));
       return item;
     }));

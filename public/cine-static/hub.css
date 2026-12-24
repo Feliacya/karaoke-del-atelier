@@ -60,3 +60,12 @@ details label.protect{display:flex;align-items:center}
 .wordmark span{paint-order:stroke fill}
 .wordmark span:last-child{letter-spacing:-.035em;text-shadow:0 3px #6c204f,0 5px #311428}
 @media(max-width:480px){.wordmark span:last-child{font-size:1.25rem}}
+#confirm-create{margin-top:12px;width:100%;background:#ffd1e3;color:#572041;border-radius:12px}
+iframe.game-view{height:100dvh}
+nav:not([hidden])+iframe.game-view{height:calc(100dvh - 40px)}
+#settings input,#settings select{min-width:0;width:100%}
+#settings .protect input{width:auto}
+@media(min-width:640px){
+ #settings[open]{display:grid;grid-template-columns:1fr 1fr;column-gap:14px}
+ #settings summary,#confirm-create{grid-column:1/-1}
+}
