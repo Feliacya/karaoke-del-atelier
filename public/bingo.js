@@ -228,6 +228,7 @@ const bingoGame = (() => {
       photo.onerror = ()=>{photo.onerror=null;photo.src='/atelier/dona-algodon.png';};
       photo.src = member.avatar || '/atelier/dona-algodon.png';
       item.append(photo,node('span',member.name+(member.id===state.host?' · Anfitrión':'')+(member.online===false?' · Reconectando':'')));
+      item.classList.toggle('away',member.online===false);
       item.title=item.textContent;
       item.setAttribute('aria-label',item.title);
       if (member.id===self) item.append(node('small','Tú'));
@@ -325,22 +326,15 @@ const bingoGame = (() => {
     $('bingo-own-card').hidden = !view.card;
     $('bingo-card-wait').hidden = Boolean(view.card);
     $('bingo-card-wait').textContent = view.phase==='waiting' ? 'Recibirás un cartón cuando el anfitrión comience la ronda.' : view.phase==='finished' ? 'Esta ronda ya terminó.' : 'Preparando tu cartón…';
-    if (view.joinedMidRound && view.card && view.phase==='playing') {
-      const target=classic ? view.targetPattern ?? [] : view.pattern;
-      const pending=target.filter(cell=>cell!==12 && !view.marks.includes(cell)).length;
-      $('bingo-required-legend').textContent='Te uniste a esta ronda · '+pending+' pendientes '+(classic?'de tu línea más cercana':'de la figura')+', en amarillo.';
-    }
     if (view.card) $('bingo-card').replaceChildren(...view.card.map((value,cell)=>{
       const button=node('button',cell===12?'★':String(value),'bingo-cell');
       button.type='button';
       button.disabled=cell===12 || view.phase!=='playing' || !view.called.includes(value);
       const required = cell!==12 && (classic ? view.targetPattern ?? [] : view.pattern).includes(cell);
-      const pending=view.joinedMidRound && view.phase==='playing' && required && !view.marks.includes(cell);
-      button.classList.toggle('late-pending',pending);
       button.classList.toggle('required',required);
       button.classList.toggle('marked',view.marks.includes(cell));
       button.classList.toggle('available',view.called.includes(value));
-      button.setAttribute('aria-label',cell===12?'Centro libre':label(value)+(required?', necesaria para bingo':'')+(pending ? view.called.includes(value)?', pendiente: ya salió y puedes marcarla':', pendiente: todavía no ha salido':''));
+      button.setAttribute('aria-label',cell===12?'Centro libre':label(value)+(required?', necesaria para bingo':'')+(view.called.includes(value)?', ya salió':', todavía no ha salido'));
       button.setAttribute('aria-pressed',String(view.marks.includes(cell)));
       button.onclick=()=>action('bingo-mark',{cell});
       return button;

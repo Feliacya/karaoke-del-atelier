@@ -17,6 +17,13 @@ async def main():
     await page.goto(BASE+'/juegos?modo=bingo')
     await page.wait_for_function("typeof bingoGame!=='undefined'")
     await page.evaluate('''()=>{self='host';state={bingo:true,host:'host',title:'Centrado',members:[{id:'host',name:'Host'},{id:'guest',name:'Guest'}]};document.getElementById('lobby').hidden=true;document.getElementById('bingo').hidden=false;window.testView={mode:'classic',round:'centering',phase:'playing',pattern:[0,1,2,3,4],targetPattern:[],roundIndex:1,totalRounds:2,prize:1000,host:true,called:[],last:null,drawing:false,remaining:75,card:null,marks:[],canClaim:false,winner:null,nearby:[]};window.showNumber=(number,drawing=false)=>bingoGame.render({...window.testView,last:number,called:number?[number]:[],drawing});showNumber(null);}''')
+    # Rejoining must not paint uncalled target cells yellow.
+    await page.evaluate('''()=>bingoGame.render({...testView,mode:'pattern',joinedMidRound:true,
+      card:Array.from({length:25},(_,i)=>Math.floor(i/5)+1+i%5*15),called:[16],last:16,marks:[12]})''')
+    assert await page.locator('#bingo-card .available').all_text_contents()==['16']
+    assert await page.locator('#bingo-card .late-pending').count()==0
+    assert await page.locator('#bingo-card .required:disabled').count()==4
+    await page.evaluate('()=>showNumber(null)')
     await page.evaluate('''async()=>{await document.fonts.ready;await Promise.all(['/atelier/bingo/balls-sprites.png','/atelier/bingo/props-sprites.png','/atelier/bingo/cami-sprites.png'].map(src=>new Promise((ok,no)=>{const im=new Image();im.onload=ok;im.onerror=no;im.src=src;})));}''')
     await page.evaluate('''()=>bingoGame.render({...testView,round:"setup",phase:"waiting",mode:"pattern",items:[{id:"service",name:"Canal de texto privado",voucher:true,special:true},{id:"atelier-001",name:"Peluche de prueba"}]})''')
     assert await page.locator('#bingo-members img').count()==2
@@ -132,7 +139,8 @@ async def main():
       timers.get(3000)();
       if($('bingo-connection').hidden||!$('bingo-card').inert)return false;
       timers.get(2000)();
-      timers.get(1600)();
+      const retryDelay=[...timers.keys()].find(ms=>ms>=1600 && ms<2100 && ms!==2000);
+      timers.get(retryDelay)();
       socket.onopen();
       if(socket===first||socket.last.type!=='resume')return false;
       socket.receive({...testView,type:'bingo-state',sync:'updated'});
