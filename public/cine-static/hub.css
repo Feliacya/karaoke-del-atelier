@@ -69,3 +69,9 @@ nav:not([hidden])+iframe.game-view{height:calc(100dvh - 40px)}
  #settings[open]{display:grid;grid-template-columns:1fr 1fr;column-gap:14px}
  #settings summary,#confirm-create{grid-column:1/-1}
 }
+#status:empty{display:none}
+@media(max-width:700px),(pointer:coarse){
+ body{--inset:max(18px,env(safe-area-inset-top));padding-top:var(--inset)}
+ body iframe.game-view{height:calc(100dvh - var(--inset))}
+ body nav:not([hidden])+iframe.game-view{height:calc(100dvh - var(--inset) - 40px)}
+}
