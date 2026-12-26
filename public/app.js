@@ -812,9 +812,8 @@ karaokeVolume.onchange = () => send('karaoke-volume', { value: Number(karaokeVol
 $('video-shared-controls').onchange = event => send('karaoke-controls', { shared: event.target.checked });
 
 function renderKaraokeControls() {
-  const canControl = Boolean(host() && state.current && (!contestTurn || contestTurn.phase === 'singing'));
-  $('seek').disabled = !canControl;
-  $('play').disabled = !canControl || state.singers?.length === 0;
+  const canControl = Boolean((host() || (state.singers && state.singers[0] === self)) && state.current && (!contestTurn || contestTurn.phase === 'singing'));
+  $('seek').disabled = $('play').disabled = !canControl || Boolean(state.singers && !uploadedTrack());
   $('skip').disabled = !((host() || state.sharedVideoControls) && state.current && (!contestTurn || contestTurn.phase === 'singing'));
 }
 
@@ -822,13 +821,42 @@ let visibleSong;
 $('sing-now').onclick = () => {
   if (state?.singers) send(state.singers.includes(self) ? 'leave-song' : 'sing');
 };
-let requestedPlayer = false;
+$('web-karaoke').onclick = async () => {
+  try { await discordFrame.openKaraoke(); }
+  catch { notice('Abre atelierdepeluches.com/juegos?modo=karaoke en tu navegador.'); }
+};
+const studio = $('studio');
+function setFocusMode(active) {
+  studio.classList.toggle('song-focus',active);
+  $('song-layout').textContent = active ? 'Cola y ajustes' : 'Ver vídeo';
+  wakeControls();
+}
+let hideControls;
+function wakeControls() {
+  clearTimeout(hideControls);
+  studio.classList.remove('song-quiet');
+  if (studio.classList.contains('song-focus') && state?.playback?.playing)
+    hideControls = setTimeout(()=>studio.classList.add('song-quiet'), 2800);
+}
+$('song-layout').onclick = () => setFocusMode(!studio.classList.contains('song-focus'));
+for (const event of ['pointermove','pointerdown','keydown','focusin'])
+  studio.addEventListener(event,wakeControls);
+let lastPlaying;
 function showSinger() {
   const turns = state.singers;
   if (!turns) return;
-  if (state.current && !uploadedTrack() && !requestedPlayer) {
-    requestedPlayer = true;
-    loadYouTube();
+  $('song-layout').hidden = !state.current;
+  $('queue-form').hidden = true;
+  $('web-option').hidden = false;
+  $('empty').querySelector('p').textContent = 'Sube un MP4 o WebM para empezar.';
+  $('video-upload-form').querySelector('label').textContent = 'Subir vídeo a la sala';
+  if (state.current?.key !== visibleSong) {
+    $('song-error').hidden = !state.current || uploadedTrack();
+    setFocusMode(Boolean(state.current));
+  }
+  if (lastPlaying !== state.playback?.playing) {
+    lastPlaying = state.playback?.playing;
+    wakeControls();
   }
   const index = turns.indexOf(self);
   const name = id => state.members.find(person => person.id === id)?.name || 'Participante';
@@ -855,8 +883,9 @@ function render() {
   }
   $('video-room-settings').hidden = !host();
   $('video-shared-controls').checked = state.sharedVideoControls === true;
-  if (document.activeElement !== karaokeVolume || !(host() || state.sharedVideoControls)) karaokeVolume.value = state.volume ?? 100;
-  karaokeVolume.disabled = !(host() || state.sharedVideoControls);
+  const mayMix = host() || state.sharedVideoControls || state.singers?.[0] === self;
+  if (document.activeElement !== karaokeVolume || !mayMix) karaokeVolume.value = state.volume ?? 100;
+  karaokeVolume.disabled = !mayMix;
   applyKaraokeVolume(Number(karaokeVolume.value));
   renderKaraokeControls();
   updateVideoTitle();

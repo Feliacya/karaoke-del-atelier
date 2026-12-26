@@ -1844,3 +1844,36 @@ html.activity #studio {
     }
   }
 }
+
+#song-error:not([hidden]) {
+  position:absolute;inset:0;display:grid;place-content:center;justify-items:center;
+  background:#210f20ed;color:white;padding:20px;text-align:center;z-index:2
+}
+#web-option p {color:#ffdfbb;font-size:14px}
+html.activity #studio #karaoke-upload-card {order:-1}
+@media(max-width:660px) {html.activity #studio #song-layout {display:none}}
+@media(min-width:661px) {
+  html.activity #studio.song-focus {
+    position:fixed;inset:0;background:#080609;z-index:4;
+    & :is(aside,#video-room-settings,.room-head) {display:none!important}
+    & .grid,& .video-card,& .stage {
+      display:block;position:absolute;inset:0;width:100%;height:100%;margin:0;
+      padding:0;border:0;border-radius:0;max-height:none;background:#080609;
+    }
+    & #discord-song:not([hidden]),& .video-card .controls {
+      position:absolute;inset:0 0 auto;z-index:3;padding:10px 16px;
+      display:flex;align-items:center;gap:10px;background:linear-gradient(#09050bf5,#09050b99,transparent);
+      transition:opacity .2s;
+    }
+    & .video-card .controls {
+      inset:auto 0 0;background:linear-gradient(transparent,#09050bbb 22%,#09050bf5);
+      padding-top:22px;
+    }
+    & .video-title {flex:1 0 100%;max-width:100%;font-size:15px;color:white}
+    & .video-card .audio-level {width:clamp(130px,22vw,300px);font-size:12px}
+    & .video-card .audio-level span {font-size:0}
+    & .video-card .audio-level span::after {content:"Volumen";font-size:12px}
+    & button {padding:6px 12px;min-height:34px;font-size:14px}
+    &.song-quiet:not(:has(#song-error:not([hidden]),#enable-video:not([hidden]),:focus-visible)) :is(#discord-song,.controls):not(:hover) {opacity:0;pointer-events:none}
+  }
+}

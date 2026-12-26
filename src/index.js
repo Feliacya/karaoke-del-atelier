@@ -791,7 +791,7 @@ export class KaraokeRoom extends DurableObject {
       return broadcast(room);
     }
     if (msg.type === 'karaoke-volume') {
-      if ((room.host !== member.id && room.sharedVideoControls !== true) || !Number.isInteger(msg.value) || msg.value < 0 || msg.value > 100) return;
+      if ((room.host !== member.id && room.singers?.[0] !== member.id && room.sharedVideoControls !== true) || !Number.isInteger(msg.value) || msg.value < 0 || msg.value > 100) return;
       room.volume = msg.value;
       return broadcast(room);
     }
@@ -809,6 +809,7 @@ export class KaraokeRoom extends DurableObject {
     }
     switch (msg.type) {
       case 'add': {
+        if (room.singers) return fail('Discord bloquea YouTube. Sube un MP4 o WebM.');
         if (typeof msg.video !== 'string' || !videoId.test(msg.video)) return fail('Usa un enlace válido de YouTube.');
         if (room.queue.length >= 50) return fail('La cola alcanzó el límite de 50 videos.');
         room.queue.push({ key: crypto.randomUUID(), video: msg.video, addedBy: member.name });
@@ -822,8 +823,7 @@ export class KaraokeRoom extends DurableObject {
         advance(room);
         break;
       case 'playback':
-        if (room.singers?.length === 0 && msg.playing) return;
-        if (room.host !== member.id || !room.current || msg.key !== room.current.key ||
+        if ((room.host !== member.id && room.singers?.[0] !== member.id) || !room.current || msg.key !== room.current.key ||
             !Number.isFinite(msg.position) || typeof msg.playing !== 'boolean') return;
         room.playback = { position: Math.max(0, Math.min(43200, msg.position)), at: Date.now(), playing: msg.playing };
         break;
