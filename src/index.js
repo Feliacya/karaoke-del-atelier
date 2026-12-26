@@ -427,6 +427,7 @@ export class KaraokeRoom extends DurableObject {
     if (room.contest?.deadline) deadlines.push(room.contest.deadline);
     if (room.bingo?.closesAt) deadlines.push(room.bingo.closesAt);
     if (room.bingo?.deadline) deadlines.push(room.bingo.deadline);
+    if (room.stitch?.restartAt) deadlines.push(room.stitch.restartAt);
     if (room.stitch?.deadline) deadlines.push(room.stitch.deadline);
     if (room.thinkie?.deadline) deadlines.push(room.thinkie.deadline);
     if (!(room.top || room.bingo || room.thinkie || room.stitch || room.drawing)) {

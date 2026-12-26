@@ -242,8 +242,7 @@
 <section id="karaoke-queue" class="card rail"><div class="section-title"><h2>Cola de canciones</h2><span id="queue-count" class="count">0</span></div>
 <form id="queue-form"><label for="link">Enlace de YouTube</label><div class="form-row"><input id="link" required placeholder="https://youtu.be/…" inputmode="url"><button class="primary" aria-label="Agregar video" title="Agregar video">+</button></div></form>
 
-<div id="web-option" hidden><p>Discord bloquea el reproductor de YouTube. Para usar enlaces, crea otra sala en la web.</p>
-<button type="button" class="secondary" id="web-karaoke">Abrir Karaoke web ↗</button></div><ol id="queue"></ol><p id="queue-empty">Aquí aparecerán las próximas canciones.</p>
+<ol id="queue"></ol><p id="queue-empty">Aquí aparecerán las próximas canciones.</p>
 </section>
 <section id="karaoke-upload-card" class="card rail"><form id="video-upload-form"><label for="video-upload">O sube un video</label><input id="video-upload" type="file" accept="video/mp4,video/webm,.mp4,.webm" required><button id="video-upload-button" class="secondary">Subir video</button><p id="video-upload-status" role="status">MP4 o WebM · Hasta 50 MB por video.</p></form></section>
 <div id="studio-chat"></div>
@@ -363,7 +362,6 @@
 <button id="stitch-start" class="primary" type="button" hidden>Iniciar partida</button>
 <div id="stitch-board" hidden>
 <div id="stitch-victory" class="stitch-victory" hidden></div>
-<button id="stitch-rematch" class="primary" type="button" hidden>Volver a jugar</button>
 <div id="stitch-results" hidden></div>
 <div id="stitch-play-area" class="stitch-play-area">
 <div class="stitch-felt">

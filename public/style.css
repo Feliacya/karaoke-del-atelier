@@ -695,7 +695,6 @@ ul.waiting-players, .rail ul.waiting-players {
 }
 .stitch-color-option { width: 100%; min-width: 0; padding-inline: 4px; }
 .stitch-color-option span { font-size: clamp(.65rem, 2.7vw, .85rem); }
-#stitch-rematch { align-self: center; margin-block-start: 8px; }
 #stitch-results:not([hidden]) { margin-block: 12px; text-align: center; }
 
 .stitch-room-actions { display: flex; align-items: center; gap: 8px; }
@@ -1849,7 +1848,6 @@ html.activity #studio {
   position:absolute;inset:0;display:grid;place-content:center;justify-items:center;
   background:#210f20ed;color:white;padding:20px;text-align:center;z-index:2
 }
-#web-option p {color:#ffdfbb;font-size:14px}
 html.activity #studio #karaoke-upload-card {order:-1}
 @media(max-width:660px) {html.activity #studio #song-layout {display:none}}
 @media(min-width:661px) {
@@ -1877,3 +1875,30 @@ html.activity #studio #karaoke-upload-card {order:-1}
     &.song-quiet:not(:has(#song-error:not([hidden]),#enable-video:not([hidden]),:focus-visible)) :is(#discord-song,.controls):not(:hover) {opacity:0;pointer-events:none}
   }
 }
+
+html.activity .unicarta-table-view #stitch {
+  & .stitch-play-area {position:relative}
+  & #stitch-event {
+    position:absolute;top:42px;left:0;max-width:calc(50% - 39dvh);z-index:1;
+    margin:0;padding:6px 9px;font-size:12px;background:#39132de8;pointer-events:none;
+  }
+  & .stitch-table>.section-title {max-width:calc(100% - 125px);padding-right:8px}
+  & #stitch-status {overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+  & #stitch-board:has(#stitch-victory:not([hidden])) {padding-top:42px}
+  @media(max-aspect-ratio:6/5) {
+    & #stitch-event {
+      top:calc(47% + var(--diam) * .32);left:50%;translate:-50% -50%;
+      width:max-content;max-width:calc(var(--diam) * .7);border-radius:16px;
+      font-size:clamp(11px,3.3vw,15px);padding:4px 8px;max-height:3.2em;overflow:auto;pointer-events:auto;
+    }
+  }
+}
+#stitch-victory:not([hidden]) {
+  flex-direction:column;gap:6px;text-align:center;flex:none;
+  background:radial-gradient(ellipse at top,#933b60,#39152f);
+  border:2px solid #ffd99f;border-radius:24px;padding:clamp(10px,3dvh,28px);
+  width:min(100%,520px);margin:4px auto 12px;color:#ffe2a7;
+}
+#stitch-victory strong {font:700 clamp(24px,5vmin,40px)/1.1 Fredoka,sans-serif;overflow-wrap:anywhere;color:white}
+#stitch-victory .avatar {width:clamp(46px,13dvh,86px);height:clamp(46px,13dvh,86px);border-radius:50%;box-shadow:0 0 22px #ffcc7c55}
+#stitch-next {background:#291126b0;color:#ffe7f2;padding:5px 14px;border-radius:18px}
