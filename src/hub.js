@@ -1,6 +1,6 @@
 import {availableRooms,gameRooms,roomAction,invitationCode} from './activity-lobby.js';
 import { connect } from './discord-ready.js';
-import { DiscordSDK } from '@discord/embedded-app-sdk';
+import { Common, DiscordSDK } from '@discord/embedded-app-sdk';
 
 const select = selector => document.querySelector(selector);
 const menu = select('main');
@@ -247,10 +247,25 @@ function openGame(button,code=null,locked=false) {
   menu.hidden=true;
   bar.hidden=game==='cine';
   frame.className='game-view';
+  if (game==='cine' && sdk?.platform==='mobile') {
+    const {LANDSCAPE,UNLOCKED}=Common.OrientationLockStateTypeObject;
+    let locked=false;
+    frame.cinemaLandscape=on=>{
+      if (locked===on) return;
+      locked=on;
+      const orientation=on?LANDSCAPE:UNLOCKED;
+      // Older Discord clients can reject rotation. The player also fits portrait viewports.
+      sdk.commands.setOrientationLockState({
+        lock_state:orientation, grid_lock_state:orientation,
+        picture_in_picture_lock_state:UNLOCKED
+      }).catch(()=>{});
+    };
+  }
   frame.entered=()=>{bar.hidden=true;};
   frame.leaveGame=()=>select('#home').click();
   document.body.append(frame);
   select('#home').onclick=()=>{
+    frame.cinemaLandscape?.(false);
     frame.remove();
     bar.hidden=true;
     menu.hidden=false;
