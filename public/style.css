@@ -1767,17 +1767,57 @@ html.activity #studio {
     & #discord-song:not([hidden]) {padding:38px 0 8px}
   }
 }
-@media(min-width:700px) {
-  html.activity .unicarta-table-view #stitch {
-    & .stitch-felt {grid-template-columns:26% 1fr 26%;grid-template-rows:minmax(0,1fr);border-radius:80px;background:radial-gradient(ellipse,#b6516755,#30071b99),url('/atelier/puntada/mesa.webp') center/cover;outline:2px dashed #ffccaa69;outline-offset:-7px}
-    & #stitch-seats {grid-column:1;grid-row:1;flex-direction:column;align-items:center;gap:5px;overflow:auto;max-height:100%;padding:10px 0}
-    & #stitch-seats .stitch-seat {min-width:60%;gap:8px;background:#300d25da;padding:4px 12px}
-    & .stitch-seat-name {font-size:14px}
-    & .stitch-center {grid-column:2;grid-row:1;display:grid;place-items:center;position:static}
-    & .stitch-pile {--pile-card-width:clamp(48px,19dvh,108px);gap:24px;margin:0}
-    & .stitch-indicators {position:absolute;right:6%;top:50%;transform:translateY(-50%);display:grid;gap:6px;font-size:14px}
-    & #stitch-hand>.stitch-card {flex-basis:clamp(52px,19dvh,108px);transition:translate .16s,rotate .16s}
-    & #stitch-hand>.stitch-card+.stitch-card {margin-left:-1.5dvh}
-    & #stitch-hand>.stitch-card:enabled:hover {rotate:-3deg}
+.rival-fan {display:none}
+@media(min-width:700px) and (min-height:300px) and (min-aspect-ratio:6/5) {
+  html.activity body.unicarta-table-view:has(#stitch-play-area:not([hidden])) {
+    background:#69305d url('/atelier/puntada/colinas.svg') center/cover;
+    & #stitch .stitch-table {background:none;border:none;position:relative;overflow:hidden}
+    & #stitch .stitch-table>.section-title {position:absolute;top:0;left:0;z-index:2;background:#39132de0;padding:5px 12px;border-radius:20px}
+    & #stitch .stitch-play-area {position:relative;display:block;isolation:isolate;--diam:min(110dvh,92vw)}
+    & #stitch .stitch-felt {
+      position:absolute;top:5%;left:50%;translate:-50% 0;width:var(--diam);height:var(--diam);
+      border-radius:50%;display:block;overflow:visible;padding:0;
+      background:radial-gradient(circle,#903f5080,#290e21aa),url('/atelier/puntada/mesa.webp') center/cover;
+      border:3.3dvh solid #bd4862;outline:3px solid #ffdaa0;outline-offset:0;
+      box-shadow:0 8px 0 4px #742139,0 13px 22px #40113688,inset 0 0 0 3px #fbb57d,inset 0 0 28px #1c061c;
+    }
+    & #stitch .stitch-felt::before {display:block;content:"";position:absolute;inset:-2dvh;border:2px dashed #ffd39b;border-radius:50%;pointer-events:none}
+    & #stitch #stitch-seats {position:absolute;inset:0;height:100%;margin:0;overflow:visible;display:block}
+    & #stitch #stitch-seats .stitch-seat {
+      --size:min(13dvh,8vw);position:absolute;left:calc(50% + 48% * sin(var(--orbit)));top:calc(50% - 42% * cos(var(--orbit)));
+      translate:-50% -50%;width:var(--size);min-width:0;padding:0;background:none;border:0;display:grid;justify-items:center;gap:0;
+    }
+    & #stitch .rival-fan {display:grid;position:absolute;top:-26%;z-index:-1}
+    & #stitch .rival-fan i {grid-area:1/1;width:calc(var(--size)*.56);aspect-ratio:2/3;background:url('/atelier/puntada/reverso.webp') center/100% 100%;border:2px solid #fff4d1;border-radius:5px;transform-origin:50% 110%}
+    & #stitch #stitch-seats .avatar {width:var(--size);height:var(--size);background-color:#783452;border:3px solid #ffdf9b;font-size:calc(var(--size)*.45)}
+    & #stitch .stitch-seat-name,& #stitch .stitch-seat-count {background:#361127ed;max-width:120%;padding:2px 6px;border-radius:10px;font-size:clamp(10px,2.6dvh,15px);white-space:nowrap}
+    & #stitch .stitch-seat-name {margin-top:-6px}
+    & #stitch .is-active .avatar {box-shadow:0 0 0 4px #96ffd1,0 0 18px #96ffd1}
+    & #stitch .stitch-center {position:absolute;left:40%;top:38%;translate:-50% -50%;width:max-content}
+    & #stitch .stitch-pile {--pile-card-width:min(15dvh,10vw);gap:2dvh;padding:2dvh;background:#b74658;border:2px solid #ffda94;box-shadow:inset 0 0 0 4px #922f4e,0 5px 10px #260c1a88;border-radius:14px}
+    & #stitch .stitch-indicators {margin-top:1.8dvh;white-space:nowrap}
+    & #stitch .stitch-felt:has(#stitch-colors:not([hidden])) {z-index:3}
+    & #stitch .stitch-player-zone {position:absolute;bottom:0;width:100%;z-index:1;pointer-events:none}
+    & #stitch .stitch-player-zone :is(button,#stitch-hand) {pointer-events:auto}
+    & #stitch #stitch-hand {padding:4dvh 20px 3.7dvh;overflow:auto}
+    & #stitch #stitch-hand>.stitch-card {flex-basis:clamp(42px,17dvh,110px);rotate:var(--tilt);translate:0 var(--drop);transition:translate .16s,rotate .16s;opacity:1}
+    & #stitch #stitch-hand>.stitch-card+.stitch-card {margin-left:max(-40px,-6dvh)}
+    & #stitch #stitch-hand>.stitch-card:enabled:is(:hover,:focus-visible) {rotate:0deg;translate:0 -4dvh}
+    & #stitch .stitch-turn-controls {position:absolute;right:1%;bottom:5%}
+
+    & #stitch .stitch-felt:has(.stitch-seat:nth-child(4)) {
+      & #stitch-seats {left:-10%;width:120%}
+      & #stitch-seats .stitch-seat {--size:min(10dvh,7vw)}
+      & .stitch-center {left:50%;top:39%}
+      & .stitch-pile {--pile-card-width:min(13dvh,10vw);padding:1.5dvh}
+      & .stitch-seat-name {max-width:160%}
+      & .stitch-seat-count {max-width:none;font-size:clamp(9px,2.2dvh,14px)}
+    }
+    @media(max-height:370px) {
+      & #stitch .stitch-pile {--pile-card-width:13dvh}
+      & #stitch .stitch-indicators {margin-top:0}
+      & #stitch .stitch-indicators span {font-size:10px;padding:2px 4px}
+      & #stitch .stitch-draw-label {font-size:9px}
+    }
   }
 }

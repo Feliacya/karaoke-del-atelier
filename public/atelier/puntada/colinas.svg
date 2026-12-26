@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 420" preserveAspectRatio="xMidYMid slice">
+<defs>
+<linearGradient id="sky" x2="0" y2="1"><stop stop-color="#77477e"/><stop offset=".59" stop-color="#ffac99"/><stop offset="1" stop-color="#ffe693"/></linearGradient>
+<path id="star" d="M0 -11 Q1 -1 9 0 Q1 1 0 11 Q-1 1 -9 0 Q-1 -1 0 -11" fill="#fff6b7"/>
+<path id="cloud" d="M0 0q2 -25 34 -24a38 38 0 0 1 75 4q34 -4 41 20Z" fill="#ffe0c6"/>
+<g id="tree"><path stroke="#542443" stroke-width="8" d="M0 0v-70"/><path fill="#884267" stroke="#662853" stroke-width="4" d="M-33 -30Q0 -174 33 -30Q0 -18 -33 -30Z"/><path stroke="#ffbeaa" stroke-dasharray="4 4" fill="none" d="M-25 -34Q0 -148 25 -34Z"/></g>
+</defs>
+<path fill="url(#sky)" d="M0 0h960v420H0z"/>
+<circle fill="#ffe5aa" cx="804" cy="171" r="62"/>
+<g opacity=".64"><use href="#cloud" x="30" y="157"/><use href="#cloud" x="840" y="184"/><use href="#cloud" x="686" y="216"/></g>
+<use href="#star" x="148" y="62"/><use href="#star" x="85" y="88"/><use href="#star" x="210" y="120"/><use href="#star" x="753" y="51"/><use href="#star" x="902" y="95"/>
+<g stroke="#ffc8ac" stroke-width="2" stroke-dasharray="6 5">
+<path fill="#d47088" d="M-5 206 Q160 173 360 338H600Q810 177 965 237V430H-5Z"/>
+<path fill="#a34c78" d="M-5 330Q160 175 400 360H560Q780 209 965 295V430H-5Z"/>
+<path fill="#69305d" d="M-5 305Q165 310 300 415H630Q816 320 965 340V430H-5Z"/>
+</g>
+<use href="#tree" x="48" y="328"/><use href="#tree" x="113" y="360"/><use href="#tree" x="866" y="356"/><use href="#tree" x="925" y="332"/>
+</svg>

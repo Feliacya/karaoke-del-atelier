@@ -97,6 +97,20 @@ function renderStitchSeats(members, view) {
     name.textContent = member.name;
     name.title = member.name;
     const total = view.counts[member.id] ?? 0;
+    if (document.documentElement.classList.contains('activity')) {
+      const angle = opponents.length === 1 ? 42 : x * (opponents.length > 3 ? 106 : 62);
+      seat.style.setProperty('--orbit', angle + 'deg');
+      const fan = document.createElement('span');
+      fan.className = 'rival-fan';
+      fan.setAttribute('aria-hidden','true');
+      const shown = Math.min(total, 5);
+      for (let i=0; i<shown; i++) {
+        const back = document.createElement('i');
+        back.style.rotate = (i-(shown-1)/2)*15+'deg';
+        fan.append(back);
+      }
+      seat.append(fan);
+    }
     count.className = 'stitch-seat-count';
     count.textContent = stitchCountLabel(total);
     seat.classList.toggle('has-last-card', total === 1);
@@ -369,7 +383,13 @@ function renderStitch(view) {
   const hand = $('stitch-hand');
   const focusedCard = hand.contains(document.activeElement) ? document.activeElement.dataset.card : undefined;
   const handScroll = hand.scrollLeft;
-  hand.replaceChildren(...view.hand.map(card => stitchCard(card, card.playable)));
+  hand.replaceChildren(...view.hand.map((card,i) => {
+    const button = stitchCard(card, card.playable);
+    const offset = (i-(view.hand.length-1)/2)/Math.max(3, (view.hand.length-1)/2);
+    button.style.setProperty('--tilt',offset*14+'deg');
+    button.style.setProperty('--drop',offset*offset*2+'dvh');
+    return button;
+  }));
   const drewPlayable = newAction && action.face === 'draw' && action.player === self && view.afterDraw;
   hand.scrollLeft = drewPlayable ? hand.scrollWidth : handScroll;
   if (focusedCard !== undefined) hand.querySelector('[data-card="' + focusedCard + '"]:enabled')?.focus({ preventScroll: true });
