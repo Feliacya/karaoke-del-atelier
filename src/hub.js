@@ -1,6 +1,6 @@
 import {availableRooms,gameRooms,roomAction,invitationCode} from './activity-lobby.js';
 import { connect } from './discord-ready.js';
-import { DiscordSDK } from '@discord/embedded-app-sdk';
+import { Common, DiscordSDK } from '@discord/embedded-app-sdk';
 
 const select = selector => document.querySelector(selector);
 const menu = select('main');
@@ -218,9 +218,6 @@ function openGame(button,code=null,locked=false) {
   frame.src=game==='cine'?'/cine':'/juegos?modo='+game+(code?'&sala='+code:'');
   if (!web && game!=='cine') {
     // Same-origin, single-use handoff. Avoid depending on iframe storage on iOS.
-    if (game==='karaoke') frame.openKaraoke=()=>sdk.commands.openExternalLink({
-      url:'https://atelierdepeluches.com/juegos?modo=karaoke'
-    });
     const intent={game,code,locked,title:select('#title').value.trim(),
       visibility:select('#visibility').value,protect:!code && select('#protect').checked,
       password:code || !select('#protect').checked?'':select('#secret').value,kind:select('#kind').value,
@@ -250,10 +247,25 @@ function openGame(button,code=null,locked=false) {
   menu.hidden=true;
   bar.hidden=game==='cine';
   frame.className='game-view';
+  if (game==='cine' && sdk?.platform==='mobile') {
+    const {LANDSCAPE,UNLOCKED}=Common.OrientationLockStateTypeObject;
+    let locked=false;
+    frame.cinemaLandscape=on=>{
+      if (locked===on) return;
+      locked=on;
+      const orientation=on?LANDSCAPE:UNLOCKED;
+      // Older Discord clients can reject rotation. The player also fits portrait viewports.
+      sdk.commands.setOrientationLockState({
+        lock_state:orientation, grid_lock_state:orientation,
+        picture_in_picture_lock_state:UNLOCKED
+      }).catch(()=>{});
+    };
+  }
   frame.entered=()=>{bar.hidden=true;};
   frame.leaveGame=()=>select('#home').click();
   document.body.append(frame);
   select('#home').onclick=()=>{
+    frame.cinemaLandscape?.(false);
     frame.remove();
     bar.hidden=true;
     menu.hidden=false;

@@ -687,3 +687,25 @@ button:disabled { cursor: default; }
  .embedded-stage .stage-logo{max-width:36px}
  .embedded-stage .stage-header a{font-size:11px;padding:6px}
 }
+
+/* Mobile controls share one row above the category and round labels. */
+@media (max-width:650px), (pointer:coarse) and (max-height:540px) {
+  #question:not([hidden]) {display:grid;grid-template-columns:minmax(0,1fr);width:100%}
+  #question .answer-controls {display:contents}
+  #question .lifelines {
+    grid-row:1;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:auto;
+    gap:clamp(5px,2vw,12px);margin:0 0 26px;
+  }
+  .lifelines li {min-width:0;border-radius:14px;background:linear-gradient(#243c7a,#111e46);font-size:clamp(13px,3.5vw,16px)}
+  .lifelines button {min-height:44px;gap:5px;padding:3px;touch-action:manipulation}
+  .lifelines img {width:clamp(18px,5.4vw,25px)}
+  .lifelines button:enabled:active {background:#405b9b}
+  .lifelines button:focus-visible {outline:3px solid white;outline-offset:2px}
+  .lifelines li:has(button:disabled) {border-color:#667498;box-shadow:none}
+  .answers button {min-height:44px}
+  .is-playing .answers kbd {display:none}
+  .is-playing .answers:has(.is-correct) kbd {display:block}
+}
+@media(max-width:650px) and (max-height:590px) and (orientation:portrait) {
+  .stage.is-playing:has(#question:not([hidden])) .contestants {height:60%}
+}

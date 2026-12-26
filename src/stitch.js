@@ -65,9 +65,10 @@ function takePenalty(game, player) {
   return { penaltyTotal: total, count: drawCards(game, player, total) };
 }
 
-function finish(room, winner, playedOut = false) {
+function finish(room, winner, now, playedOut = false) {
   const game = room.stitch;
   game.phase = 'finished';
+  game.restartAt = now + 5000;
   game.winner = winner;
   game.deadline = null;
   game.active = null;
@@ -84,6 +85,12 @@ function finish(room, winner, playedOut = false) {
 
 export function advanceStitch(room, now) {
   const game = room.stitch;
+  if (game?.phase === 'finished') {
+    if (game.restartAt && now < game.restartAt) return false;
+    if (!deal(room, now, true)) room.stitch = {phase:'waiting', turn:game.turn, autoStart:true};
+    return true;
+  }
+  if (game?.autoStart) return deal(room, now, true);
   if (game?.phase !== 'playing') return false;
   const remaining = game.order.filter(id => room.members.has(id));
   for (const id of game.order) {
@@ -94,7 +101,7 @@ export function advanceStitch(room, now) {
     }
   }
   if (remaining.length < 2) {
-    finish(room, remaining[0]);
+    finish(room, remaining[0], now);
     return true;
   }
   const present = remaining.filter(id => online(room, id));
@@ -133,28 +140,32 @@ export function advanceStitch(room, now) {
   return true;
 }
 
+function deal(room, now, rematch) {
+  const game = room.stitch;
+  const order = [...room.members.keys()].filter(id => online(room, id));
+  if (order.length < 2) return false;
+  const deck = shuffle(makeDeck());
+  const numbered = deck.findIndex(card => typeof card.face === 'number');
+  const first = deck.splice(numbered, 1)[0];
+  const nextGame = {
+    phase: 'playing', order, deck, pile: [first], color: first.color, direction: 1, turn: game.turn ?? 0,
+    hands: Object.fromEntries(order.map(id => [id, []]))
+  };
+  if (rematch) {
+    nextGame.matchCode = btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(9))))
+      .replaceAll('+', '-').replaceAll('/', '_');
+  }
+  for (const id of order) drawCards(nextGame, id, 6);
+  changeTurn(nextGame, order[Math.floor(Math.random() * order.length)], now);
+  room.stitch = nextGame;
+  return true;
+}
+
 export function stitchInput(room, member, message, now) {
   const game = room.stitch;
-  const rematch = game.phase === 'finished' && message.type === 'stitch-rematch' && message.turn === game.turn;
-  if (rematch || (game.phase === 'waiting' && message.type === 'stitch-start')) {
+  if (game.phase === 'waiting' && message.type === 'stitch-start') {
     if (room.host !== member.id || !online(room, member.id)) return false;
-    const order = [...room.members.keys()].filter(id => online(room, id));
-    if (order.length < 2) return false;
-    const deck = shuffle(makeDeck());
-    const numbered = deck.findIndex(card => typeof card.face === 'number');
-    const first = deck.splice(numbered, 1)[0];
-    const nextGame = {
-      phase: 'playing', order, deck, pile: [first], color: first.color, direction: 1, turn: game.turn ?? 0,
-      hands: Object.fromEntries(order.map(id => [id, []]))
-    };
-    if (rematch) {
-      nextGame.matchCode = btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(9))))
-        .replaceAll('+', '-').replaceAll('/', '_');
-    }
-    for (const id of order) drawCards(nextGame, id, 6);
-    changeTurn(nextGame, order[Math.floor(Math.random() * order.length)], now);
-    room.stitch = nextGame;
-    return true;
+    return deal(room, now, Boolean(game.autoStart));
   }
   if (advanceStitch(room, now)) return true;
   if (game.phase !== 'playing' || !game.deadline || game.active !== member.id || message.turn !== game.turn) return false;
@@ -203,7 +214,7 @@ export function stitchInput(room, member, message, now) {
     }
   }
   if (!hand.length) {
-    finish(room, member.id, true);
+    finish(room, member.id, now, true);
     return true;
   }
   if (card.face === 'skip' || (card.face === 'reverse' && present.length === 2)) {
@@ -224,6 +235,7 @@ export function stitchView(room, id) {
     canDraw: canPlay && game.drawn === undefined,
     penalty: game.penalty,
     afterDraw: canPlay && game.drawn !== undefined,
+    restartAt: game.restartAt,
     playedOut: game.playedOut,
     result: game.result?.map(({ discordId, ...player }) => player),
     top: game.pile?.at(-1), order: game.order ?? [],

@@ -821,10 +821,6 @@ let visibleSong;
 $('sing-now').onclick = () => {
   if (state?.singers) send(state.singers.includes(self) ? 'leave-song' : 'sing');
 };
-$('web-karaoke').onclick = async () => {
-  try { await discordFrame.openKaraoke(); }
-  catch { notice('Abre atelierdepeluches.com/juegos?modo=karaoke en tu navegador.'); }
-};
 const studio = $('studio');
 function setFocusMode(active) {
   studio.classList.toggle('song-focus',active);
@@ -847,7 +843,6 @@ function showSinger() {
   if (!turns) return;
   $('song-layout').hidden = !state.current;
   $('queue-form').hidden = true;
-  $('web-option').hidden = false;
   $('empty').querySelector('p').textContent = 'Sube un MP4 o WebM para empezar.';
   $('video-upload-form').querySelector('label').textContent = 'Subir vídeo a la sala';
   if (state.current?.key !== visibleSong) {

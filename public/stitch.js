@@ -53,6 +53,12 @@ function stitchCard(card, playable) {
 }
 
 function updateStitchClock() {
+  const timer = $('stitch-next');
+  if (timer && stitchTurn?.restartAt) {
+    const left = Math.max(0, Math.ceil((stitchTurn.restartAt - Date.now() - clockOffset)/1000));
+    const text = left ? 'Nueva partida en ' + left + ' s' : 'Preparando la mesa…';
+    if (timer.textContent !== text) timer.textContent = text;
+  }
   const clock = $('stitch-clock');
   clock.hidden = !stitchTurn?.deadline;
   if (clock.hidden) return;
@@ -270,8 +276,13 @@ function renderStitchVictory(winner, animate) {
   if (panel.dataset.winner === winner.id && panel.firstChild && !animate) return;
   panel.dataset.winner = winner.id;
   const title = document.createElement('strong');
-  title.textContent = winner.name + ' ganó Unicarta';
-  panel.replaceChildren(participantRow(winner, '').firstElementChild, title);
+  const label = document.createElement('span');
+  label.textContent = '🏆 ¡Ganó la partida!';
+  title.textContent = winner.name;
+  const timer = document.createElement('small');
+  timer.id = 'stitch-next';
+  panel.setAttribute('role','status');
+  panel.replaceChildren(label, participantRow(winner, '').firstElementChild, title, timer);
   if (animate) {
     panel.animate([{ opacity: 0 }, { opacity: 0, offset: .45 }, { opacity: 1 }],
       { duration: stitchDuration() + 350, fill: 'backwards' });
@@ -327,13 +338,11 @@ function renderStitch(view) {
   } else if (previous?.phase !== 'finished') playArea.hidden = true;
   const present = members.filter(member => member.online !== false).length;
   $('stitch-status').textContent = waiting ? 'Esperando jugadores' : finished ?
-    (view.winner ? '¡Ganó ' + playerName(view.winner) + '!' : 'Partida terminada') :
+    'Fin de partida' :
     !view.deadline ? 'Esperando a que vuelva otro jugador' :
       view.active === self ? 'Tu turno' : 'Turno de ' + playerName(view.active);
   $('stitch-start').hidden = !waiting || !host();
   $('stitch-start').disabled = present < 2;
-  $('stitch-rematch').hidden = !finished || !host();
-  $('stitch-rematch').disabled = present < 2;
   $('stitch-board').hidden = waiting;
   if (!waiting) renderStitchSeats(members, view);
   $('stitch-draw').disabled = !(view.canDraw ?? view.canPlay);
@@ -353,7 +362,8 @@ function renderStitch(view) {
     member.online === false && 'Reconectando'
   ].filter(Boolean).join(' · '))));
   const event = $('stitch-event');
-  event.hidden = !view.last;
+  if (document.documentElement.classList.contains('activity') && event.parentElement !== playArea) playArea.append(event);
+  event.hidden = !view.last || finished;
   if (view.last) {
     const { player, face } = view.last;
     const drawText = count => count ? ' roba ' + stitchCountLabel(count) + ' y pierde el turno.' :
@@ -434,7 +444,7 @@ function renderStitch(view) {
   }
   clearInterval(stitchClock);
   updateStitchClock();
-  if (view.deadline) stitchClock = setInterval(updateStitchClock, 250);
+  if (view.deadline || view.restartAt) stitchClock = setInterval(updateStitchClock, 250);
 }
 
 for (const [id, [name, symbol]] of Object.entries(stitchColors)) {
@@ -460,7 +470,7 @@ for (const [id, [name, symbol]] of Object.entries(stitchColors)) {
   $('stitch-color-cards').append(button);
 }
 $('stitch-start').onclick = () => send('stitch-start');
-$('stitch-rematch').onclick = () => send('stitch-rematch', { turn: stitchTurn.turn });
+
 $('stitch-draw').onclick = () => send('stitch-draw', { turn: stitchTurn.turn });
 $('stitch-pass').onclick = () => send('stitch-pass', { turn: stitchTurn.turn });
 $('stitch-cancel-color').onclick = () => {

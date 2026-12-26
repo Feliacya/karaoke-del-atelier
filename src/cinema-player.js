@@ -222,7 +222,9 @@ $('join').onclick=()=>{video.play().then(()=>{$('join').hidden=true;align();}).c
 video.onloadedmetadata=align;
 video.volume=Number($('volume').value);
 $('volume').oninput=e=>{video.volume=Number(e.target.value);};
+const mobileCinema = embedded && window.frameElement?.cinemaLandscape;
 $('full').onclick=async()=>{
+  if (mobileCinema) return theater(!document.body.classList.contains('wide'));
   if (document.body.classList.contains('wide')) return theater(false);
   try {
     if (document.fullscreenElement) await document.exitFullscreen();
@@ -232,10 +234,22 @@ $('full').onclick=async()=>{
   } catch { theater(true); }
 };
 function theater(on) {
+  if (mobileCinema) {
+    document.body.classList.toggle('landscape-film',on);
+    mobileCinema(on);
+  }
   document.body.classList.toggle('wide',on);
   $('full').textContent=on?'Salir de pantalla completa':'Pantalla completa';
 }
 document.addEventListener('keydown',e=>{if(e.key==='Escape') theater(false);});
+window.addEventListener('pagehide',()=>theater(false));
+document.addEventListener('fullscreenchange',async()=>{
+  if (!matchMedia('(pointer:coarse)').matches || !screen.orientation) return;
+  try {
+    if (document.fullscreenElement===$('screen')) await screen.orientation.lock('landscape');
+    else screen.orientation.unlock();
+  } catch { /* Native fullscreen may manage orientation itself. */ }
+});
 setInterval(()=>{
   const film=state?.queue[0];
   $('time').textContent=film?clock(target())+' / '+clock(film.duration):'';
