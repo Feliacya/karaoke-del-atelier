@@ -218,6 +218,9 @@ function openGame(button,code=null,locked=false) {
   frame.src=game==='cine'?'/cine':'/juegos?modo='+game+(code?'&sala='+code:'');
   if (!web && game!=='cine') {
     // Same-origin, single-use handoff. Avoid depending on iframe storage on iOS.
+    if (game==='karaoke') frame.openKaraoke=()=>sdk.commands.openExternalLink({
+      url:'https://atelierdepeluches.com/juegos?modo=karaoke'
+    });
     const intent={game,code,locked,title:select('#title').value.trim(),
       visibility:select('#visibility').value,protect:!code && select('#protect').checked,
       password:code || !select('#protect').checked?'':select('#secret').value,kind:select('#kind').value,

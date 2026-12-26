@@ -209,3 +209,23 @@ test('video: owner quota includes previous uploads and releases space on playbac
   storage.kv.put('room',current);
   assert.equal((await karaokeVideo(request(),storage,current,false)).status,200);
 });
+
+test('Discord upload can play before singing and control follows the active singer',async()=>{
+ const {runInNewContext}=await import("node:vm");
+ const source=await (await import('node:fs/promises')).readFile('public/app.js','utf8');
+ const code=source.slice(source.indexOf('function renderKaraokeControls()'),source.indexOf('let visibleSong;'));
+ const nodes={play:{},seek:{},skip:{}};
+ const c={$:id=>nodes[id],self:'a',host:()=>true,uploadedTrack:()=>true,
+   state:{current:{key:'one'},singers:[]},contestTurn:null};
+ runInNewContext(code,c);
+ c.renderKaraokeControls();
+ assert.equal(nodes.play.disabled,false);
+ c.host=()=>false;
+ c.state.singers=['a','b'];
+ c.renderKaraokeControls();
+ assert.equal(nodes.play.disabled,false);
+ assert.equal(nodes.skip.disabled,true);
+ c.state.singers.shift();
+ c.renderKaraokeControls();
+ assert.equal(nodes.play.disabled,true);
+});
