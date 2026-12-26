@@ -1768,7 +1768,7 @@ html.activity #studio {
   }
 }
 .rival-fan {display:none}
-@media(min-width:700px) and (min-height:300px) and (min-aspect-ratio:6/5) {
+@media(min-height:260px) {
   html.activity body.unicarta-table-view:has(#stitch-play-area:not([hidden])) {
     background:#69305d url('/atelier/puntada/colinas.svg') center/cover;
     & #stitch .stitch-table {background:none;border:none;position:relative;overflow:hidden}
@@ -1818,6 +1818,29 @@ html.activity #studio {
       & #stitch .stitch-indicators {margin-top:0}
       & #stitch .stitch-indicators span {font-size:10px;padding:2px 4px}
       & #stitch .stitch-draw-label {font-size:9px}
+    }
+
+    @media(max-aspect-ratio:6/5) {
+      & #stitch #stitch-hand {padding-inline:9px}
+      & #stitch .stitch-play-area {--diam:min(88vw,65dvh)}
+      & #stitch .stitch-felt {top:47%;translate:-50% -50%;border-width:calc(var(--diam)*.04)}
+      & #stitch .stitch-felt::before {inset:calc(var(--diam)*-.025)}
+      & #stitch #stitch-seats .stitch-seat {--size:calc(var(--diam)*.145)}
+      & #stitch .stitch-seat-name, & #stitch .stitch-seat-count {font-size:11px;max-width:160%}
+      & #stitch .stitch-center {left:50%;top:54%}
+      & #stitch .stitch-pile {--pile-card-width:calc(var(--diam)*.17);padding:7px;gap:9px}
+      & #stitch .stitch-indicators {margin-top:7px}
+      & #stitch .stitch-felt:has(.stitch-seat:nth-child(4)) {
+        & #stitch-seats {left:0;width:100%}
+        & #stitch-seats .stitch-seat {--size:calc(var(--diam)*.104)}
+        & .stitch-center {top:53%}
+        & .stitch-pile {--pile-card-width:calc(var(--diam)*.14);padding:6px}
+        & .stitch-seat-count {position:absolute;right:-7px;top:0;font-size:0;padding:2px 4px;background:#ffe5ac;color:#3a1329}
+        & .stitch-seat-count::after {content:attr(data-total);font-size:11px;font-weight:800}
+      }
+      & #stitch #stitch-hand>.stitch-card {flex-basis:min(17vw,15dvh)}
+      & #stitch #stitch-hand>.stitch-card+.stitch-card {margin-left:-7.8vw}
+      & #stitch .stitch-turn-controls {bottom:100%;background:#35132c;border-radius:16px;padding:4px}
     }
   }
 }

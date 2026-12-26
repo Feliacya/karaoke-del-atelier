@@ -112,6 +112,7 @@ function renderStitchSeats(members, view) {
       seat.append(fan);
     }
     count.className = 'stitch-seat-count';
+    count.dataset.total = total;
     count.textContent = stitchCountLabel(total);
     seat.classList.toggle('has-last-card', total === 1);
     seat.append(row.firstElementChild, name, count);
