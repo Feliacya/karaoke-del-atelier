@@ -223,9 +223,19 @@ video.onloadedmetadata=align;
 video.volume=Number($('volume').value);
 $('volume').oninput=e=>{video.volume=Number(e.target.value);};
 $('full').onclick=async()=>{
-  try {if(document.fullscreenElement) await document.exitFullscreen(); else await $('screen').requestFullscreen();}
-  catch {document.body.classList.toggle('wide');}
+  if (document.body.classList.contains('wide')) return theater(false);
+  try {
+    if (document.fullscreenElement) await document.exitFullscreen();
+    else if (document.fullscreenEnabled) await $('screen').requestFullscreen();
+    else if (video.webkitEnterFullscreen && !video.hidden) video.webkitEnterFullscreen();
+    else theater(true);
+  } catch { theater(true); }
 };
+function theater(on) {
+  document.body.classList.toggle('wide',on);
+  $('full').textContent=on?'Salir de pantalla completa':'Pantalla completa';
+}
+document.addEventListener('keydown',e=>{if(e.key==='Escape') theater(false);});
 setInterval(()=>{
   const film=state?.queue[0];
   $('time').textContent=film?clock(target())+' / '+clock(film.duration):'';

@@ -26,7 +26,7 @@ export function roomSummary(room) {
     drawingMode === 'free' ? 'Pizarra compartida' : room.stitch ? 'Unicarta' : room.thinkie ? 'Thinkie' : room.bingo ? 'Bingo' : 'Sala de Karaoke';
   return {
     code: room.code, visibility: room.visibility ?? 'public',
-    mode: roomMode(room),
+    mode: roomMode(room), ...(room.singers ? {discordVoice:true} : {}),
     title: room.top?.title || room.title || defaultTitle,
     host: currentHost?.name || originalHost?.name || online[0]?.name,
     hostMemberId: originalHost?.id ?? currentHost?.id, hostDiscordId: (originalHost ?? currentHost)?.discordId, hostReturnsBy: room.thinkie ? undefined : hostReturnsBy,

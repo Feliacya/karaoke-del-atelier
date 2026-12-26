@@ -1,7 +1,7 @@
 'use strict';
 
 const requestedGame = new URLSearchParams(location.search).get('modo');
-let selectedMode = ['tops', 'draw', 'stitch', 'thinkie', 'bingo'].includes(requestedGame) ? requestedGame : location.hostname.endsWith('.discordsays.com') ? 'tops' : 'karaoke';
+let selectedMode = ['karaoke','tops', 'draw', 'stitch', 'thinkie', 'bingo'].includes(requestedGame) ? requestedGame : location.hostname.endsWith('.discordsays.com') ? 'tops' : 'karaoke';
 let shownReveals = 0;
 let ownPicks;
 let cinemaPlayer;

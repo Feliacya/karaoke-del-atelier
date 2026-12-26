@@ -8,7 +8,7 @@ test('the lobby only lists matching public games, including ongoing rounds',()=>
   for (const mode of ['tops','draw','stitch','bingo','thinkie']) {
     assert.deepEqual(gameRooms([...rooms,{mode,visibility:'private'}],mode),[{mode,available:false}]);
   }
-  assert.deepEqual(gameRooms([{mode:'karaoke'}],'karaoke'),[]);
+  assert.deepEqual(gameRooms([{mode:'karaoke'}],'karaoke'),[{mode:'karaoke'}]);
 });
 test('reserved players can rejoin even if a round is full',()=>{
   const full={available:false,count:10,capacity:10};
@@ -29,5 +29,25 @@ test('the home directory shows joinable public games and reserved seats only',()
   const open={mode:'draw',available:true,visibility:'public'};
   const reserved={mode:'bingo',canReturn:true,available:false};
   assert.deepEqual(availableRooms([open,{...open,mode:'karaoke'},{...open,visibility:'private'},
-    {...open,available:false},{...reserved,visibility:'friends'},reserved]),[open,reserved]);
+    {...open,available:false},{...reserved,visibility:'friends'},reserved]),[open,{...open,mode:"karaoke"},reserved]);
+});
+
+import {singingTurn} from '../src/singing.js';
+test('Discord singers queue once, yield and cancel independently of web karaoke',()=>{
+  const room={singers:[]};
+  assert.equal(singingTurn({},'a','sing'),false);
+  for(const id of ['a','b','c','a']) singingTurn(room,id,'sing');
+  assert.deepEqual(room.singers,['a','b','c']);
+  singingTurn(room,'b','leave-song');
+  singingTurn(room,'a','leave-song');
+  assert.deepEqual(room.singers,['c']);
+});
+test('first singer starts the video and last singer pauses the common clock',()=>{
+  const room={singers:[],current:{key:'song'},playback:{position:10,playing:false,at:0}};
+  singingTurn(room,'a','sing');
+  assert.equal(room.playback.playing,true);
+  room.playback.at-=3000;
+  singingTurn(room,'a','leave-song');
+  assert.equal(room.playback.playing,false);
+  assert.ok(room.playback.position>=13);
 });

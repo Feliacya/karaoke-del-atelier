@@ -185,7 +185,7 @@ export async function karaokeVideo(request, storage, room, guestMode, schedule) 
     else {
       const entry = { key: crypto.randomUUID(), video: id, title, addedBy: member.name };
       if (current.current) current.queue.push(entry);
-      else { current.current = entry; current.playback = { position: 0, at: Date.now(), playing: true }; }
+      else { current.current = entry; current.playback = { position: 0, at: Date.now(), playing: current.singers?.length !== 0 }; }
     }
     storage.kv.put('room', current);
     success = true;

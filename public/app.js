@@ -111,7 +111,7 @@ function rememberSession(message) {
   roomCode = message.code;
   const url = new URL('/juegos', location.origin);
   url.searchParams.set('sala', roomCode);
-  if (message.mode !== 'karaoke') url.searchParams.set('modo', message.mode);
+  if (message.mode !== 'karaoke' || message.discordVoice) url.searchParams.set('modo', message.mode);
   if (message.karaokeMode) url.searchParams.set('karaoke', message.karaokeMode);
   history.replaceState(null, '', url);
   try {
@@ -283,7 +283,7 @@ function connect(resume) {
       if (!initialised) {
         initialised = true;
         if (msg.mode === 'tops') loadTopPlayer();
-        else if (msg.mode === 'karaoke') loadYouTube();
+        else if (msg.mode === 'karaoke' && !discordFrame) loadYouTube();
       }
     }
     if (msg.type === 'ice-servers') {
@@ -333,7 +333,7 @@ function connect(resume) {
       if (state.stitch || state.thinkie) return;
       if (state.top) return renderTop();
       if (state.drawing) return drawingBoard.renderRoom(state);
-      syncPeers();
+      if (!discordFrame) syncPeers();
       render();
       syncVideo();
     }
@@ -779,7 +779,7 @@ $('video-upload-form').onsubmit = async event => {
   if (uploadInProgress || !roomCode || socket?.readyState !== WebSocket.OPEN) return;
   const file = $('video-upload').files[0];
   if (!file || !/\.(mp4|webm)$/i.test(file.name) || file.size > 50 * 1024 * 1024 || !file.size) return notice('Selecciona un MP4 o WebM de hasta 50 MB.');
-  const session = readSession(roomCode);
+  const session = resumeSession || readSession(roomCode);
   if (!session?.token) return notice('Vuelve a entrar a la sala antes de subir el video.');
   const code = roomCode;
   uploadInProgress = true;
@@ -800,6 +800,7 @@ const karaokeVolume = $('karaoke-volume');
 let appliedKaraokeVolume;
 function applyKaraokeVolume(value) {
   $('karaoke-volume-value').value = value + ' %';
+  if (state?.singers?.length && state.singers[0] !== self) value = Math.round(value * .55);
   uploadedVideo.volume = value / 100;
   if (ready && appliedKaraokeVolume !== value) {
     player.setVolume?.(value);
@@ -812,12 +813,34 @@ $('video-shared-controls').onchange = event => send('karaoke-controls', { shared
 
 function renderKaraokeControls() {
   const canControl = Boolean(host() && state.current && (!contestTurn || contestTurn.phase === 'singing'));
-  $('play').disabled = $('seek').disabled = !canControl;
+  $('seek').disabled = !canControl;
+  $('play').disabled = !canControl || state.singers?.length === 0;
   $('skip').disabled = !((host() || state.sharedVideoControls) && state.current && (!contestTurn || contestTurn.phase === 'singing'));
 }
 
 let visibleSong;
+$('sing-now').onclick = () => {
+  if (state?.singers) send(state.singers.includes(self) ? 'leave-song' : 'sing');
+};
+let requestedPlayer = false;
+function showSinger() {
+  const turns = state.singers;
+  if (!turns) return;
+  if (state.current && !uploadedTrack() && !requestedPlayer) {
+    requestedPlayer = true;
+    loadYouTube();
+  }
+  const index = turns.indexOf(self);
+  const name = id => state.members.find(person => person.id === id)?.name || 'Participante';
+  $('discord-song').hidden = false;
+  $('song-turn').textContent = !turns.length ? '¿Quién canta?' :
+    index === 0 ? '♫ Es tu turno' : '♫ Canta ' + name(turns[0]);
+  $('song-wait').textContent = turns.length > 1 ? 'En espera · ' + turns.slice(1).map(name).join(', ') :
+    'Usa tu micro de Discord' + (turns.length && index !== 0 ? ' · Acompañamiento reducido' : '');
+  $('sing-now').textContent = index === 0 ? 'Ceder turno' : index > 0 ? 'Salir de la fila' : 'Cantar';
+}
 function render() {
+  showSinger();
   const { current, queue, members } = state;
   $('member-count').textContent = members.length + ' / 20';
   $('queue-count').textContent = queue.length;
@@ -860,7 +883,7 @@ function render() {
   $('members').replaceChildren(...members.map(member => {
     const row = participantRow(member, [member.id === state.host && 'Anfitrión', member.mic && 'Mic activo',
       member.online === false && 'Reconectando'].filter(Boolean).join(' · '));
-    if (member.id !== self) row.append(volumeControl(member));
+    if (!discordFrame && member.id !== self) row.append(volumeControl(member));
     return row;
   }));
   refreshAudioStatus();
@@ -950,7 +973,7 @@ function loadYouTubeApi(onReady) {
   window.onYouTubeIframeAPIReady = onReady;
   const script = document.createElement('script');
   script.src = 'https://www.youtube.com/iframe_api';
-  script.onerror = () => notice('No se pudo cargar el reproductor de YouTube.');
+  script.onerror = () => notice(discordFrame ? 'YouTube no está disponible. Salta el video y sube un MP4 o WebM.' : 'No se pudo cargar el reproductor de YouTube.');
   document.head.append(script);
 }
 
@@ -1543,7 +1566,7 @@ try {
 selectVoice('normal');
 
 async function listDevices() {
-  if (!navigator.mediaDevices?.enumerateDevices) return;
+  if (discordFrame || !navigator.mediaDevices?.enumerateDevices) return;
   try {
     const devices = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'audioinput' && d.deviceId);
     device.replaceChildren(new Option('Predeterminada del sistema', ''),
@@ -1612,6 +1635,7 @@ function updateMic(notify) {
 
 async function openMic(live, selected = preferredDevice) {
   if (live && !canUseMic()) return;
+  if (discordFrame) return;
   if (!navigator.mediaDevices?.getUserMedia || !window.RTCPeerConnection) {
     return notice('Abre la sala por HTTPS en un navegador compatible.');
   }
