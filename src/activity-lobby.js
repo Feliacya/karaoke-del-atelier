@@ -1,4 +1,4 @@
-const games=new Set(['draw','bingo','stitch','thinkie','tops']);
+const games=new Set(['karaoke','draw','bingo','stitch','thinkie','tops']);
 
 export function gameRooms(rooms,game) {
   return rooms.filter(room=>games.has(game) && room.mode===game && (!room.visibility || room.visibility==='public'));

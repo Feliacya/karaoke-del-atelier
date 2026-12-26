@@ -107,7 +107,12 @@ test('activity session requires Discord membership, never grants portal or proje
   assert.equal((await game('/api/juegos/imagen','POST')).status,200);
   assert.equal((await game('/live','GET','https://other.test')).status,403);
   assert.equal((await game('/api/session','GET',undefined,'')).status,401);
-  for (const path of ['/api/juegos/video','/api/cami/cuenta','/plushmaker','/auth/discord'])
+  for (const method of ['GET','POST']) {
+    assert.equal((await game('/api/juegos/video',method)).status,200);
+    assert.equal((await game('/api/juegos/video',method,undefined,'')).status,401);
+    assert.equal((await game('/api/juegos/video',method,'https://other.test')).status,403);
+  }
+  for (const path of ['/api/cami/cuenta','/plushmaker','/auth/discord'])
     assert.equal((await game(path)).status,404);
   assert.equal(await cinemaViewer(request,env),id);
   assert.equal((await discordIdentity(request,env)).user,undefined);

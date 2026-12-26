@@ -1,3 +1,4 @@
+import { singingTurn } from './singing.js';
 import { activityRoute } from './activity.js';
 import { cinemaRoute } from './cinema-route.js';
 export { CinemaRoom } from './cinema-room.js';
@@ -84,7 +85,7 @@ const routes = {
       }
       const listed = await directory(env).fetch('https://rooms.internal/directory');
       const { rooms } = await listed.json();
-      const listings = visibleRooms(activity ? rooms.filter(r=>r.mode !== 'karaoke') : rooms, account);
+      const listings = visibleRooms(rooms.filter(r=>r.mode !== 'karaoke' || Boolean(r.discordVoice) === activity), account);
       return Response.json({ rooms: listings },
         { headers: { 'Cache-Control': 'private, no-store' } });
     }
@@ -191,6 +192,7 @@ function publicState(room) {
     originalHost: room.originalHost ?? host, visibility: room.visibility ?? 'public', title: room.title, drawing: Boolean(room.drawing), drawingMode: room.drawing?.mode ?? 'free', current, queue, playback, volume: room.volume ?? 100, sharedVideoControls: room.sharedVideoControls === true, now: Date.now(),
     members: [...members.values()].map(({ id, name, username, avatar, mic, disconnectedUntil, generation }) => ({ id, name, username, avatar, mic, online: !disconnectedUntil, generation }))
   };
+  if (room.singers) state.singers=room.singers;
   if (room.stitch) state.stitch = true;
   if (room.thinkie) state.thinkie = true;
   if (room.bingo) state.bingo = true;
@@ -315,7 +317,7 @@ function handleTop(room, member, msg, fail, broadcast, kv) {
 
 function advance(room) {
   room.current = room.queue.shift() || null;
-  room.playback = { position: 0, at: Date.now(), playing: Boolean(room.current) };
+  room.playback = { position: 0, at: Date.now(), playing: Boolean(room.current) && room.singers?.length !== 0 };
 }
 export class KaraokeRoom extends DurableObject {
   async fetch(request) {
@@ -379,7 +381,7 @@ export class KaraokeRoom extends DurableObject {
   iceServers() { return staticIceServers(this.env); }
 
   queueTurnCredentials(socket, room, member) {
-    if (room.top || room.drawing || room.stitch || room.thinkie || room.bingo) return;
+    if (room.singers || room.top || room.drawing || room.stitch || room.thinkie || room.bingo) return;
     const task = Promise.resolve().then(async () => {
       const connected = () => {
         const current = this.ctx.storage.kv.get('room');
@@ -603,9 +605,9 @@ export class KaraokeRoom extends DurableObject {
     if (session.id && (!room || this.activeId(room, socket) !== session.id))
       return socket.close(4001, 'Conexión anterior');
     if (!member) {
-      if (session.activity && (msg.type === 'create' ? !msg.mode || msg.mode === 'karaoke' :
-          room && !(room.bingo || room.top || room.stitch || room.thinkie || room.drawing)))
-        return fail('Karaoke solo está disponible en la web.');
+      if (session.activity && msg.type === 'create' && !msg.mode) return fail('Elige un juego.');
+      if (room && roomMode(room)==='karaoke' && Boolean(room.singers)!==Boolean(session.activity))
+        return fail(room.singers ? 'Entra desde la actividad de Discord.' : 'Entra desde la web del Atelier.');
       if (room?.excluded?.has(session.identity?.id)) return socket.close(4007, 'Acceso retirado');
       if (msg.type === 'resume') {
         const restored = room?.members.get(msg.id);
@@ -687,7 +689,8 @@ export class KaraokeRoom extends DurableObject {
         }
         if (msg.mode === 'stitch') room.stitch = { phase: 'waiting' };
         if (msg.mode === 'thinkie') room.thinkie = { phase: 'waiting' };
-        if (msg.mode === 'karaoke' && msg.karaokeMode === 'points') room.contest = createKaraokeContest();
+        if (session.activity && msg.mode === 'karaoke') room.singers=[];
+        else if (msg.mode === 'karaoke' && msg.karaokeMode === 'points') room.contest = createKaraokeContest();
         if (msg.mode === 'draw') {
           if (msg.drawingMode === 'normal') {
             if (!roundTimes.includes(msg.seconds)) return fail('Elige un tiempo válido por turno.');
@@ -723,6 +726,7 @@ export class KaraokeRoom extends DurableObject {
       if (!target?.discordId || target.id === member.id) return fail('Participante no disponible.');
       (room.excluded ??= new Set()).add(target.discordId);
       releaseTopImages(room, target, this.ctx.storage.kv);
+      singingTurn(room,target.id,'leave-song');
       room.members.delete(target.id);
       if (room.contest) delete room.contest.songs[target.id];
       for (const peer of this.ctx.getWebSockets()) {
@@ -777,6 +781,10 @@ export class KaraokeRoom extends DurableObject {
       return;
     }
     if (room.top) return handleTop(room, member, msg, fail, broadcast, this.ctx.storage.kv);
+    if (room.singers) {
+      if (msg.type==='mic' || msg.type==='signal') return;
+      if (singingTurn(room, member.id, msg.type)) return broadcast(room);
+    }
     if (msg.type === 'karaoke-controls') {
       if (room.host !== member.id || typeof msg.shared !== 'boolean') return;
       room.sharedVideoControls = msg.shared;
@@ -810,9 +818,11 @@ export class KaraokeRoom extends DurableObject {
       case 'skip':
       case 'ended':
         if ((room.host !== member.id && (msg.type !== 'skip' || room.sharedVideoControls !== true)) || !room.current || msg.key !== room.current.key) return;
+        room.singers?.shift();
         advance(room);
         break;
       case 'playback':
+        if (room.singers?.length === 0 && msg.playing) return;
         if (room.host !== member.id || !room.current || msg.key !== room.current.key ||
             !Number.isFinite(msg.position) || typeof msg.playing !== 'boolean') return;
         room.playback = { position: Math.max(0, Math.min(43200, msg.position)), at: Date.now(), playing: msg.playing };
@@ -843,8 +853,8 @@ export class KaraokeRoom extends DurableObject {
 
   welcome(socket, room, member) {
     send(socket, {
-      type: 'welcome', karaokeMode: room.contest ? 'points' : undefined, id: member.id, code: room.code, token: member.token,
-      picks: member.picks, chat: room.chat ?? [], iceServers: room.top || room.drawing || room.stitch || room.thinkie || room.bingo ? [] : this.iceServers(),
+      type: 'welcome', discordVoice: Boolean(room.singers), karaokeMode: room.contest ? 'points' : undefined, id: member.id, code: room.code, token: member.token,
+      picks: member.picks, chat: room.chat ?? [], iceServers: room.singers || room.top || room.drawing || room.stitch || room.thinkie || room.bingo ? [] : this.iceServers(),
       drawing: room.drawing?.mode === 'normal' ? { mode: 'normal' } : room.drawing && {
         ...room.drawing, strokes: visibleStrokes(room.drawing.strokes),
         history: drawingHistory(room.drawing.strokes, member.id)
@@ -864,6 +874,7 @@ export class KaraokeRoom extends DurableObject {
     room.originalHost ??= room.host;
     const grace = room.thinkie ? (id === room.host ? thinkieHostGrace : reconnectMs) :
       (id === room.originalHost ? hostReconnectMs : reconnectMs);
+    singingTurn(room,member.id,'leave-song');
     member.disconnectedUntil = Date.now() + grace;
     member.mic = false;
     if (!room.thinkie && !room.bingo && room.host === id) {

@@ -1737,3 +1737,47 @@ html.activity #bingo[data-phase=playing]{
   & .bingo-pattern-summary{padding-block:3px}
  }
 }
+
+html.activity #studio {
+  & .audio-card, & .people, & .room-head>div, & #karaoke-waiting-players {display:none!important}
+  & .room-head {position:absolute;right:8px;top:5px;margin:0;z-index:1;width:max-content;flex-direction:row;padding:0;min-height:0}
+  & #discord-song:not([hidden]) {display:flex;align-items:center;gap:12px;padding:4px 132px 8px 6px}
+  & #discord-song div {min-width:0;flex:1}
+  & #discord-song :is(strong,small) {display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  & #discord-song small {color:#ffd6e5}
+  & .grid {display:grid;grid-template-columns:minmax(0,1fr) clamp(240px,28vw,340px);gap:10px}
+  & aside {display:flex;flex-direction:column;gap:8px;min-width:0}
+  & .card {padding:10px}
+  & .stage {width:100%;min-height:0;height:clamp(110px,calc(100dvh - 235px),55vw);aspect-ratio:auto}
+  & #video-room-settings {padding:4px 10px;font-size:13px}
+  & .grid>div {min-width:0}
+  & .video-title {white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  @media(min-width:661px) {
+    & aside {max-height:calc(100dvh - 95px);overflow:auto}
+    & aside>.card {flex:none}
+    & .video-title {max-width:100%;font-size:14px;margin:0}
+    & .video-card .controls {display:flex;flex-wrap:wrap;align-items:center}
+    & .timeline {flex:1;min-width:125px}
+    & .audio-level {width:100%}
+  }
+  & .controls {padding:6px;gap:5px}
+  & #video-upload {max-width:100%}
+  @media(max-width:660px) {
+    & .grid {grid-template-columns:minmax(0,1fr)}
+    & #discord-song:not([hidden]) {padding:38px 0 8px}
+  }
+}
+@media(min-width:700px) {
+  html.activity .unicarta-table-view #stitch {
+    & .stitch-felt {grid-template-columns:26% 1fr 26%;grid-template-rows:minmax(0,1fr);border-radius:80px;background:radial-gradient(ellipse,#b6516755,#30071b99),url('/atelier/puntada/mesa.webp') center/cover;outline:2px dashed #ffccaa69;outline-offset:-7px}
+    & #stitch-seats {grid-column:1;grid-row:1;flex-direction:column;align-items:center;gap:5px;overflow:auto;max-height:100%;padding:10px 0}
+    & #stitch-seats .stitch-seat {min-width:60%;gap:8px;background:#300d25da;padding:4px 12px}
+    & .stitch-seat-name {font-size:14px}
+    & .stitch-center {grid-column:2;grid-row:1;display:grid;place-items:center;position:static}
+    & .stitch-pile {--pile-card-width:clamp(48px,19dvh,108px);gap:24px;margin:0}
+    & .stitch-indicators {position:absolute;right:6%;top:50%;transform:translateY(-50%);display:grid;gap:6px;font-size:14px}
+    & #stitch-hand>.stitch-card {flex-basis:clamp(52px,19dvh,108px);transition:translate .16s,rotate .16s}
+    & #stitch-hand>.stitch-card+.stitch-card {margin-left:-1.5dvh}
+    & #stitch-hand>.stitch-card:enabled:hover {rotate:-3deg}
+  }
+}
