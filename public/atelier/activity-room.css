@@ -1,0 +1,36 @@
+/* Shared surround for the Discord game frames. Keep play surfaces independent. */
+html:root{
+  --atelier-room:radial-gradient(circle,#b4598a28 1px,transparent 1.4px) 0 0/18px 18px,
+    radial-gradient(ellipse at 0 0,#ffcde5,transparent 64%),linear-gradient(125deg,#fff2f5,#eee2ff);
+  background:var(--atelier-room);
+  background-attachment:fixed;
+  min-height:100%;
+}
+html:root body,html.activity body.games-page,html:root body.embedded,
+html.activity body.unicarta-table-view:has(#stitch-play-area:not([hidden])){
+  background:transparent;
+}
+html.activity body.games-page::before{content:none}
+html.activity #lobby,html.activity #lobby .lobby-controls,
+html.activity #lobby .intro,html.activity #lobby .welcome-identity{
+  background:none;border:none;box-shadow:none;
+}
+html.activity #lobby .intro .welcome-copy{
+  background:#fffdfef5;color:#622548;border:1px solid #eacddd;
+  box-shadow:0 5px 20px #83245615;display:grid;justify-items:center;gap:10px;
+}
+html.activity #lobby .welcome-copy::after{grid-row:2;color:#622548}
+html.activity #lobby:has(#game-login[hidden]):is(:has(#entry[hidden]),:has(#enter:disabled)) .welcome-copy::before{
+  border-color:#f8d7e8;border-top-color:#ac346d;margin:0 auto;
+}
+html.activity #lobby .welcome-copy :is(button,a.secondary){
+  background:#ac346d;color:white;border-radius:14px;
+}
+html.activity #lobby .welcome-copy :is(p,label,small){color:#713451}
+html.activity .room-head{color:#55213f;background:#fff9fce8;border-radius:14px}
+html.activity .room-head a.secondary{color:white}
+html:root body>.stage,html:root body.embedded .stage{background:transparent}
+html:root .stage-header h1{color:#622548}
+html:root .embedded #curtain{background:var(--atelier-room);color:#622548;--gold:#98295c}
+html:root .embedded #curtain .stars{display:none}
+html:root .embedded #curtain #empty{color:#76365a}
