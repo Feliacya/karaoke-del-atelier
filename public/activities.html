@@ -6,8 +6,8 @@
 <link rel="stylesheet" href="/cine-static/hub.css">
 <script type="module" src="/cine-static/hub.js"></script>
 <main>
-<h1 class="wordmark" aria-label="Juegos del Atelier"><img src="/atelier/conejita-nube.png" alt=""><span>Juegos</span> <span>del Atelier</span></h1>
-<div id="identity" hidden><img alt="" hidden><strong></strong></div>
+<h1 class="wordmark" aria-label="Juegos del Atelier"><span>JUEGOS</span> <span>del Atelier</span></h1>
+<div id="identity" hidden><img alt="" hidden><strong></strong><span id="funds" title="Botones"><img src="/atelier/saldo/botones.png" alt="Botones"><span id="amount">…</span></span></div>
 <p id="status" role="status">Conectando con Discord…</p>
 <button id="retry" hidden>Volver a intentar</button>
 <section hidden aria-label="Elige un juego">
@@ -26,17 +26,7 @@
 <button id="join"><b>→</b>Con enlace</button>
 </div>
 <p id="permission" hidden>Solo los Plushmakers pueden crear partidas de Bingo.</p>
-<details id="settings"><summary aria-label="Opciones de creación"><svg aria-hidden="true" viewBox="0 0 24 24" stroke="#a23165" stroke-width="2" stroke-linecap="round" fill="white"><path d="M3 7H21M3 17H21"/><circle cx="8" cy="7" r="3"/><circle cx="16" cy="17" r="3"/></svg>Opciones de creación</summary>
-<label>Nombre de la partida<input id="title" maxlength="70" placeholder="Opcional"></label>
-<label>Visibilidad<select id="visibility"><option value="public">Pública</option><option value="private">Privada · Solo con enlace</option></select></label>
-<label class="protect"><input type="checkbox" id="protect"> Solicitar contraseña al crear</label>
-<label id="drawing">Modo de dibujo<select id="kind"><option value="normal">Teléfono</option><option value="free">Pizarra libre</option></select></label>
-<label id="ranking">Puestos por persona<input id="size" type="number" min="5" max="20" value="10" required></label>
-<label id="duration">Tiempo por turno<select id="seconds"><option value="30">30 segundos</option><option value="60">1 minuto</option><option value="90" selected>90 segundos</option><option value="120">2 minutos</option><option value="180">3 minutos</option></select></label>
-<label class="protect" id="clips" hidden><input type="checkbox" id="clip"> Fragmentos de 30 segundos</label>
-<label id="password-wrap" hidden>Contraseña<input id="secret" type="password" autocomplete="new-password" minlength="4" maxlength="64" required></label>
-<button id="confirm-create">Crear sala</button>
-</details>
+
 </div>
 <div id="directory" hidden>
 <form><input required maxlength="512" aria-label="Invitación de sala" placeholder="Pega el enlace de una sala"><button>Unirme</button></form>
@@ -46,6 +36,19 @@
 </div>
 <button id="external" hidden>Roblox →</button>
 </main>
+<div hidden id="settings" aria-labelledby="room-title">
+<header><button id="back">‹ Volver</button><h2 id="room-title"></h2></header>
+<label>Nombre de la partida<input id="title" maxlength="70" placeholder="Opcional"></label>
+<label>Visibilidad<select id="visibility"><option value="public">Pública</option><option value="private">Privada · Solo con enlace</option></select></label>
+<label class="protect"><input type="checkbox" id="protect"> Solicitar contraseña al crear</label>
+<label id="drawing">Modo de dibujo<select id="kind"><option value="normal">Teléfono</option><option value="free">Pizarra libre</option></select></label>
+<label id="ranking">Puestos por persona<input id="size" type="number" min="5" max="20" value="10" required></label>
+<label id="duration">Tiempo por turno<select id="seconds"><option value="30">30 segundos</option><option value="60">1 minuto</option><option value="90" selected>90 segundos</option><option value="120">2 minutos</option><option value="180">3 minutos</option></select></label>
+<label class="protect" id="clips" hidden><input type="checkbox" id="clip"> Fragmentos de 30 segundos</label>
+<label id="password-wrap" hidden>Contraseña<input id="secret" type="password" autocomplete="new-password" minlength="4" maxlength="64" required></label>
+<button id="confirm-create">Crear sala</button>
+</div>
 <nav hidden><button id="home">‹ Juegos</button><strong></strong></nav>
 </html>
+
 
