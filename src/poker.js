@@ -15,10 +15,35 @@ function card(code){
   return c;
 }
 
+const guide=[
+  ['Escalera real','Th Jh Qh Kh Ah','Del 10 al as, todo del mismo palo.'],
+  ['Escalera de color','5s 6s 7s 8s 9s','Cinco cartas consecutivas del mismo palo.'],
+  ['Póquer','8h 8s 8d 8c Ks','Cuatro cartas del mismo valor.'],
+  ['Full','Qh Qc Qd 3s 3d','Un trío y una pareja.'],
+  ['Color','Ad Jd 8d 5d 2d','Cinco cartas del mismo palo.'],
+  ['Escalera','4h 5s 6d 7h 8c','Cinco valores seguidos. El as puede ir antes del 2 o después del rey.'],
+  ['Trío','7h 7s 7d Kc 2h','Tres cartas del mismo valor.'],
+  ['Doble pareja','Jh Jc 5s 5d 9h','Dos parejas de valores distintos.'],
+  ['Pareja','Kh Kc 9d 5s 3h','Dos cartas del mismo valor.'],
+  ['Carta alta','Ah Qs 8c 5d 2s','Sin combinación, se compara primero la carta más alta.']
+];
+const lessons=[
+  ['Objetivo','Ganas el bote si los demás se retiran o si tienes la mejor mano al final. El bote reúne lo que todos han apostado. En «Manos» verás qué combinaciones ganan a otras. Puedes mirar gratis antes de sentarte.'],
+  ['Cómo leer las cartas','De menor a mayor van del 2 al 10, J (jota), Q (reina), K (rey) y A (as). Los cuatro palos son corazones ♥, diamantes ♦, tréboles ♣ y picas ♠. Ningún palo vale más que otro.'],
+  ['Tus dos cartas','Recibes dos cartas privadas. Las del centro son para todos. Forma la mejor mano de cinco cartas usando dos, una o ninguna de las tuyas.'],
+  ['Un ejemplo','Tienes un as y un rey. Sale otro rey en la mesa. ¡Ya tienes pareja! Se iluminan los dos reyes. Las cartas que faltan todavía pueden cambiar el resultado.'],
+  ['Cómo se reparte','Primero se apuesta con dos cartas privadas. Después salen tres comunes (flop), una cuarta (turn) y la última (river). Hay una ronda de apuestas en cada paso.'],
+  ['Tu turno','Pasar cuesta cero. Igualar añade lo que te falta para alcanzar la apuesta actual. Retirarte te deja fuera de esta mano y pierdes solo lo ya apostado.'],
+  ['Apostar o subir','El número indica tu apuesta total en esta ronda. Si pusiste 20 y subes a 60, añades 40. Todo coloca el máximo en el campo. Pulsa Apostar o Subir a para confirmar.'],
+  ['Botones y tiempo','Se reservan 1.000 botones por mano. Dos personas ponen las ciegas de 10 y 20 automáticamente. Tienes 35 segundos por turno. Si se acaba el tiempo, pasas si es gratis o te retiras.'],
+  ['Al final','Recuperas lo que no apostaste y tu parte del bote si ganaste. En empate se reparte. Si dos jugadores tienen la misma pareja, las demás cartas de su mejor mano pueden desempatar.']
+];
+
 export function openPoker(close){
   const root=el('div','poker');
   root.innerHTML=`
     <header><button class="pk-exit">‹ Juegos</button><div>Póker <span>Texas Hold’em</span></div>
+    <div class="pk-help"><button class="pk-hands">Manos</button><button class="pk-learn">Tutorial</button></div>
     <div class="pk-bank"><img src="/atelier/saldo/botones.png" alt="Botones"><span>…</span></div></header>
     <div class="pk-stage"><div class="pk-felt"></div>
       <div class="pk-center"><div class="pk-pot"></div><div class="pk-board"></div>
@@ -29,6 +54,10 @@ export function openPoker(close){
     <dialog><h2>Sentarte a jugar</h2><p></p>
       <p>Ciegas de 10 y 20. Tienes 35 segundos por turno. Si no respondes, pasas o te retiras si hay una apuesta. Salir del menú no detiene la mano.</p>
       <button class="pk-no">Cancelar</button> <button class="pk-yes primary">Reservar entrada</button>
+    </dialog>
+    <dialog class="pk-book" aria-labelledby="pk-heading">
+      <div class="pk-book-head"><h2 id="pk-heading"></h2><button class="pk-return">Volver a la mesa</button></div>
+      <div class="pk-notice"></div><div class="pk-pages"></div>
     </dialog>`;
   document.body.append(root);
   const $=s=>root.querySelector(s);
@@ -41,6 +70,44 @@ export function openPoker(close){
     controls.append(btn);
     return btn;
   };
+  const book=$('.pk-book');
+  const pages=$('.pk-pages');
+  function example(codes,lit=[]){
+    const group=el('div','pk-example');
+    for(const code of codes.split(' ')){
+      const tile=card(code);
+      if(lit.includes(code)) tile.classList.add('lit');
+      group.append(tile);
+    }
+    return group;
+  }
+  function help(hands){
+    $('#pk-heading').textContent=hands?'Manos de mayor a menor':'Aprende a jugar';
+    pages.replaceChildren();
+    if(hands){
+      guide.forEach(([name,codes,desc],i)=>{
+        const row=el('div','pk-rule');
+        row.dataset.name=name;
+        const text=el('div','');
+        text.append(el('strong','',(i+1)+'. '+name),el('div','',desc));
+        row.append(example(codes),text);
+        pages.append(row);
+      });
+    }else{
+      lessons.forEach(([title,desc],i)=>{
+        const block=el('div','pk-lesson');
+        block.append(el('strong','',(i+1)+'. '+title),el('div','',desc));
+        if(title==='Un ejemplo') block.append(example('Ah Kc Kh 9s 3d',['Kc','Kh']));
+        pages.append(block);
+      });
+    }
+    book.showModal();
+    pages.scrollTop=0;
+    showTime();
+  }
+  $('.pk-hands').onclick=()=>help(true);
+  $('.pk-learn').onclick=()=>help(false);
+  $('.pk-return').onclick=()=>book.close();
   function exit(){
     ended=true;
     clearInterval(timer);
@@ -65,6 +132,13 @@ export function openPoker(close){
   function showTime(){
     if(!state)return;
     const left=Math.max(0,Math.ceil((deadline-Date.now())/1000));
+    if(book.open){
+      const me=state.players.find(p=>p.me);
+      const turn=state.players[state.turn]?.me;
+      $('.pk-notice').textContent=(me?.myHand?'Tu mano: '+me.myHand+' · ':'')+
+        (turn?'¡Tu turno! Quedan '+left+' s':state.phase==='waiting'?'Puedes mirar gratis antes de jugar.':'La partida continúa mientras lees.');
+      for(const row of pages.querySelectorAll('.pk-rule')) row.classList.toggle('current',row.dataset.name===me?.myHand);
+    }
     $('.pk-label').textContent=stages[state.phase]+(left?' · '+left+' s':'');
   }
   function render(s){
@@ -76,7 +150,12 @@ export function openPoker(close){
     $('.pk-bank span').textContent=fmt(s.balance);
     const pot=ps.reduce((n,p)=>n+p.spent,0);
     $('.pk-pot').textContent=waiting?ps.length+' de 6 asientos':'Bote · '+fmt(pot);
-    $('.pk-board').replaceChildren(...Array.from({length:5},(_,i)=>card(s.board[i])));
+    function visibleCard(code){
+      const tile=card(code);
+      if(me?.lit?.includes(code)) tile.classList.add('lit');
+      return tile;
+    }
+    $('.pk-board').replaceChildren(...Array.from({length:5},(_,i)=>visibleCard(s.board[i])));
     showTime();
     const layouts=[[0],[0],[0,3],[0,2,4],[0,1,3,5],[0,1,2,4,5],[0,1,2,3,4,5]];
     const occupied=new Set();
@@ -91,7 +170,7 @@ export function openPoker(close){
       if(!waiting && !i) seat.append(el('span','pk-dealer','D'));
       if(!waiting && !p.fold){
         const cards=el('div','pk-hand'+(p.cards?' revealed':''));
-        cards.append(...(p.cards||['back','back']).map(card));
+        cards.append(...(p.cards||['back','back']).map(p.me?visibleCard:card));
         seat.append(cards);
       }
       if(!waiting) {
@@ -121,7 +200,7 @@ export function openPoker(close){
       controls.textContent=me?'Apostaste '+fmt(me.spent)+' · Cobraste '+fmt(me.award||0)+' · Neto '+((me.award||0)>me.spent?'+':'')+fmt((me.award||0)-me.spent):'La mesa se abrirá de nuevo en breve.';
     }else if(mine===s.turn){
       const due=s.price-me.bet, cap=s.entry-me.spent+me.bet;
-      info.textContent=(me.myHand?me.myHand+' · ':'')+'Tu turno · Llevas '+fmt(me.spent)+' botones en el bote';
+      info.textContent='Tu turno · '+(due?'Igualar cuesta '+fmt(due)+' botones':'Puedes pasar gratis');
       button('Retirarme',()=>update('fold'));
       button(due?'Igualar '+fmt(due):'Pasar',()=>update('call'),'primary');
       if(s.price<cap){
@@ -134,7 +213,10 @@ export function openPoker(close){
       }
     }else{
       info.textContent='Turno de '+ps[s.turn].name;
-      controls.textContent=me?(me.fold?'Te retiraste de esta mano.':me.myHand||'Tus cartas solo las ves tú.'):'Estás mirando · Podrás sentarte en la próxima mano.';
+      controls.textContent=me?(me.fold?'Te retiraste de esta mano.':'Tus cartas solo las ves tú.'):'Estás mirando · Podrás sentarte en la próxima mano.';
+    }
+    if(me?.myHand){
+      info.prepend(el('span','pk-current','Tu mano: '+me.myHand));
     }
   }
   async function update(action,target,leave=false){
