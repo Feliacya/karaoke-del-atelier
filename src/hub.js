@@ -27,9 +27,29 @@ async function profile() {
     avatar.src=user.avatar;
     select('#identity strong').textContent=user.name || user.username;
     select('#identity').hidden=false;
+    refreshBalance();
   } catch { /* The lobby remains usable if the profile request fails. */ }
 }
+let readingBalance=false;
+async function refreshBalance() {
+  if (readingBalance || document.hidden || menu.hidden || select('#identity').hidden) return;
+  readingBalance=true;
+  const amount=select('#amount');
+  try {
+    const response=await fetch('/api/cami/saldo',{cache:'no-store',signal:AbortSignal.timeout(8000)});
+    if (!response.ok) throw new Error();
+    const {balance}=await response.json();
+    if (!Number.isSafeInteger(balance)) throw new Error();
+    amount.textContent=balance.toLocaleString('es-ES');
+  } catch { amount.textContent='—'; }
+  finally { readingBalance=false; }
+}
+setInterval(refreshBalance,30000);
+document.addEventListener('visibilitychange',refreshBalance);
+
 function showMenu() {
+  select('#settings').hidden=true;
+  refreshBalance();
   status.textContent='';
   menu.classList.add('ready');
   select('section').hidden=select('#external').hidden=false;
@@ -112,18 +132,18 @@ function stopRefresh() {
 for (const button of document.querySelectorAll('[data-game]')) {
   button.onclick=async()=>{
     const game=button.dataset.game;
-    if (game==='cine') return openGame(button);
+    const cinema=game==='cine';
+    select('#join').hidden=cinema;
     const first=!chosen;
     chosen=button;
     for (const tile of document.querySelectorAll('[data-game]')) {
-      if (tile.dataset.game!=='cine') tile.setAttribute('aria-pressed',String(tile===button));
+      tile.setAttribute('aria-pressed',String(tile===button));
     }
     select('#game-panel').hidden=false;
-    select('#create').lastChild.textContent='Crear '+titleOf(button);
+    select('#create').lastChild.textContent=cinema?'Unirse al cine':'Crear '+titleOf(button);
     status.textContent='';
     select('form').reset();
     select('#invite-error').textContent='';
-    select('#settings').open=false;
     select('#title').value='';
     select('#visibility').value='public';
     select('#protect').checked=false;
@@ -134,7 +154,7 @@ for (const button of document.querySelectorAll('[data-game]')) {
     select('#drawing').hidden=game!=='draw';
     select('#ranking').hidden=game!=='tops';
     select('#permission').hidden=true;
-    select('#create').disabled=select('#settings').hidden=game==='bingo';
+    select('#create').disabled=game==='bingo';
     if (first) showDirectory();
     else select('form').hidden=select('#invite-error').hidden=true;
     if (game==='bingo') {
@@ -142,7 +162,7 @@ for (const button of document.querySelectorAll('[data-game]')) {
         const access=await fetch('/api/juegos/bingo/permisos',{cache:'no-store',signal:AbortSignal.timeout(8000)});
         const allowed=access.ok && (await access.json()).canCreate===true;
         if (chosen!==button) return;
-        select('#create').disabled=select('#settings').hidden=!allowed;
+        select('#create').disabled=!allowed;
         select('#permission').hidden=allowed;
       } catch { if(chosen===button) status.textContent='No se pudieron consultar tus permisos de Bingo.'; }
     }
@@ -150,22 +170,33 @@ for (const button of document.querySelectorAll('[data-game]')) {
 }
 select('#protect').onchange=()=>{select('#password-wrap').hidden=web || !select('#protect').checked;};
 select('#kind').onchange=()=>{select('#duration').hidden=select('#kind').value==='free';};
+const settings=select('#settings');
 select('#create').onclick=()=>{
-  select('#settings').open=true;
-
-  select('#settings').scrollIntoView({block:'nearest'});
+  if (chosen.dataset.game==='cine') return openGame(chosen);
+  stopRefresh();
+  menu.hidden=true;
+  select('#room-title').textContent='Crear sala · '+titleOf(chosen);
+  settings.hidden=false;
+  settings.scrollTop=0;
+  select('#back').focus();
 };
+select('#back').onclick=()=>{
+  menu.hidden=false;
+  showMenu();
+  select('#create').focus();
+};
+document.addEventListener('keydown',event=>{
+  if (event.key==='Escape' && !settings.hidden) select('#back').click();
+});
 select('#confirm-create').onclick=()=>{
   if (!web && select('#protect').checked && !select('#secret').reportValidity()) return;
   if (chosen.dataset.game==='tops' && !select('#size').checkValidity()) {
-    select('#settings').open=true;
     select('#size').reportValidity();
     return;
   }
   openGame(chosen);
 };
 select('#join').onclick=()=>{
-  select('#settings').open=false;
   select('form').hidden=select('#invite-error').hidden=false;
   select('form input').focus();
 };
@@ -175,7 +206,6 @@ function showDirectory(){
   select('#rooms').replaceChildren();
   stopRefresh();
   directory.hidden=false;
-  select('#settings').open=false;
   refreshRooms();
   refreshTimer=setInterval(()=>{if(!document.hidden && !select('#refresh').disabled) refreshRooms();},10000);
 
@@ -279,6 +309,7 @@ function openGame(button,code=null,locked=false) {
   }
   frame.entered=()=>{bar.hidden=true;};
   frame.leaveGame=()=>select('#home').click();
+  settings.hidden=true;
   document.body.append(frame);
   select('#home').onclick=()=>{
     frame.cinemaLandscape?.(false);
@@ -296,4 +327,5 @@ start().catch(error=>{
   status.textContent=reason+' · '+phase+detail;
   retry.hidden=false;
 });
+
 
