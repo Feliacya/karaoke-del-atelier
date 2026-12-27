@@ -7,11 +7,11 @@
 <script type="module" src="/cine-static/hub.js"></script>
 <main>
 <h1 class="wordmark" aria-label="Juegos del Atelier"><span>JUEGOS</span> <span>del Atelier</span></h1>
-<h2 id="game-title" hidden></h2>
+<div id="identity" hidden><img alt="" hidden><strong></strong></div>
 <p id="status" role="status">Conectando con Discord…</p>
 <button id="retry" hidden>Volver a intentar</button>
 <section hidden aria-label="Elige un juego">
-<button data-game="cine"><b>▶</b>Cine</button>
+<button data-game="cine"><b>▶︎</b>Cine</button>
 <button data-game="bingo"><b>75</b>Bingo</button>
 <button data-game="thinkie"><b>?</b>Thinkie</button>
 <button data-game="stitch"><b>✿</b>Unicarta</button>
@@ -20,13 +20,13 @@
 <button data-game="tops"><b>★</b>Rankear</button>
 </section>
 <div id="game-panel" hidden>
-<button id="catalog">‹ Todos los juegos</button>
+<h2 id="game-title" hidden></h2>
 <div id="choices">
-<button id="create"><b>＋</b>Crear partida<small>Abre una sala nueva</small></button>
-<button id="join"><b>↗</b>Unirse a partida<small>Busca una sala o pega un enlace</small></button>
+<button id="create"><b>＋</b>Crear partida</button>
+<button id="join"><b>→</b>Con enlace</button>
 </div>
 <p id="permission" hidden>Solo los Plushmakers pueden crear partidas de Bingo.</p>
-<details id="settings"><summary>Opciones de creación</summary>
+<details id="settings"><summary aria-label="Opciones de creación">Opciones de creación</summary>
 <label>Nombre de la partida<input id="title" maxlength="70" placeholder="Opcional"></label>
 <label>Visibilidad<select id="visibility"><option value="public">Pública</option><option value="private">Privada · Solo con enlace</option></select></label>
 <label class="protect"><input type="checkbox" id="protect"> Solicitar contraseña al crear</label>
@@ -44,7 +44,8 @@
 <div class="row"><h2>Partidas públicas</h2><button id="refresh">Actualizar</button></div>
 <p id="result" role="status"></p><div id="rooms"></div>
 </div>
-<button id="external" hidden>Abrir el Atelier en Roblox ↗</button>
+<button id="external" hidden>Roblox →</button>
 </main>
 <nav hidden><button id="home">‹ Juegos</button><strong></strong></nav>
 </html>
+
