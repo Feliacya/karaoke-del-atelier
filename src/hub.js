@@ -209,7 +209,8 @@ async function refreshRooms() {
       enter.disabled=action.disabled;
       enter.textContent=action.label;
       enter.onclick=()=>openGame(button,room.code,room.locked);
-      row.append(label,enter);
+      const icon=button.querySelector("svg").cloneNode(true);
+      row.append(icon,label,enter);
       return row;
     }));
   } catch {
