@@ -23,7 +23,14 @@ export async function activityRoute(request,env,url,dispatch) {
       "script-src 'self' https://www.youtube.com https://s.ytimg.com",
       "connect-src 'self' wss://"+env.DISCORD_CLIENT_ID+".discordsays.com"
     ].join('; '));
-    return new Response(page.body,{status:page.status,headers});
+    const response=new Response(page.body,{status:page.status,headers});
+    if (!page.ok || pages.get(path)==='/activities') return response;
+    // Only embedded game documents share the Activity backdrop.
+    return new HTMLRewriter().on('head',{
+      element(head) {
+        head.append('<link rel="stylesheet" href="/atelier/activity-room.css">',{html:true});
+      }
+    }).transform(response);
   }
   if (request.method==='GET' && assets.test(path)) return env.ASSETS.fetch(new URL(path,url));
   if (!endpoints.get(path)?.includes(request.method)) return new Response(null,{status:404});
@@ -41,4 +48,5 @@ export async function activityRoute(request,env,url,dispatch) {
   internal.headers.set('Origin',url.origin);
   return dispatch(internal);
 }
+
 

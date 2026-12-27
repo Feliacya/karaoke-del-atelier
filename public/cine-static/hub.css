@@ -42,9 +42,6 @@ button:disabled{opacity:.62;cursor:default;outline:none}
 .wordmark{display:inline-flex;position:relative;flex-direction:column;align-items:center;font-family:Fredoka,Nunito,sans-serif;font-weight:1000;line-height:.82;transform:rotate(-5deg);color:#fff1dc;text-shadow:0 4px #6c204f,0 8px #311428;-webkit-text-stroke:1px #62204a}
 .wordmark span:first-child{font-size:clamp(2.75rem,7vw,5.2rem);letter-spacing:-.05em}
 .wordmark span:last-child{font-size:clamp(1.9rem,4.4vw,3.5rem);letter-spacing:-.07em;color:#ffc1dd}
-.wordmark::before,.wordmark::after{content:"✦";position:absolute;color:#ffd59d;-webkit-text-stroke:0;text-shadow:none;font-size:clamp(1rem,3vw,2rem)}
-.wordmark::before{left:-1.22em;top:12%}
-.wordmark::after{right:-1.3em;bottom:10%}
 .wordmark { flex-direction: row; gap: .3em; align-items: baseline; transform: rotate(-3deg); }
 .wordmark span:first-child { font-size: clamp(1.75rem, 4.5vw, 3.65rem); }
 .wordmark span:last-child { font-size: clamp(1.1rem, 3.2vw, 2.6rem); }
@@ -103,17 +100,17 @@ section button:last-child{grid-column:span 2}
 #directory{grid-area:2/2/4/3;align-self:stretch;min-height:0;margin:0;padding:6px 14px;overflow:auto;scrollbar-width:thin;border:1px solid #854765;background:#220e2088;border-radius:18px}
 #result:empty,#invite-error:empty{display:none}
 .ready #status{position:fixed;top:0;left:0;background:#502039;z-index:3}
-body.mini{width:900px;height:420px;min-height:0;position:absolute;inset:0;margin:auto;overflow:hidden}
-.mini main{height:420px;min-height:0}
-body.mini iframe.game-view{height:420px}
-body.mini nav:not([hidden])+iframe.game-view{height:380px}
+body.mini{width:var(--stage-width);height:var(--stage-height);min-height:0;position:absolute;inset:0;margin:auto;overflow:hidden}
+.mini main{height:var(--stage-height);min-height:0}
+body.mini iframe.game-view{height:var(--stage-height)}
+body.mini nav:not([hidden])+iframe.game-view{height:calc(var(--stage-height) - 40px)}
 @media(max-width:780px){
- body:not(.mini) main.ready{grid-template-columns:1fr;grid-template-rows:40px 42px 158px auto minmax(130px,1fr);padding:10px;gap:8px}
+ body:not(.mini) main.ready{grid-template-columns:1fr;grid-template-rows:44px 42px clamp(166px,26dvh,218px) auto minmax(100px,1fr);padding:max(32px,env(safe-area-inset-top)) 14px 14px;gap:16px}
  body:not(.mini) :is(#identity,#external){grid-area:2/1}
- body:not(.mini) section{grid-area:3/1;gap:6px}
+ body:not(.mini) section{grid-area:3/1;gap:14px 11px;grid-template-columns:repeat(4,minmax(0,1fr))}
  body:not(.mini) section button{font-size:13px}
  body:not(.mini) section b{width:32px;height:32px;font-size:18px}
- body:not(.mini) #game-panel{grid-area:4/1}
+ body:not(.mini) #game-panel{grid-area:4/1;margin-top:4px}
  body:not(.mini) #directory{grid-area:5/1;justify-self:center}
  body:not(.mini) #choices button{font-size:14px;padding:10px 2px}
  body:not(.mini) #choices b{display:none}
@@ -130,9 +127,7 @@ body{
 .wordmark{transform:none;align-items:center;gap:6px}
 .wordmark span:last-child{color:#b64274}
 .wordmark img{height:54px}
-.wordmark:before,.wordmark:after{color:#ed95b9}
 .ready .wordmark{justify-self:start;margin-left:8px}
-.ready .wordmark:before{display:none}
 #identity>img{border:2px solid white;box-shadow:0 2px 6px #74204730}
 #identity strong{font:18px Fredoka}
 #external,#retry,#choices button,#settings,#directory,.room,section button{
@@ -151,7 +146,6 @@ section button:nth-child(5){--tint:#cae8ff}
 section button:last-child{flex-direction:row;gap:8px}
 section svg{width:66%;height:60%;max-height:112px;filter:drop-shadow(0 3px #86325923)}
 section button:last-child svg{width:36%}
-section button:before{content:"✦";position:absolute;top:9%;left:12%;color:#fff;text-shadow:0 1px 2px #b4729999}
 section button[aria-pressed=true]{background:linear-gradient(#fff,var(--tint,#ffd5e2));outline:3px solid #d74785}
 section button[aria-pressed=true]:after{content:"✓";position:absolute;right:5px;top:5px;background:#c23878;color:white;border-radius:50%;font:700 13px/20px system-ui;width:20px}
 button:hover,button:focus-visible{outline:2px solid #ba3671;background:#ffe0ed}
@@ -171,7 +165,8 @@ section button:hover{transform:translateY(-2px)}
 .room button{padding:7px 12px}
 input,#settings select{background:#fff6fa;color:#55213f;border-color:#deb3c9}
 input::placeholder{color:#85516b}
-nav,.ready #status{color:white}
+nav{width:100%;background:#fff8fcdb;color:#622548;border-bottom:1px solid #eacddd}
+.ready #status{color:white}
 #result:not(:empty):before{content:"";display:block;height:86px;margin:24px auto 10px;background:url('/atelier/conejita-nube.png') center/contain no-repeat}
 @media(max-width:780px){
  body:not(.mini) .wordmark img{height:41px}
@@ -186,10 +181,8 @@ nav,.ready #status{color:white}
 #funds img{width:22px;height:22px;object-fit:contain}
 main .wordmark{transform:rotate(-3deg);align-items:baseline;white-space:nowrap;justify-content:center}
 main.ready .wordmark{justify-self:center;margin:0}
-main.ready .wordmark:before{display:block}
 main .wordmark span{color:#fff0b9;-webkit-text-stroke:3px #7c325d;text-shadow:0 3px #b94678,0 5px #702551}
 main .wordmark span:last-child{color:#ffd0e6;-webkit-text-stroke:3px #7c325d;text-shadow:0 3px #a83a70,0 5px #702551}
-main .wordmark:before,main .wordmark:after{color:#d94a88}
 #settings{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 16px;width:min(620px,94%);max-height:94dvh;overflow:auto;border-radius:22px;text-align:left;padding:0 20px 18px}
 #settings header{position:sticky;top:0;background:#fffdfd;display:flex;align-items:center;gap:15px;padding:12px 0;border-bottom:1px solid #efd5e3}
 #settings header,#confirm-create{grid-column:1/-1}
@@ -206,3 +199,15 @@ main .wordmark:before,main .wordmark:after{color:#d94a88}
  #funds{font-size:13px;padding:3px 5px}
  main:not(.ready) .wordmark span:first-child{font-size:25px}
 }
+
+@media(max-width:370px){
+ body:not(.mini) section button{font-size:12px;padding:2px}
+ body:not(.mini) main.ready{padding-inline:10px}
+}
+@media(min-width:781px) and (max-height:360px){
+ main.ready{grid-template-rows:40px minmax(0,1fr) auto;gap:10px 18px;padding:8px 18px}
+ section button{font-size:15px}
+ section svg{min-height:0}
+}
+.ready section{grid-template-rows:repeat(2,minmax(0,1fr));min-height:0}
+.ready section button,.ready section svg{min-height:0}

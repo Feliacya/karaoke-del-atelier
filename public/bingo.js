@@ -187,7 +187,7 @@ const bingoGame = (() => {
         ['failed','skipped'].includes(reward?.status) ? 'El equipo debe revisar la entrega.' : 'Entregando el objeto…';
       $('bingo-prize-status').textContent = view.prizeItem.name + ' · ' + status;
     } else $('bingo-prize-status').textContent = !view.prize ? 'Ronda sin premio.' : paid ?
-      new Intl.NumberFormat('es').format(paid)+' Botones abonados al ganador.' :
+      'Victoria · +' + paid.toLocaleString('es-ES') + ' botones abonados a ' + winner.name + '. Solo cobra quien gana la ronda.' :
       new Intl.NumberFormat('es').format(view.prize)+' Botones para el ganador · '+(reward?.status==='failed'?'El abono necesita revisión del equipo.':reward?.status==='skipped'?'No se pudo tramitar el abono.':'Tramitando el abono…');
     if (paid && winner.id===self && rewardedRound!==view.round) {
       rewardedRound=view.round;
@@ -375,3 +375,4 @@ const bingoGame = (() => {
   };
   return { render, members };
 })();
+

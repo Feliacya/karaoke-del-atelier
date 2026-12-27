@@ -37,7 +37,11 @@ if (thinkieRoomMode && parent !== window) {
       const row = document.createElement('li');
       row.append(textElement('b', index + 1, 'place'), thinkieAvatar(player, 'ranking-avatar'),
         textElement('span', player.name), textElement('strong', points(player) + ' pts'));
-      if (payouts?.[player.id]) row.append(textElement('small', '+' + payouts[player.id].toLocaleString('es') + ' botones'));
+      const paid = payouts?.[player.id];
+      if (Number.isSafeInteger(paid)) {
+        const reason = paid === 500 ? 'Victoria' : 'Participación';
+        row.append(textElement('small', paid ? reason + ' · +' + paid.toLocaleString('es-ES') + ' botones' : 'Sin abono', 'thinkie-receipt'));
+      }
       return row;
     }));
   }
@@ -297,3 +301,4 @@ if (thinkieRoomMode && parent !== window) {
   const readyTimer = setInterval(() => dispatch('thinkie-ready'), 1000);
   dispatch('thinkie-ready');
 }
+

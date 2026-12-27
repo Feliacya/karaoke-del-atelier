@@ -1,0 +1,171 @@
+/* Shared surround for the Discord game frames. Keep play surfaces independent. */
+html:root{
+  --atelier-room:radial-gradient(circle,#b4598a28 1px,transparent 1.4px) 0 0/18px 18px,
+    radial-gradient(ellipse at 0 0,#ffcde5,transparent 64%),linear-gradient(125deg,#fff2f5,#eee2ff);
+  background:var(--atelier-room);
+  background-attachment:fixed;
+  min-height:100%;
+}
+html:root body,html.activity body.games-page,html:root body.embedded,
+html.activity body.unicarta-table-view:has(#stitch-play-area:not([hidden])){
+  background:transparent;
+}
+html.activity body.games-page::before{content:none}
+html.activity #lobby,html.activity #lobby .lobby-controls,
+html.activity #lobby .intro,html.activity #lobby .welcome-identity{
+  background:none;border:none;box-shadow:none;
+}
+html.activity #lobby .intro .welcome-copy{
+  background:#fffdfef5;color:#622548;border:1px solid #eacddd;
+  box-shadow:0 5px 20px #83245615;display:grid;justify-items:center;gap:10px;
+}
+html.activity #lobby .welcome-copy::after{grid-row:2;color:#622548}
+html.activity #lobby:has(#game-login[hidden]):is(:has(#entry[hidden]),:has(#enter:disabled)) .welcome-copy::before{
+  border-color:#f8d7e8;border-top-color:#ac346d;margin:0 auto;
+}
+html.activity #lobby .welcome-copy :is(button,a.secondary){
+  background:#ac346d;color:white;border-radius:14px;
+}
+html.activity #lobby .welcome-copy :is(p,label,small){color:#713451}
+html.activity .room-head{color:#55213f;background:#fff9fce8;border-radius:14px}
+html.activity .room-head a.secondary{color:white}
+html:root body>.stage,html:root body.embedded .stage{background:transparent}
+html:root .stage-header h1{color:#622548}
+html:root .embedded #curtain{background:var(--atelier-room);color:#622548;--gold:#98295c}
+html:root .embedded #curtain .stars{display:none}
+html:root .embedded #curtain #empty{color:#76365a}
+
+
+/* Palette of the Atelier menu. Preserve game-specific ink on cards, boards and video. */
+html:root {
+  --berry:#a52e69;--plum:#57213f;--paper:#fffafd;--seam:#e8cada;
+  --lilac:#f2ebff;--blush:#ffe6f1;--mint:#dcf7ed;--honey:#ffedbe;
+}
+html.activity .games-page {
+  color-scheme:light;--surface:var(--paper);--stroke:var(--seam);
+  --ink:var(--plum);--muted:#784261;--pink:#ffc5dd;--rose:#ae336b;
+  color:var(--ink);
+}
+html.activity .games-page .card:not(.bingo-stage,.bingo-board-panel,.stitch-table,.video-card){
+  background:var(--paper);color:var(--plum);border-color:var(--seam);
+  box-shadow:0 3px 12px #72284912;
+}
+html.activity .games-page :is(.primary,.secondary,.count,.eyebrow,.player-strip li){
+  background:var(--blush);color:var(--plum);border-color:var(--seam);
+}
+html.activity .games-page .primary,html.activity .games-page .secondary:hover:not(:disabled),
+html:root .thinkie-lobby-actions button,html:root .embedded .bar button{
+  background:var(--berry);color:white;border-color:#94335b;
+}
+html.activity .games-page .primary:hover:not(:disabled){background:#81234f}
+html.activity .games-page :is(input:not([type=range],[type=checkbox],[type=color]),select,textarea){
+  background:#fff;color:var(--plum);border-color:#c788a7;
+}
+html.activity .games-page :is(input,textarea)::placeholder{color:#864d6b}
+html.activity .games-page :is(.participant-name,.rail>h2,.section-title h2,.room-head h1,.description){color:var(--plum)}
+html.activity .games-page :is(.participant-name small,.rail>p,.rail label){color:#733a5c}
+html.activity .games-page :is(.rail li:not(.stitch-seat),.room-head,.video-card,.audio-card){
+  background-color:#fff7fc;color:var(--plum);border-color:var(--seam);
+}
+html.activity #draw .drawing-tools,html.activity #studio #karaoke-queue,
+html.activity #tops #top-prepare,html.activity #stitch .stitch-table{
+  background:linear-gradient(135deg,#fffafd,#f4ecff);color:var(--plum);border-color:var(--seam);
+}
+html.activity #draw .drawing-tools button:not([aria-pressed=true]):not([style]){
+  background-color:#ffeaf3;color:var(--plum);border-color:#d69cb9;
+}
+html.activity #stitch .stitch-felt{border-color:#fbb7db;outline-color:#ffd2a9}
+html.activity #bingo:not([data-phase=playing]) :is(.bingo-stage,.bingo-board-panel,.bingo-prize-panel){
+  background:var(--lilac);color:var(--plum);border-color:#d6c2ec;
+}
+html.activity #bingo:not([data-phase=playing]) :is(.bingo-panel-heading h2,.bingo-setup-heading h2,.bingo-prize-panel h3){color:var(--plum)}
+html.activity #bingo[data-phase=playing]{--panel:#54213ef5}
+html:root .embedded .stage>.bar{background:linear-gradient(transparent,#4c183df5 50%);color:#fff}
+html:root .embedded .bar button.gold{background:#ffde99;color:var(--plum)}
+html:root .embedded #curtain:before,html:root .embedded #curtain:after{background:linear-gradient(90deg,#82245b,#df6499,#862758)}
+html:root .stage :is(#thinkie-lobby,.question-panel,#round-summary,#final){
+  background:var(--paper);color:var(--plum);border:2px solid #e7bdd5;
+  border-image:none;border-radius:20px;box-shadow:0 4px 0 #bf7fa45c;
+}
+html:root .stage :is(#thinkie-lobby,.question-panel,#final) :is(h2,p){color:var(--plum);text-shadow:none}
+html:root .stage .answers li:nth-child(1){--answer:#ffbddd;--label:#53203d}
+html:root .stage .answers li:nth-child(2){--answer:#cab8ff;--label:#3b254e}
+html:root .stage .answers li:nth-child(3){--answer:#ffe099;--label:#5a361a}
+html:root .stage .answers li:nth-child(4){--answer:#99e7d2;--label:#163f38}
+
+/* Confirmed receipts sit next to each player's score. */
+html:root :is(#karaoke-results,#tops-results,#drawing-results,#stitch-results,#bingo-result,#final){
+  --muted:#734062;color:var(--plum);background:linear-gradient(125deg,#ffeff7,#fffdfd 56%,#f0eaff);
+  border-radius:18px;padding:clamp(10px,2vw,20px);text-align:center;overflow-wrap:anywhere;
+}
+html:root :is(#karaoke-results,#tops-results,#drawing-results,#stitch-results,#final) :is(h2,h3){
+  font:700 clamp(20px,3vw,30px)/1.15 Fredoka,system-ui;margin:0 0 6px;color:#8d265b;
+}
+html:root .games-page .paid-label{margin:0 0 12px;color:#70405a;font-size:14px}
+html:root .games-page :is(.game-podium,.podium-others){
+  display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,175px),1fr));
+  gap:10px;align-items:stretch;max-height:none;padding:0;margin:8px auto;list-style:none;
+}
+html:root .games-page :is(.game-podium,.podium-others) li:nth-child(n){
+  display:flex;flex-direction:column;align-items:center;grid-area:auto;min-width:0;
+  padding:12px;gap:5px;border:1px solid #dbc7ef;border-radius:16px;background:var(--lilac);color:var(--plum);
+}
+html:root .games-page .game-podium li[data-slot="1"]{background:linear-gradient(#ffebae,#fff6dc);border-color:#edbf57}
+html:root .games-page .game-podium li[data-slot="3"]{background:var(--blush);border-color:#efbdd4}
+html:root .games-page :is(.game-podium,.podium-others) :is(span,strong){margin:0;color:var(--plum);max-width:100%}
+html:root .games-page .button-receipt{
+  display:grid;gap:3px;width:100%;margin-top:auto;padding-top:8px;
+  border-top:1px dashed #9a597c70;font-size:14px;line-height:1.35;
+}
+html:root .button-receipt b,html:root #final-ranking .thinkie-receipt{
+  display:flex;align-items:center;justify-content:center;gap:5px;
+  padding:6px 8px;margin-top:4px;border-radius:12px;background:#fff;color:#8c2354;
+  font-size:15px;font-weight:800;box-shadow:0 2px 0 #7b325321;
+}
+html:root .button-receipt b:before,html:root #final-ranking .thinkie-receipt:before{
+  content:"";flex:none;width:21px;height:21px;background:url('/atelier/saldo/botones.png') center/contain no-repeat;
+}
+html:root #final{width:min(96%,620px);max-height:88dvh;overflow:auto}
+html:root #final #final-ranking{max-height:none}
+html:root #final #final-ranking li{
+  flex-wrap:wrap;background:var(--lilac);color:var(--plum);border-color:var(--seam);margin:6px 0;padding:7px;
+}
+html:root #final #final-ranking li:first-child{background:var(--honey)}
+html:root #final #final-ranking li span{color:var(--plum);min-width:0;overflow-wrap:anywhere}
+html:root #final #final-ranking .thinkie-receipt{flex-basis:100%}
+html.activity #stitch #stitch-victory:not([hidden]){
+  background:linear-gradient(135deg,#ffebae,#ffd6e5);color:var(--plum);border-color:#e6b661;
+}
+html.activity #stitch #stitch-victory strong,html.activity #bingo #bingo-result :is(h2,h3,p,#bingo-match-ended){color:var(--plum);text-shadow:none}
+html.activity #bingo #bingo-result .bingo-award{background:var(--honey);border:1px solid #e7bb74;border-radius:18px}
+html.activity #bingo #bingo-result #bingo-prize-status{font-size:clamp(15px,2vw,19px);color:#79234b}
+html.activity #bingo #bingo-result h3:before,html.activity #bingo #bingo-result h3:after{content:none}
+@media(max-width:620px){
+  html:root .games-page :is(.game-podium,.podium-others){grid-template-columns:1fr}
+  html:root .games-page :is(.game-podium,.podium-others) li:nth-child(n){
+    flex-direction:row;flex-wrap:wrap;justify-content:center;gap:6px;padding:9px;
+  }
+  html:root .games-page .button-receipt{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 12px;align-items:center}
+  html:root .button-receipt b{flex-basis:100%;margin-top:1px}
+}
+html:root .games-page :is(.game-podium,.podium-others) .avatar{
+  background:#9a3b6d;color:#fff;border:2px solid #fff;box-shadow:0 2px 5px #6a204733;
+}
+html:root .games-page :is(.game-podium,.podium-others) li:nth-child(n) .button-receipt{font-variant-numeric:tabular-nums}
+html:root .games-page :is(#karaoke-results,#drawing-results,#tops-results,#stitch-results):not([hidden]){
+  flex:none;max-height:88dvh;overflow:auto;scrollbar-color:#c76b97 transparent;
+}
+html:root .games-page :is(#karaoke-results,#drawing-results,#tops-results,#stitch-results) p{color:#733456}
+html:root #thinkie-roster small{color:#82335d}
+html:root #thinkie-lobby #thinkie-share-link{background:white;border-color:#dbb7ce;color:var(--plum)}
+html:root #final .place{color:var(--plum);background:#fff;border-radius:50%}
+html.activity .games-page #stitch #stitch-event{color:#fff;background:#733456}
+html.activity .games-page #stitch-results{flex-shrink:0}
+html.activity .games-page #bingo-result #bingo-winners li{background:#ffedf4;color:var(--plum)}
+html.activity .games-page #bingo-result #bingo-winners b{color:#812358}
+html.activity .games-page #bingo-result .bingo-nearby{background:#fff7fa;color:var(--plum)}
+@media(max-height:420px){
+  html:root .games-page :is(#karaoke-results,#drawing-results,#tops-results,#stitch-results){padding:8px}
+  html:root .games-page :is(.game-podium,.podium-others) li:nth-child(n){padding:7px;gap:3px}
+  html:root .games-page .game-podium .avatar{width:28px;height:28px}
+}
