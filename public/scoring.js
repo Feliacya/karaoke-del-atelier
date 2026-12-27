@@ -52,11 +52,26 @@ function showGameResult(target, result, unit, { compact = false, heading: title,
       row.append(position, name, totals);
       other.append(row);
     }
-    if (reward?.payouts?.[player.id]) {
-      const amount = document.createElement('small');
-      amount.className = 'podium-reward';
-      amount.textContent = '+' + reward.payouts[player.id].toLocaleString('es') + ' botones';
-      row.append(amount);
+    const paid = reward?.payouts?.[player.id];
+    if (Number.isSafeInteger(paid)) {
+      const receipt = document.createElement('div');
+      receipt.className = 'button-receipt';
+      const line = (reason, value) => {
+        const item = document.createElement('div');
+        item.textContent = reason + ' +' + value.toLocaleString('es-ES');
+        receipt.append(item);
+      };
+      // Only split confirmed amounts validated by game-rewards.js.
+      // Unicarta replaces the participation award with a winner payout.
+      if (target === 'stitch-results' && paid > 200) line('Victoria', paid);
+      else if (paid >= 200) {
+        line('Participación', 200);
+        if (paid > 200) line(target === 'tops-results' ? 'Me gusta' : 'Victoria', paid - 200);
+      }
+      const total = document.createElement('b');
+      total.textContent = paid ? '+' + paid.toLocaleString('es-ES') + ' botones' : 'Sin abono';
+      receipt.append(total);
+      row.append(receipt);
     }
   }
   const status = document.createElement('p');
@@ -65,6 +80,12 @@ function showGameResult(target, result, unit, { compact = false, heading: title,
   if (reward?.status === 'failed') status.textContent = 'No se pudo registrar el premio.';
   if (reward?.status === 'skipped') status.textContent = skippedMessage ?? 'Se necesitan al menos dos participantes elegibles con Discord para abonar botones.';
   mount.replaceChildren(heading);
+  if (reward?.payouts && Object.values(reward.payouts).some(value => value > 0)) {
+    const label = document.createElement('p');
+    label.className = 'paid-label';
+    label.textContent = 'Botones abonados por jugador';
+    mount.append(label);
+  }
   if (target === 'drawing-results' && result.length && !winners.length) {
     const noVotes = document.createElement('p');
     noVotes.textContent = 'La partida terminó sin likes y sin ganador.';
@@ -264,3 +285,4 @@ function showKaraokeReaction({ reaction, from }) {
   stream.append(mark);
   setTimeout(() => mark.remove(), 2100);
 }
+
