@@ -1,7 +1,7 @@
 import { activityGrant } from './discord.js';
 
 const endpoints = new Map([
-  ['/api/session',['GET']], ['/api/juegos/salas',['GET','DELETE']],
+  ['/api/session',['GET']], ['/api/cami/saldo',['GET']], ['/api/juegos/salas',['GET','DELETE']],
   ['/api/juegos/bingo/permisos',['GET']], ['/api/juegos/estado-premios',['GET']],
   ['/api/juegos/imagen',['GET','POST']], ['/api/juegos/video',['GET','POST']], ['/live',['GET']]
 ]);
@@ -41,3 +41,4 @@ export async function activityRoute(request,env,url,dispatch) {
   internal.headers.set('Origin',url.origin);
   return dispatch(internal);
 }
+

@@ -25,10 +25,8 @@ form{display:flex;gap:8px;margin:8px 0}input{min-width:0;flex:1;border-radius:12
 #choices button{padding:18px 8px;font-size:clamp(1rem,3vw,1.25rem)}
 #choices button:enabled:hover,.room button:enabled:hover{background:#793557}
 button:disabled{opacity:.62;cursor:default;outline:none}
-details{margin:12px 0;text-align:left;padding:12px 16px}
-summary{cursor:pointer;font:1rem Fredoka,system-ui}
-details label{display:grid;margin:12px 0 4px;gap:6px;font-size:14px}
-details select{border-radius:10px;padding:10px;background:#210f21;color:white;border:1px solid #965477;font-size:16px}
+#settings label{display:grid;margin:12px 0 4px;gap:6px;font-size:14px}
+#settings select{border-radius:10px;padding:10px;background:#210f21;color:white;border:1px solid #965477;font-size:16px}
 #directory{margin-top:18px}
 .row{display:flex;justify-content:space-between;align-items:center;text-align:left;gap:10px}
 .row h2{font:1.15rem Fredoka,system-ui;margin:0}
@@ -39,7 +37,7 @@ details select{border-radius:10px;padding:10px;background:#210f21;color:white;bo
 #invite-error,#permission{color:#ffdfa3;font-size:14px}
 #result:empty,#invite-error:empty{display:none}
 @media(max-height:550px){main{padding-block:10px}.label{display:none}#game-title{font-size:1.65rem}#status{margin:6px}#choices button{padding:10px}#choices b{width:36px;height:36px;font-size:22px}}
-details label.protect{display:flex;align-items:center}
+#settings label.protect{display:flex;align-items:center}
 .protect input{flex:none;accent-color:#ee89aa}
 .wordmark{display:inline-flex;position:relative;flex-direction:column;align-items:center;font-family:Fredoka,Nunito,sans-serif;font-weight:1000;line-height:.82;transform:rotate(-5deg);color:#fff1dc;text-shadow:0 4px #6c204f,0 8px #311428;-webkit-text-stroke:1px #62204a}
 .wordmark span:first-child{font-size:clamp(2.75rem,7vw,5.2rem);letter-spacing:-.05em}
@@ -66,8 +64,6 @@ nav:not([hidden])+iframe.game-view{height:calc(100dvh - 40px)}
 #settings input,#settings select{min-width:0;width:100%}
 #settings .protect input{width:auto}
 @media(min-width:640px){
- #settings[open]{display:grid;grid-template-columns:1fr 1fr;column-gap:14px}
- #settings summary,#confirm-create{grid-column:1/-1}
 }
 #status:empty{display:none}
 @media(max-width:700px),(pointer:coarse){
@@ -89,7 +85,7 @@ main.ready{
 .ready .wordmark span:last-child{font-size:24px}
 #identity{grid-area:1/2;display:flex;align-items:center;gap:9px;min-width:0}
 #identity strong{overflow:hidden;white-space:nowrap;text-overflow:ellipsis;max-width:60%}
-#identity img{width:36px;height:36px;border-radius:50%;border:2px solid #ffcfde}
+#identity>img{width:36px;height:36px;border-radius:50%;border:2px solid #ffcfde}
 #external{grid-area:1/2;justify-self:end;align-self:center;margin:0;color:#ffdfa3}
 .ready section{grid-area:2/1;grid-template-columns:repeat(4,1fr);grid-template-rows:repeat(2,1fr);margin:0;gap:10px}
 section button{padding:4px;font-size:17px;border-radius:16px}
@@ -97,24 +93,18 @@ section button[aria-pressed=true]{background:#853c61;outline:2px solid #ffdc92}
 section b{width:40px;height:40px;font-size:22px;margin-bottom:7px}
 section button:last-child{grid-column:span 2}
 #game-panel{grid-area:3/1;position:relative}
-#choices{padding-right:50px}
+#choices #create:has(+ [hidden]){grid-column:1/-1}
+#choices #create:has(+ [hidden]) b{display:none}
 #choices button{padding:10px;font-size:17px}
 #choices b{display:inline-grid;width:25px;height:25px;font-size:17px;margin:0 8px 0 0}
 #choices #create{background:#ffc9de;color:#552042}
 #choices #create:hover{background:#ffe1ee}
-#settings{position:absolute;right:0;bottom:0;margin:0;padding:0;border-radius:14px}
-#settings summary{list-style:none;font-size:0;padding:8px}
-#settings summary:before{content:'⚙';font:23px system-ui}
-#settings[open]{width:100%;bottom:100%;max-height:68dvh;overflow:auto;padding:10px 16px;box-shadow:0 8px 30px #160815}
-#settings[open] summary{font-size:16px;padding:0}
-#settings[open] summary:before{content:'× ';color:#ffdfa3}
 #permission,#invite-error{font-size:13px;margin:4px 0}
 #directory{grid-area:2/2/4/3;align-self:stretch;min-height:0;margin:0;padding:6px 14px;overflow:auto;scrollbar-width:thin;border:1px solid #854765;background:#220e2088;border-radius:18px}
 #result:empty,#invite-error:empty{display:none}
 .ready #status{position:fixed;top:0;left:0;background:#502039;z-index:3}
 body.mini{width:900px;height:420px;min-height:0;position:absolute;inset:0;margin:auto;overflow:hidden}
 .mini main{height:420px;min-height:0}
-.mini #settings[open]{max-height:300px}
 body.mini iframe.game-view{height:420px}
 body.mini nav:not([hidden])+iframe.game-view{height:380px}
 @media(max-width:780px){
@@ -127,7 +117,6 @@ body.mini nav:not([hidden])+iframe.game-view{height:380px}
  body:not(.mini) #directory{grid-area:5/1;justify-self:center}
  body:not(.mini) #choices button{font-size:14px;padding:10px 2px}
  body:not(.mini) #choices b{display:none}
- body:not(.mini) #settings[open]{max-height:240px}
 }
 
 /* Atelier — papeterie */
@@ -144,7 +133,7 @@ body{
 .wordmark:before,.wordmark:after{color:#ed95b9}
 .ready .wordmark{justify-self:start;margin-left:8px}
 .ready .wordmark:before{display:none}
-#identity img{border:2px solid white;box-shadow:0 2px 6px #74204730}
+#identity>img{border:2px solid white;box-shadow:0 2px 6px #74204730}
 #identity strong{font:18px Fredoka}
 #external,#retry,#choices button,#settings,#directory,.room,section button{
  background:#fffdfd;color:#582646;border:1px solid #eacddd;box-shadow:0 3px #d9aabe,0 5px 10px #69204c12
@@ -180,17 +169,40 @@ section button:hover{transform:translateY(-2px)}
 .room div{flex:1}
 .room small,#result,#permission,#invite-error{color:#774363;font:600 13px Manrope}
 .room button{padding:7px 12px}
-input,details select{background:#fff6fa;color:#55213f;border-color:#deb3c9}
+input,#settings select{background:#fff6fa;color:#55213f;border-color:#deb3c9}
 input::placeholder{color:#85516b}
 nav,.ready #status{color:white}
 #result:not(:empty):before{content:"";display:block;height:86px;margin:24px auto 10px;background:url('/atelier/conejita-nube.png') center/contain no-repeat}
-#settings:not([open]) summary:before,#settings[open] summary svg{display:none}
-#settings summary svg{display:block;width:26px;height:26px}
-#settings[open]{z-index:2}
 @media(max-width:780px){
- body:not(.mini) #settings:not([open]) summary{padding:5px 8px}
  body:not(.mini) .wordmark img{height:41px}
  body:not(.mini) .ready .wordmark span:first-child{font-size:26px}
  body:not(.mini) .ready .wordmark span:last-child{font-size:20px}
  body:not(.mini) #directory h2{font-size:17px}
+}
+
+#identity{margin-right:108px;gap:6px}
+#identity strong{min-width:0}
+#funds{display:flex;align-items:center;gap:4px;font:15px Fredoka;background:#fff9e5;box-shadow:0 2px #efbf95;border-radius:20px;padding:4px 8px;color:#7e4144}
+#funds img{width:22px;height:22px;object-fit:contain}
+main .wordmark{transform:rotate(-3deg);align-items:baseline;white-space:nowrap;justify-content:center}
+main.ready .wordmark{justify-self:center;margin:0}
+main.ready .wordmark:before{display:block}
+main .wordmark span{color:#fff0b9;-webkit-text-stroke:3px #7c325d;text-shadow:0 3px #b94678,0 5px #702551}
+main .wordmark span:last-child{color:#ffd0e6;-webkit-text-stroke:3px #7c325d;text-shadow:0 3px #a83a70,0 5px #702551}
+main .wordmark:before,main .wordmark:after{color:#d94a88}
+#settings{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 16px;width:min(620px,94%);max-height:94dvh;overflow:auto;border-radius:22px;text-align:left;padding:0 20px 18px}
+#settings header{position:sticky;top:0;background:#fffdfd;display:flex;align-items:center;gap:15px;padding:12px 0;border-bottom:1px solid #efd5e3}
+#settings header,#confirm-create{grid-column:1/-1}
+#settings h2{margin:0;font:21px Fredoka}
+#settings label{margin:4px 0;align-content:center}
+#back{background:#ffe3ef;border-radius:18px;color:#98295c;white-space:nowrap}
+.mini #settings{max-height:400px}
+@media(max-width:600px){
+ body:not(.mini) #settings{grid-template-columns:minmax(0,1fr)}
+ #settings h2{font-size:17px}
+ #identity{margin-right:100px}
+ #identity>img{width:28px;height:28px}
+ #identity strong{font-size:15px}
+ #funds{font-size:13px;padding:3px 5px}
+ main:not(.ready) .wordmark span:first-child{font-size:25px}
 }
