@@ -1,4 +1,4 @@
-import {availableRooms,gameRooms,roomAction,invitationCode} from './activity-lobby.js';
+import {availableRooms,roomAction,invitationCode} from './activity-lobby.js';
 import { connect } from './discord-ready.js';
 import { Common, DiscordSDK } from '@discord/embedded-app-sdk';
 
@@ -9,14 +9,32 @@ const status = select('#status');
 const retry = select('#retry');
 let sdk;
 const web=window.top===window && location.origin==='https://atelierdepeluches.com';
+// Keep a landscape stage in Discord's floating player, including the active iframe.
+function fitStage() {
+  const compact=innerHeight<360 && innerWidth>innerHeight;
+  document.body.classList.toggle('mini',compact);
+  document.body.style.zoom=compact?Math.min(innerWidth/900,innerHeight/420):'';
+}
+window.addEventListener('resize',fitStage);
+fitStage();
+
+async function profile() {
+  try {
+    const {user}=await (await fetch('/api/session',{cache:'no-store'})).json();
+    if (!user) return;
+    const avatar=select('#identity img');
+    avatar.onload=()=>{avatar.hidden=false;};
+    avatar.src=user.avatar;
+    select('#identity strong').textContent=user.name || user.username;
+    select('#identity').hidden=false;
+  } catch { /* The lobby remains usable if the profile request fails. */ }
+}
 function showMenu() {
   status.textContent='';
-  select('#game-panel').hidden=true;
-  select('h1').hidden=false;
-  select('#game-title').hidden=true;
-  chosen=null;
-  showDirectory();
+  menu.classList.add('ready');
   select('section').hidden=select('#external').hidden=false;
+  if (!chosen) select('[data-game="thinkie"]').click();
+  else showDirectory();
 }
 
 let phase;
@@ -31,7 +49,7 @@ async function step(label,run,ms=12000) {
   } finally { clearTimeout(timer); }
 }
 async function start() {
-  if (web) return showMenu();
+  if (web) { profile(); return showMenu(); }
   phase='Abre Cami desde una actividad de Discord';
   const clientId=/^(\d{17,20})\.discordsays\.com$/.exec(location.hostname)?.[1];
   if (!clientId || window.parent===window) throw new Error();
@@ -73,6 +91,7 @@ async function start() {
     if (session.status===401) phase='El navegador no conservó la sesión de la actividad';
     if (!session.ok || !(await session.json()).active) throw new Error();
   });
+  profile();
   showMenu();
 }
 
@@ -90,26 +109,18 @@ function stopRefresh() {
   clearInterval(refreshTimer);
   generation++;
 }
-select('#catalog').onclick=()=>{
-  stopRefresh();
-  const previous=chosen;
-  showMenu();
-  previous.focus();
-};
 for (const button of document.querySelectorAll('[data-game]')) {
   button.onclick=async()=>{
     const game=button.dataset.game;
     if (game==='cine') return openGame(button);
-    stopRefresh();
+    const first=!chosen;
     chosen=button;
-    select('section').hidden=select('#external').hidden=true;
+    for (const tile of document.querySelectorAll('[data-game]')) {
+      if (tile.dataset.game!=='cine') tile.setAttribute('aria-pressed',String(tile===button));
+    }
     select('#game-panel').hidden=false;
-    select('h1').hidden=true;
-    select('#game-title').hidden=false;
-    select('#game-title').textContent=titleOf(button);
-    status.textContent='¿Cómo quieres jugar?';
-    directory.hidden=true;
-    select('#rooms').replaceChildren();
+    select('#create').lastChild.textContent='Crear '+titleOf(button);
+    status.textContent='';
     select('form').reset();
     select('#invite-error').textContent='';
     select('#settings').open=false;
@@ -124,7 +135,8 @@ for (const button of document.querySelectorAll('[data-game]')) {
     select('#ranking').hidden=game!=='tops';
     select('#permission').hidden=true;
     select('#create').disabled=select('#settings').hidden=game==='bingo';
-    select('#join').focus({preventScroll:true});
+    if (first) showDirectory();
+    else select('form').hidden=select('#invite-error').hidden=true;
     if (game==='bingo') {
       try {
         const access=await fetch('/api/juegos/bingo/permisos',{cache:'no-store',signal:AbortSignal.timeout(8000)});
@@ -140,8 +152,7 @@ select('#protect').onchange=()=>{select('#password-wrap').hidden=web || !select(
 select('#kind').onchange=()=>{select('#duration').hidden=select('#kind').value==='free';};
 select('#create').onclick=()=>{
   select('#settings').open=true;
-  directory.hidden=true;
-  stopRefresh();
+
   select('#settings').scrollIntoView({block:'nearest'});
 };
 select('#confirm-create').onclick=()=>{
@@ -153,17 +164,21 @@ select('#confirm-create').onclick=()=>{
   }
   openGame(chosen);
 };
-select('#join').onclick=()=>showDirectory();
+select('#join').onclick=()=>{
+  select('#settings').open=false;
+  select('form').hidden=select('#invite-error').hidden=false;
+  select('form input').focus();
+};
 function showDirectory(){
-  select('form').hidden=select('#invite-error').hidden=!chosen;
-  select('#directory h2').textContent=chosen?'Partidas públicas':'Partidas disponibles';
+  select('form').hidden=select('#invite-error').hidden=true;
+  select('#directory h2').textContent='Partidas disponibles';
   select('#rooms').replaceChildren();
   stopRefresh();
   directory.hidden=false;
   select('#settings').open=false;
   refreshRooms();
   refreshTimer=setInterval(()=>{if(!document.hidden && !select('#refresh').disabled) refreshRooms();},10000);
-  if (chosen) directory.scrollIntoView({block:'nearest'});
+
 }
 select('#refresh').onclick=refreshRooms;
 async function refreshRooms() {
@@ -177,24 +192,25 @@ async function refreshRooms() {
     if(!response.ok) throw new Error();
     const {rooms}=await response.json();
     if(id!==generation) return;
-    const visible=chosen?gameRooms(rooms,chosen.dataset.game):availableRooms(rooms);
-    result.textContent=visible.length?'':!chosen?'No hay partidas disponibles.':'Todavía no hay partidas públicas de '+titleOf(chosen)+'.';
+    const visible=availableRooms(rooms);
+    result.textContent=visible.length?'':'No hay partidas disponibles.';
     list.replaceChildren(...visible.map(room=>{
       const row=document.createElement('div');
       row.className='row room';
       const label=document.createElement('div');
-      const button=chosen || select('[data-game="'+room.mode+'"]');
+      const button=select('[data-game="'+room.mode+'"]');
       const game=titleOf(button);
       label.textContent=room.title || game;
       const meta=document.createElement('small');
-      meta.textContent=(!chosen && room.title!==game?game+' · ':'')+(room.host || 'Anfitrión ausente')+' · '+room.count+'/'+room.capacity+(room.locked?' · Con contraseña':'');
+      meta.textContent=(room.title!==game?game+' · ':'')+(room.host || 'Anfitrión ausente')+' · '+room.count+'/'+room.capacity+(room.locked?' · Con contraseña':'');
       label.append(meta);
       const enter=document.createElement('button');
       const action=roomAction(room);
       enter.disabled=action.disabled;
       enter.textContent=action.label;
       enter.onclick=()=>openGame(button,room.code,room.locked);
-      row.append(label,enter);
+      const icon=button.querySelector("svg").cloneNode(true);
+      row.append(icon,label,enter);
       return row;
     }));
   } catch {
@@ -280,3 +296,4 @@ start().catch(error=>{
   status.textContent=reason+' · '+phase+detail;
   retry.hidden=false;
 });
+

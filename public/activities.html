@@ -6,27 +6,27 @@
 <link rel="stylesheet" href="/cine-static/hub.css">
 <script type="module" src="/cine-static/hub.js"></script>
 <main>
-<h1 class="wordmark" aria-label="Juegos del Atelier"><span>JUEGOS</span> <span>del Atelier</span></h1>
-<h2 id="game-title" hidden></h2>
+<h1 class="wordmark" aria-label="Juegos del Atelier"><img src="/atelier/conejita-nube.png" alt=""><span>Juegos</span> <span>del Atelier</span></h1>
+<div id="identity" hidden><img alt="" hidden><strong></strong></div>
 <p id="status" role="status">Conectando con Discord…</p>
 <button id="retry" hidden>Volver a intentar</button>
 <section hidden aria-label="Elige un juego">
-<button data-game="cine"><b>▶</b>Cine</button>
-<button data-game="bingo"><b>75</b>Bingo</button>
-<button data-game="thinkie"><b>?</b>Thinkie</button>
-<button data-game="stitch"><b>✿</b>Unicarta</button>
-<button data-game="draw"><b>✎</b>Dibujar</button>
-<button data-game="karaoke"><b>♫</b>Karaoke</button>
-<button data-game="tops"><b>★</b>Rankear</button>
+<button data-game="cine"><svg aria-hidden="true" viewBox="0 0 80 80" fill="#fff9ef" stroke="#683647" stroke-linejoin="round" stroke-linecap="round" stroke-width="3"><path fill="#fff1ad" d="M18 34Q8 22 22 21Q21 9 34 15Q42 2 50 16Q65 11 62 24Q73 28 61 36Z"/><path d="M14 30H66L58 68H22Z" fill="#ff8298"/><path d="M25 32L30 66H36L34 32M46 32L44 66H50L55 32" stroke="none"/><g fill="#53283e" stroke="none"><circle cx="32" cy="47" r="2.6"/><circle cx="48" cy="47" r="2.6"/><path d="M37 50Q40 54 43 50" fill="none" stroke="#53283e" stroke-width="2"/><path stroke="#ff86a5" stroke-width="4" d="M26 51h3m22 0h3"/></g></svg>Cine</button>
+<button data-game="bingo"><svg aria-hidden="true" viewBox="0 0 80 80" fill="#fff9ef" stroke="#683647" stroke-linejoin="round" stroke-linecap="round" stroke-width="3"><circle cx="40" cy="40" r="30" fill="#ffb456"/><circle cx="40" cy="40" r="21"/><text x="40" y="49" text-anchor="middle" stroke="none" fill="#64324c" font-family="Fredoka" font-size="26">75</text><path d="M18 30Q21 22 30 18" stroke="white"/></svg>Bingo</button>
+<button data-game="thinkie"><svg aria-hidden="true" viewBox="0 0 80 80" fill="#fff9ef" stroke="#683647" stroke-linejoin="round" stroke-linecap="round" stroke-width="3"><path fill="#bfa5fc" d="M22 59C-2 47 13 21 26 22C31 5 56 9 57 24C81 29 71 62 51 61L35 61L21 71Z"/><path d="M33 29C33 18 53 20 46 30L40 34V36M40 41v.2" stroke-width="5" fill="none"/><g fill="#53283e" stroke="none"><circle cx="32" cy="47" r="2.6"/><circle cx="48" cy="47" r="2.6"/><path d="M37 50Q40 54 43 50" fill="none" stroke="#53283e" stroke-width="2"/><path stroke="#ff86a5" stroke-width="4" d="M26 51h3m22 0h3"/></g></svg>Thinkie</button>
+<button data-game="stitch"><svg aria-hidden="true" viewBox="0 0 80 80" fill="#fff9ef" stroke="#683647" stroke-linejoin="round" stroke-linecap="round" stroke-width="3"><g transform="rotate(-16 40 40)"><rect x="16" y="12" width="37" height="52" rx="7" fill="#85dbc6"/></g><g transform="rotate(14 40 40)"><rect x="27" y="12" width="37" height="53" rx="7"/><path d="M45 51Q22 32 37 29Q42 28 45 34Q53 23 58 34Q60 40 45 51Z" fill="#ff86ab"/></g></svg>Unicarta</button>
+<button data-game="draw"><svg aria-hidden="true" viewBox="0 0 80 80" fill="#fff9ef" stroke="#683647" stroke-linejoin="round" stroke-linecap="round" stroke-width="3"><path fill="#ffcf89" d="M54 58Q41 77 21 62C-7 39 26 1 54 14C78 24 68 50 55 44C44 40 43 50 54 58Z"/><circle cx="22" cy="35" r="5" fill="#fc8ba3"/><circle cx="36" cy="24" r="5" fill="#b899fa"/><circle cx="53" cy="28" r="5" fill="#8adaca"/><g fill="#53283e" stroke="none"><circle cx="32" cy="47" r="2.6"/><circle cx="48" cy="47" r="2.6"/><path d="M37 50Q40 54 43 50" fill="none" stroke="#53283e" stroke-width="2"/><path stroke="#ff86a5" stroke-width="4" d="M26 51h3m22 0h3"/></g></svg>Dibujar</button>
+<button data-game="karaoke"><svg aria-hidden="true" viewBox="0 0 80 80" fill="#fff9ef" stroke="#683647" stroke-linejoin="round" stroke-linecap="round" stroke-width="3"><g transform="rotate(34 40 40)"><path d="M30 35H50L46 68Q40 73 34 68Z" fill="#cca0f8"/><circle cx="40" cy="27" r="19" fill="#ff9abe"/><rect x="19" y="24" width="42" height="7" rx="3"/><path d="M40 51v4"/></g><path d="M13 28V13L23 11" fill="none"/><ellipse cx="10" cy="29" rx="4" ry="3" fill="#865282"/></svg>Karaoke</button>
+<button data-game="tops"><svg aria-hidden="true" viewBox="0 0 80 80" fill="#fff9ef" stroke="#683647" stroke-linejoin="round" stroke-linecap="round" stroke-width="3"><path d="M26 23H8Q8 44 28 44M54 23H72Q72 44 52 44M36 49V61H26V68H54V61H44V49" fill="#ffae62"/><path fill="#ffda74" d="M17 15H63Q62 54 40 54Q18 54 17 15Z"/><path d="M40 22L44 30L53 31L46 37L48 46L40 41L32 46L34 37L27 31L36 30Z"/></svg>Rankear</button>
 </section>
 <div id="game-panel" hidden>
-<button id="catalog">‹ Todos los juegos</button>
+<h2 id="game-title" hidden></h2>
 <div id="choices">
-<button id="create"><b>＋</b>Crear partida<small>Abre una sala nueva</small></button>
-<button id="join"><b>↗</b>Unirse a partida<small>Busca una sala o pega un enlace</small></button>
+<button id="create"><b>＋</b>Crear partida</button>
+<button id="join"><b>→</b>Con enlace</button>
 </div>
 <p id="permission" hidden>Solo los Plushmakers pueden crear partidas de Bingo.</p>
-<details id="settings"><summary>Opciones de creación</summary>
+<details id="settings"><summary aria-label="Opciones de creación"><svg aria-hidden="true" viewBox="0 0 24 24" stroke="#a23165" stroke-width="2" stroke-linecap="round" fill="white"><path d="M3 7H21M3 17H21"/><circle cx="8" cy="7" r="3"/><circle cx="16" cy="17" r="3"/></svg>Opciones de creación</summary>
 <label>Nombre de la partida<input id="title" maxlength="70" placeholder="Opcional"></label>
 <label>Visibilidad<select id="visibility"><option value="public">Pública</option><option value="private">Privada · Solo con enlace</option></select></label>
 <label class="protect"><input type="checkbox" id="protect"> Solicitar contraseña al crear</label>
@@ -41,10 +41,11 @@
 <div id="directory" hidden>
 <form><input required maxlength="512" aria-label="Invitación de sala" placeholder="Pega el enlace de una sala"><button>Unirme</button></form>
 <p id="invite-error" role="alert"></p>
-<div class="row"><h2>Partidas públicas</h2><button id="refresh">Actualizar</button></div>
+<div class="row"><h2>Partidas públicas</h2><button id="refresh" aria-label="Actualizar partidas" title="Actualizar">↻</button></div>
 <p id="result" role="status"></p><div id="rooms"></div>
 </div>
-<button id="external" hidden>Abrir el Atelier en Roblox ↗</button>
+<button id="external" hidden>Roblox →</button>
 </main>
 <nav hidden><button id="home">‹ Juegos</button><strong></strong></nav>
 </html>
+
