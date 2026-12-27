@@ -129,3 +129,68 @@ body.mini nav:not([hidden])+iframe.game-view{height:380px}
  body:not(.mini) #choices b{display:none}
  body:not(.mini) #settings[open]{max-height:240px}
 }
+
+/* Atelier — papeterie */
+@font-face{font-family:Manrope;src:url('/atelier/fonts/manrope-500-700.woff2');font-weight:500 700}
+body{
+ color:#55213f;font:600 15px Manrope,system-ui;
+ background:radial-gradient(circle,#b4598a28 1px,transparent 1.4px) 0 0/18px 18px,
+ radial-gradient(ellipse at 0 0,#ffcde5,transparent 64%),linear-gradient(125deg,#fff2f5,#eee2ff)
+}
+.wordmark,.wordmark span:last-child{color:#622548;text-shadow:0 2px white;-webkit-text-stroke:0}
+.wordmark{transform:none;align-items:center;gap:6px}
+.wordmark span:last-child{color:#b64274}
+.wordmark img{height:54px}
+.wordmark:before,.wordmark:after{color:#ed95b9}
+.ready .wordmark{justify-self:start;margin-left:8px}
+.ready .wordmark:before{display:none}
+#identity img{border:2px solid white;box-shadow:0 2px 6px #74204730}
+#identity strong{font:18px Fredoka}
+#external,#retry,#choices button,#settings,#directory,.room,section button{
+ background:#fffdfd;color:#582646;border:1px solid #eacddd;box-shadow:0 3px #d9aabe,0 5px 10px #69204c12
+}
+#external,#retry{border-radius:30px;padding:7px 14px}
+section button{
+ position:relative;display:flex;align-items:center;justify-content:center;flex-direction:column;
+ background:linear-gradient(150deg,#fffc,var(--tint,#ffd5e2));border:2px solid white;
+ font-size:18px;transition:transform .15s
+}
+section button:nth-child(2),section button:last-child{--tint:#ffe6a8}
+section button:nth-child(3){--tint:#e0c7ff}
+section button:nth-child(4){--tint:#bdeedf}
+section button:nth-child(5){--tint:#cae8ff}
+section button:last-child{flex-direction:row;gap:8px}
+section svg{width:66%;height:60%;max-height:112px;filter:drop-shadow(0 3px #86325923)}
+section button:last-child svg{width:36%}
+section button:before{content:"✦";position:absolute;top:9%;left:12%;color:#fff;text-shadow:0 1px 2px #b4729999}
+section button[aria-pressed=true]{background:linear-gradient(#fff,var(--tint,#ffd5e2));outline:3px solid #d74785}
+section button[aria-pressed=true]:after{content:"✓";position:absolute;right:5px;top:5px;background:#c23878;color:white;border-radius:50%;font:700 13px/20px system-ui;width:20px}
+button:hover,button:focus-visible{outline:2px solid #ba3671;background:#ffe0ed}
+section button:hover{transform:translateY(-2px)}
+#choices #create,.room button,form button,#confirm-create{background:#ac346d;color:white;border:0;box-shadow:0 3px #7e2450}
+#choices #create:hover,#choices button:hover,.room button:hover{background:#81254e;color:white}
+#choices b{background:#ffdaeb;box-shadow:none;color:#982e63}
+#directory{background:#fffdfef0;border-radius:22px;padding:10px 14px;box-shadow:0 5px 20px #83245615}
+#directory h2{color:#592142;font-size:20px}
+#directory h2:before{content:"";display:inline-block;width:9px;height:9px;border-radius:50%;background:#45bc99;box-shadow:0 0 0 4px #def8ef;margin:0 10px 2px 4px}
+#refresh{color:#ab3266;font:23px/1 system-ui;padding:5px 8px;background:#ffe7f1;border-radius:50%}
+.room{background:#fff3f8;box-shadow:none;border:1px solid #f6d9e7;padding:10px;gap:7px;font:17px Fredoka}
+.room:nth-child(even){background:#f6f1ff;border-color:#e8dcf8}
+.room svg{width:42px;flex:none}
+.room div{flex:1}
+.room small,#result,#permission,#invite-error{color:#774363;font:600 13px Manrope}
+.room button{padding:7px 12px}
+input,details select{background:#fff6fa;color:#55213f;border-color:#deb3c9}
+input::placeholder{color:#85516b}
+nav,.ready #status{color:white}
+#result:not(:empty):before{content:"";display:block;height:86px;margin:24px auto 10px;background:url('/atelier/conejita-nube.png') center/contain no-repeat}
+#settings:not([open]) summary:before,#settings[open] summary svg{display:none}
+#settings summary svg{display:block;width:26px;height:26px}
+#settings[open]{z-index:2}
+@media(max-width:780px){
+ body:not(.mini) #settings:not([open]) summary{padding:5px 8px}
+ body:not(.mini) .wordmark img{height:41px}
+ body:not(.mini) .ready .wordmark span:first-child{font-size:26px}
+ body:not(.mini) .ready .wordmark span:last-child{font-size:20px}
+ body:not(.mini) #directory h2{font-size:17px}
+}
