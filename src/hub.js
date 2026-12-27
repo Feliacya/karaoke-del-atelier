@@ -11,9 +11,12 @@ let sdk;
 const web=window.top===window && location.origin==='https://atelierdepeluches.com';
 // Keep a landscape stage in Discord's floating player, including the active iframe.
 function fitStage() {
-  const compact=innerHeight<360 && innerWidth>innerHeight;
+  const compact=innerWidth<=780 && innerHeight<360 && innerWidth>innerHeight;
   document.body.classList.toggle('mini',compact);
-  document.body.style.zoom=compact?Math.min(innerWidth/900,innerHeight/420):'';
+  const scale=compact?Math.min(innerWidth/900,innerHeight/420):1;
+  document.body.style.zoom=compact?scale:'';
+  document.body.style.setProperty('--stage-width',Math.floor(innerWidth/scale)+'px');
+  document.body.style.setProperty('--stage-height',Math.floor(innerHeight/scale)+'px');
 }
 window.addEventListener('resize',fitStage);
 fitStage();
@@ -327,5 +330,6 @@ start().catch(error=>{
   status.textContent=reason+' · '+phase+detail;
   retry.hidden=false;
 });
+
 
 
