@@ -2,7 +2,7 @@ import { allowed, network, slowDown } from './traffic.js';
 import { atelierOrigin, discordIdentity } from './discord.js';
 
 const publicPath = /^\/perfiles\/[0-9]{17,20}(?:\/imagen)?$/;
-const readPath = /^\/(cuenta(?:\/decoracion)?|saldo(?:\/historial)?|rankings|miembros|notificaciones|tienda|boosters|niveles(?:\/exportar)?|roles(?:\/editar)?|plushmaker\/(?:gifs(?:\/imagen)?|mensajes))$/;
+const readPath = /^\/(poker|cuenta(?:\/decoracion)?|saldo(?:\/historial)?|rankings|miembros|notificaciones|tienda|boosters|niveles(?:\/exportar)?|roles(?:\/editar)?|plushmaker\/(?:gifs(?:\/imagen)?|mensajes))$/;
 const writePath = /^\/(cuenta(?:\/decoracion)?|niveles|notificaciones|roles\/editar|boosters\/(?:color|titulo|icono))$/;
 
 function failure(error, status, { retryAfter, retryable } = {}) {
@@ -15,7 +15,7 @@ export async function camiRoute(request, env, url) {
   const path = url.pathname.slice('/api/cami'.length);
   const publicRead = request.method === 'GET' && publicPath.test(path);
   const edit = (request.method === 'PUT' && writePath.test(path)) ||
-    (request.method === 'POST' && ['/tienda/compras', '/tienda/regalos', '/saldo/regalos', '/niveles/importar', '/plushmaker/gifs', '/plushmaker/webhook', '/plushmaker/mensajes'].includes(path));
+    (request.method === 'POST' && ['/poker', '/tienda/compras', '/tienda/regalos', '/saldo/regalos', '/niveles/importar', '/plushmaker/gifs', '/plushmaker/webhook', '/plushmaker/mensajes'].includes(path));
   if (!publicRead && !edit && !(request.method === 'GET' && readPath.test(path))) {
     return failure('Ruta no disponible.', 404);
   }
@@ -79,3 +79,4 @@ export async function camiRoute(request, env, url) {
     return failure('Cami no está disponible en este momento.', 502);
   }
 }
+

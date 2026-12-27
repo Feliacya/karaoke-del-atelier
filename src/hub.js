@@ -1,3 +1,4 @@
+import { openPoker } from './poker.js';
 import {availableRooms,roomAction,invitationCode} from './activity-lobby.js';
 import { connect } from './discord-ready.js';
 import { Common, DiscordSDK } from '@discord/embedded-app-sdk';
@@ -136,14 +137,14 @@ for (const button of document.querySelectorAll('[data-game]')) {
   button.onclick=async()=>{
     const game=button.dataset.game;
     const cinema=game==='cine';
-    select('#join').hidden=cinema;
+    select('#join').hidden=cinema || game==='poker';
     const first=!chosen;
     chosen=button;
     for (const tile of document.querySelectorAll('[data-game]')) {
       tile.setAttribute('aria-pressed',String(tile===button));
     }
     select('#game-panel').hidden=false;
-    select('#create').lastChild.textContent=cinema?'Unirse al cine':'Crear '+titleOf(button);
+    select('#create').lastChild.textContent=game==='poker'?'Ver mesa de póker':cinema?'Unirse al cine':'Crear '+titleOf(button);
     status.textContent='';
     select('form').reset();
     select('#invite-error').textContent='';
@@ -178,6 +179,13 @@ select('#create').onclick=()=>{
   if (chosen.dataset.game==='cine') return openGame(chosen);
   stopRefresh();
   menu.hidden=true;
+  if (chosen.dataset.game==='poker') {
+    return openPoker(()=>{
+      menu.hidden=false;
+      showMenu();
+      chosen.focus();
+    });
+  }
   select('#room-title').textContent='Crear sala · '+titleOf(chosen);
   settings.hidden=false;
   settings.scrollTop=0;
@@ -330,6 +338,7 @@ start().catch(error=>{
   status.textContent=reason+' · '+phase+detail;
   retry.hidden=false;
 });
+
 
 
 

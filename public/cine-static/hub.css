@@ -88,7 +88,6 @@ main.ready{
 section button{padding:4px;font-size:17px;border-radius:16px}
 section button[aria-pressed=true]{background:#853c61;outline:2px solid #ffdc92}
 section b{width:40px;height:40px;font-size:22px;margin-bottom:7px}
-section button:last-child{grid-column:span 2}
 #game-panel{grid-area:3/1;position:relative}
 #choices #create:has(+ [hidden]){grid-column:1/-1}
 #choices #create:has(+ [hidden]) b{display:none}
@@ -139,13 +138,11 @@ section button{
  background:linear-gradient(150deg,#fffc,var(--tint,#ffd5e2));border:2px solid white;
  font-size:18px;transition:transform .15s
 }
-section button:nth-child(2),section button:last-child{--tint:#ffe6a8}
+section button:nth-child(2),section button[data-game=tops]{--tint:#ffe6a8}
 section button:nth-child(3){--tint:#e0c7ff}
 section button:nth-child(4){--tint:#bdeedf}
 section button:nth-child(5){--tint:#cae8ff}
-section button:last-child{flex-direction:row;gap:8px}
 section svg{width:66%;height:60%;max-height:112px;filter:drop-shadow(0 3px #86325923)}
-section button:last-child svg{width:36%}
 section button[aria-pressed=true]{background:linear-gradient(#fff,var(--tint,#ffd5e2));outline:3px solid #d74785}
 section button[aria-pressed=true]:after{content:"✓";position:absolute;right:5px;top:5px;background:#c23878;color:white;border-radius:50%;font:700 13px/20px system-ui;width:20px}
 button:hover,button:focus-visible{outline:2px solid #ba3671;background:#ffe0ed}
@@ -211,3 +208,4 @@ main .wordmark span:last-child{color:#ffd0e6;-webkit-text-stroke:3px #7c325d;tex
 }
 .ready section{grid-template-rows:repeat(2,minmax(0,1fr));min-height:0}
 .ready section button,.ready section svg{min-height:0}
+
