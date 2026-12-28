@@ -66,6 +66,13 @@ const routes = {
       ctx.waitUntil(caches.default.put(key, response.clone()));
       return response;
     }
+    if (activity && url.pathname==='/api/activity/presence') {
+      const {grant,user}=await discordIdentity(request,env,{reuseMember:true});
+      const {mode,active}=await request.json();
+      if (!user || !grant?.channel || !['cine','poker'].includes(mode)) return new Response(null,{status:403});
+      return directory(env).fetch('https://rooms.internal/presence',{method:'POST',
+        body:JSON.stringify({mode,channel:grant.channel,user:user.id,active})});
+    }
     if (url.pathname === '/api/juegos/salas' && ['GET', 'DELETE'].includes(request.method)) {
       const account = await discordIdentity(request, env, { reuseMember: true });
       if (account.mode !== 'guest' && !account.user) {
@@ -85,7 +92,7 @@ const routes = {
       }
       const listed = await directory(env).fetch('https://rooms.internal/directory');
       const { rooms } = await listed.json();
-      const listings = visibleRooms(rooms.filter(r=>r.mode !== 'karaoke' || Boolean(r.discordVoice) === activity), account);
+      const listings = visibleRooms(rooms.filter(r=>Boolean(r.channel)===activity && (r.mode !== 'karaoke' || Boolean(r.discordVoice) === activity)), account);
       return Response.json({ rooms: listings },
         { headers: { 'Cache-Control': 'private, no-store' } });
     }
@@ -143,7 +150,7 @@ const routes = {
     if (origin && origin !== expectedOrigin) return new Response('Origen inválido.', { status: 403 });
     const invited = url.searchParams.get('sala');
     if (invited !== null && !roomCode.test(invited)) return new Response('Enlace inválido.', { status: 400 });
-    const code = invited ?? btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(9))))
+    let code = invited ?? btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(9))))
       .replaceAll('+', '-').replaceAll('/', '_');
     url.searchParams.set('code', code);
     const account = await discordIdentity(request, env);
@@ -151,14 +158,23 @@ const routes = {
       const unavailable = account.mode === 'unavailable' || account.problem === 'discord';
       return new Response('Se requiere una sesión activa de Discord.', { status: unavailable ? 503 : 401 });
     }
-    const denied = await roomAdmission(request, env, account.user, invited !== null);
+    const denied = await roomAdmission(request, env, account.user, activity || invited !== null);
     if (denied) return denied;
+    const mode=url.searchParams.get('activityMode');
+    if (activity) {
+      if (!account.grant?.channel || !games.has(mode)) return new Response(null,{status:403});
+      const slot=await directory(env).fetch('https://rooms.internal/slot',{method:'POST',
+        body:JSON.stringify({id:account.grant.channel.id,mode,code:invited ? null : code})});
+      code=await slot.text();
+      if (!code || (invited && invited!==code)) return new Response(null,{status:410});
+      url.searchParams.set('code',code);
+    }
     const forwarded = new Request(url, request);
     forwarded.headers.delete('Cookie');
     forwarded.headers.set('x-activity', activity ? '1' : '0');
     forwarded.headers.delete('x-atelier-user');
     forwarded.headers.delete('x-room-grant');
-    if (account.grant) forwarded.headers.set('x-room-grant', JSON.stringify(account.grant));
+    if (account.grant) forwarded.headers.set('x-room-grant', encodeURIComponent(JSON.stringify(account.grant)));
     forwarded.headers.set('x-room-client', account.user?.id ?? request.headers.get('CF-Connecting-IP') ?? 'guest');
     if (account.user) forwarded.headers.set('x-atelier-user', encodeURIComponent(JSON.stringify(account.user)));
     return env.ROOMS.getByName(code).fetch(forwarded);
@@ -344,6 +360,24 @@ export class KaraokeRoom extends DurableObject {
       return response;
     }
     if (url.pathname === '/top-image') return topImage(request, this.ctx.storage, this.ctx.storage.kv.get('room'), discordMode(this.env) === 'guest');
+    if (url.pathname==='/slot') {
+      const {id,mode,code}=await request.json();
+      const key='slot:'+id+':'+mode;
+      const current=this.ctx.storage.kv.get(key);
+      if (request.method==='DELETE') {
+        if (current===code) this.ctx.storage.kv.delete(key);
+        return new Response(null);
+      }
+      if (!current && code) this.ctx.storage.kv.put(key,code);
+      return new Response(current || code);
+    }
+    if (url.pathname==='/presence') {
+      const {mode,channel,user,active}=await request.json();
+      const key='presence:'+mode+':'+channel.id+':'+user;
+      if (active) this.ctx.storage.kv.put(key,{mode,channel,until:Date.now()+35000});
+      else this.ctx.storage.kv.delete(key);
+      return new Response(null);
+    }
     if (url.pathname === '/directory') {
       if (request.method === 'PUT') {
         const { code, summary } = await request.json();
@@ -352,7 +386,14 @@ export class KaraokeRoom extends DurableObject {
         else this.ctx.storage.kv.delete('listing:' + code);
         return new Response(null, { status: 204 });
       }
-      const rooms = [];
+      const live=new Map();
+      for (const [key,{mode,channel,until}] of this.ctx.storage.kv.list({prefix:'presence:'})) {
+        if (until<=Date.now()) { this.ctx.storage.kv.delete(key); continue; }
+        const group=mode+channel.id;
+        if (!live.has(group)) live.set(group,{mode,channel,count:0});
+        live.get(group).count++;
+      }
+      const rooms = [...live.values()];
       for (const [key, summary] of this.ctx.storage.kv.list({ prefix: 'listing:' })) {
         const expired = summary.hostReturnsBy && summary.hostReturnsBy <= Date.now();
         const emptyThinkie = summary.mode === 'thinkie' && summary.count === 0;
@@ -367,7 +408,8 @@ export class KaraokeRoom extends DurableObject {
       code: url.searchParams.get('code'),
       activity: request.headers.get('x-activity') === '1',
       clientKey: request.headers.get('x-room-client'),
-      grant: JSON.parse(request.headers.get('x-room-grant') || 'null'),
+      grant: JSON.parse(decodeURIComponent(request.headers.get('x-room-grant') || 'null')),
+      activityMode: url.searchParams.get('activityMode'),
       checkedAt: Date.now(),
       joining: url.searchParams.has('sala'),
       identity: request.headers.has('x-atelier-user') ?
@@ -606,7 +648,19 @@ export class KaraokeRoom extends DurableObject {
     if (session.id && (!room || this.activeId(room, socket) !== session.id))
       return socket.close(4001, 'Conexión anterior');
     if (!member) {
-      if (session.activity && msg.type === 'create' && !msg.mode) return fail('Elige un juego.');
+      if (room?.channel && (!session.activity || room.channel.id!==session.grant?.channel?.id ||
+          roomMode(room)!==session.activityMode)) return fail('Entra desde el canal de la partida.');
+      if (session.activity) {
+        if (!session.grant?.channel || !games.has(session.activityMode) || (room && !room.channel))
+          return fail('Vuelve a abrir la actividad.');
+        if (msg.type==='create') {
+          Object.assign(msg,{mode:session.activityMode,visibility:'public',password:'',roomTitle:''});
+          if (room) {
+            session.joining=true;
+            Object.assign(msg,{type:'join',code:session.code});
+          }
+        }
+      }
       if (room && roomMode(room)==='karaoke' && Boolean(room.singers)!==Boolean(session.activity))
         return fail(room.singers ? 'Entra desde la actividad de Discord.' : 'Entra desde la web del Atelier.');
       if (room?.excluded?.has(session.identity?.id)) return socket.close(4007, 'Acceso retirado');
@@ -661,7 +715,7 @@ export class KaraokeRoom extends DurableObject {
         const capacity = roomCapacity(room);
         if (room.members.size >= capacity) return fail('La sala está llena (' + capacity + ' personas).');
         if (room.thinkie && room.thinkie.phase !== 'waiting') return fail('La partida ya empezó. Puedes entrar cuando vuelvan a la sala de espera.');
-        if (room.top?.turns || room.drawing?.telephone || (room.stitch && room.stitch.phase !== 'waiting') || (room.contest && room.contest.phase !== 'songs')) return fail('La partida ya empezó. Puedes entrar en una nueva sala.');
+        if (room.top?.turns || room.drawing?.telephone || (room.stitch && room.stitch.phase !== 'waiting') || (room.contest && room.contest.phase !== 'songs')) return fail('La partida ya empezó. Espera a la siguiente ronda.');
       } else {
         if (session.joining || room) return fail('No se pudo crear la sala.');
         const code = session.code;
@@ -669,7 +723,7 @@ export class KaraokeRoom extends DurableObject {
         const title = typeof msg.roomTitle === 'string' ? msg.roomTitle.trim().slice(0, 70) : '';
         const visibility = msg.visibility ?? 'public';
         if (!['public', 'private'].includes(visibility)) return fail('Acceso de sala inválido.');
-        room = { code, title, visibility, sharedVideoControls: msg.sharedVideoControls === true, members: new Map(), queue: [], current: null, playback: null };
+        room = { code, channel:session.activity ? session.grant.channel : undefined, title, visibility, sharedVideoControls: msg.sharedVideoControls === true, members: new Map(), queue: [], current: null, playback: null };
         if (msg.password !== undefined && msg.password !== '') {
           if (typeof msg.password !== 'string' || msg.password.length < 4 || msg.password.length > 64) {
             return fail('La contraseña debe tener entre 4 y 64 caracteres.');
@@ -683,7 +737,8 @@ export class KaraokeRoom extends DurableObject {
         if (msg.mode === 'bingo') {
           const access = await bingoAccess(session.identity?.id, this.env);
           if (!access) return fail('Solo los Plushmakers pueden crear una partida de Bingo.');
-          if (socket.deserializeAttachment()?.id || this.ctx.storage.kv.get('room') || socket.readyState !== WebSocket.OPEN) return;
+          if (socket.deserializeAttachment()?.id || socket.readyState !== WebSocket.OPEN) return;
+          if (this.ctx.storage.kv.get('room')) return fail('Ya se inició Bingo. Pulsa «Unirse a Bingo» de nuevo.');
           room.bingo = createBingo();
           room.bingoItems = access.items;
           room.bingoOrganizer = session.identity.id;
@@ -897,6 +952,9 @@ export class KaraokeRoom extends DurableObject {
   }
 
   async closeRoom(room, closeCode) {
+    if (room.channel) this.ctx.waitUntil(directory(this.env).fetch('https://rooms.internal/slot',{
+      method:'DELETE',body:JSON.stringify({id:room.channel.id,mode:roomMode(room),code:room.code})
+    }));
     const update = this.syncDirectory(room.code, null);
     this.ctx.storage.kv.delete('room');
     for (const prefix of ['telephone:', 'image:', 'video-meta:', 'video-chunk:']) {
@@ -948,3 +1006,4 @@ export class KaraokeRoom extends DurableObject {
     return this.removeMember(socket);
   }
 }
+
