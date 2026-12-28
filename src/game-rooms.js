@@ -25,7 +25,7 @@ export function roomSummary(room) {
   const defaultTitle = drawingMode === 'normal' ? 'Dibujos del Atelier' :
     drawingMode === 'free' ? 'Pizarra compartida' : room.stitch ? 'Unicarta' : room.thinkie ? 'Thinkie' : room.bingo ? 'Bingo' : 'Sala de Karaoke';
   return {
-    code: room.code, visibility: room.visibility ?? 'public',
+    code: room.code, channel:room.channel, visibility: room.visibility ?? 'public',
     mode: roomMode(room), ...(room.singers ? {discordVoice:true} : {}),
     title: room.top?.title || room.title || defaultTitle,
     host: currentHost?.name || originalHost?.name || online[0]?.name,
@@ -137,3 +137,4 @@ export function visibleRooms(rooms, account, now = Date.now()) {
       guestHost: account.mode === 'guest' ? hostMemberId : undefined
     }));
 }
+
