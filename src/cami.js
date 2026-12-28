@@ -20,13 +20,14 @@ export async function camiRoute(request, env, url) {
     return failure('Ruta no disponible.', 404);
   }
 
-  let user;
+  let user,channel;
   if (!publicRead || (publicRead && !path.endsWith('/imagen') && request.headers.has('Cookie'))) {
     const account = await discordIdentity(request, env, { reuseMember: !edit && !path.startsWith('/niveles') && path !== '/roles/editar' });
     if (account.problem === 'discord') {
       return failure('Discord no pudo comprobar tu sesión en este momento.', 503, { retryAfter: account.retryAfter });
     }
     user = account.user;
+    channel=account.grant?.channel?.id;
     if (!user && !publicRead) return failure('Entra con Discord para continuar.', 401);
   }
   if (edit) {
@@ -44,6 +45,7 @@ export async function camiRoute(request, env, url) {
     if (base.protocol !== 'https:' || base.username || base.password) return failure('La conexión con Cami aún no está activada.', 503, { retryable: false });
     const target = new URL(path + url.search, base);
     const headers = new Headers({ Authorization: 'Bearer ' + env.ATELIER_WEB_TOKEN });
+    if (channel && path==='/poker') headers.set('X-Atelier-Channel',channel);
     if (user) headers.set('X-Atelier-User', user.id);
     if (edit && request.headers.has('Content-Type')) headers.set('Content-Type', request.headers.get('Content-Type'));
     const response = await fetch(target, {
@@ -79,4 +81,5 @@ export async function camiRoute(request, env, url) {
     return failure('Cami no está disponible en este momento.', 502);
   }
 }
+
 
