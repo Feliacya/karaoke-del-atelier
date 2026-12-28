@@ -327,7 +327,7 @@ const drawingBoard = (() => {
     showGameResult('drawing-results', view.result, 'likes');
     $('telephone-text').hidden = !textPhase || done;
     $('telephone-label').textContent = phase === 'guess' ? 'Tu interpretación del dibujo' : 'Tu palabra o frase';
-    $('telephone-start').hidden = !waiting || !host();
+    $('telephone-start').hidden = Boolean(discordFrame) || !waiting || !host();
     $('telephone-submit').hidden = !editable;
     $('telephone-next').hidden = !reveal || !host();
     $('telephone-next').textContent = view.book === view.books && view.step === view.steps ? 'Terminar revelación' : 'Siguiente revelación';
@@ -355,7 +355,13 @@ const drawingBoard = (() => {
     }
 
     clearInterval(clockTimer);
-    if (deadline) {
+    if (waiting && discordFrame) {
+      const tick=()=>{
+        title.textContent=view.startAt?'Empezamos en '+Math.max(0,Math.ceil((view.startAt-Date.now()-clockOffset)/1000))+' s':'Esperando a otra persona';
+      };
+      tick();
+      if(view.startAt) clockTimer=setInterval(tick,250);
+    } else if (deadline) {
       const tick = () => {
         const seconds = Math.max(0, Math.ceil((deadline - Date.now() - clockOffset) / 1000));
         clock.textContent = Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0');
@@ -508,3 +514,4 @@ const drawingBoard = (() => {
   $('telephone-submit').onclick = () => send('telephone-submit', { round: turn?.round });
   return { open, disconnect, receive, renderRoom, telephone };
 })();
+
