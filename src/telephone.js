@@ -28,7 +28,7 @@ export function advanceTelephone(room, now, kv) {
 
 export function telephoneView(room, id, kv) {
   const { telephone: game, seconds } = room.drawing;
-  if (!game) return { phase: 'waiting', seconds };
+  if (!game) return { phase: 'waiting', seconds, startAt:room.startAt };
   if (!game.deadline) {
     const count = game.players.length * game.rounds;
     const finished = game.reveal >= count;
@@ -165,3 +165,4 @@ function saveTurn(game, id, mode, text, kv) {
   if (!game.participants.includes(id)) game.participants.push(id);
   return true;
 }
+
