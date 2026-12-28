@@ -8,7 +8,19 @@ const menu = select('main');
 const bar = select('nav');
 const status = select('#status');
 const retry = select('#retry');
-let sdk;
+let sdk,channel,presenceTimer,playing;
+function presence(mode) {
+  if(web) return;
+  const report=(game,active)=>fetch('/api/activity/presence',{method:'POST',
+    body:JSON.stringify({mode:game,active}),keepalive:true}).catch(()=>{});
+  clearInterval(presenceTimer);
+  if(playing) report(playing,false);
+  playing=mode;
+  if(mode) {
+    report(mode,true);
+    presenceTimer=setInterval(()=>report(mode,true),15000);
+  }
+}
 const web=window.top===window && location.origin==='https://atelierdepeluches.com';
 // Keep a landscape stage in Discord's floating player, including the active iframe.
 function fitStage() {
@@ -52,6 +64,7 @@ setInterval(refreshBalance,30000);
 document.addEventListener('visibilitychange',refreshBalance);
 
 function showMenu() {
+  presence(null);
   select('#settings').hidden=true;
   refreshBalance();
   status.textContent='';
@@ -115,6 +128,15 @@ async function start() {
     if (session.status===401) phase='El navegador no conservó la sesión de la actividad';
     if (!session.ok || !(await session.json()).active) throw new Error();
   });
+  await step('Verificando el canal',async()=>{
+    for(let attempt=0;attempt<2;attempt++){
+      const response=await fetch('/api/activity/bind',{method:'POST',credentials:'include',
+        body:JSON.stringify({instanceId:sdk.instanceId})});
+      if(response.ok) { channel=(await response.json()).channel; return; }
+      if(!attempt) await new Promise(resolve=>setTimeout(resolve,750));
+    }
+    throw new Error();
+  },22000);
   profile();
   showMenu();
 }
@@ -137,14 +159,14 @@ for (const button of document.querySelectorAll('[data-game]')) {
   button.onclick=async()=>{
     const game=button.dataset.game;
     const cinema=game==='cine';
-    select('#join').hidden=cinema || game==='poker';
+    select('#join').hidden=!web || cinema || game==='poker';
     const first=!chosen;
     chosen=button;
     for (const tile of document.querySelectorAll('[data-game]')) {
       tile.setAttribute('aria-pressed',String(tile===button));
     }
     select('#game-panel').hidden=false;
-    select('#create').lastChild.textContent=game==='poker'?'Ver mesa de póker':cinema?'Unirse al cine':'Crear '+titleOf(button);
+    select('#create').lastChild.textContent=!web?(cinema?'Unirse al cine':'Unirse a '+titleOf(button)):game==='poker'?'Ver mesa de póker':cinema?'Unirse al cine':'Crear '+titleOf(button);
     status.textContent='';
     select('form').reset();
     select('#invite-error').textContent='';
@@ -158,10 +180,10 @@ for (const button of document.querySelectorAll('[data-game]')) {
     select('#drawing').hidden=game!=='draw';
     select('#ranking').hidden=game!=='tops';
     select('#permission').hidden=true;
-    select('#create').disabled=game==='bingo';
+    select('#create').disabled=web && game==='bingo';
     if (first) showDirectory();
     else select('form').hidden=select('#invite-error').hidden=true;
-    if (game==='bingo') {
+    if (web && game==='bingo') {
       try {
         const access=await fetch('/api/juegos/bingo/permisos',{cache:'no-store',signal:AbortSignal.timeout(8000)});
         const allowed=access.ok && (await access.json()).canCreate===true;
@@ -176,6 +198,11 @@ select('#protect').onchange=()=>{select('#password-wrap').hidden=web || !select(
 select('#kind').onchange=()=>{select('#duration').hidden=select('#kind').value==='free';};
 const settings=select('#settings');
 select('#create').onclick=()=>{
+  if (!web) {
+    const mode=chosen.dataset.game;
+    if (['poker','cine'].includes(mode)) presence(mode);
+    if (mode!=='poker') return openGame(chosen);
+  }
   if (chosen.dataset.game==='cine') return openGame(chosen);
   stopRefresh();
   menu.hidden=true;
@@ -213,7 +240,7 @@ select('#join').onclick=()=>{
 };
 function showDirectory(){
   select('form').hidden=select('#invite-error').hidden=true;
-  select('#directory h2').textContent='Partidas disponibles';
+  select('#directory h2').textContent=web?'Partidas disponibles':'Partidas activas';
   select('#rooms').replaceChildren();
   stopRefresh();
   directory.hidden=false;
@@ -233,7 +260,7 @@ async function refreshRooms() {
     if(!response.ok) throw new Error();
     const {rooms}=await response.json();
     if(id!==generation) return;
-    const visible=availableRooms(rooms);
+    const visible=web?availableRooms(rooms):rooms.filter(room=>room.channel && room.count);
     result.textContent=visible.length?'':'No hay partidas disponibles.';
     list.replaceChildren(...visible.map(room=>{
       const row=document.createElement('div');
@@ -250,6 +277,15 @@ async function refreshRooms() {
       enter.disabled=action.disabled;
       enter.textContent=action.label;
       enter.onclick=()=>openGame(button,room.code,room.locked);
+      if (!web) {
+        const local=room.channel.id===channel.id;
+        label.textContent=game;
+        meta.textContent='#'+room.channel.name+' · '+room.count+(room.capacity?'/'+room.capacity:' en línea');
+        label.append(meta);
+        enter.disabled=!local || (room.capacity && action.disabled);
+        enter.textContent=local?(room.capacity?action.label:'Unirse'):'Otro canal';
+        enter.onclick=()=>{ if(local){button.click();select('#create').click();} };
+      }
       const icon=button.querySelector("svg").cloneNode(true);
       row.append(icon,label,enter);
       return row;
@@ -319,7 +355,13 @@ function openGame(button,code=null,locked=false) {
     };
   }
   frame.entered=()=>{bar.hidden=true;};
-  frame.leaveGame=()=>select('#home').click();
+  frame.leaveGame=message=>{
+    select('#home').click();
+    if(message) {
+      select('#permission').hidden=false;
+      select('#permission').textContent=message;
+    }
+  };
   settings.hidden=true;
   document.body.append(frame);
   select('#home').onclick=()=>{
@@ -338,6 +380,7 @@ start().catch(error=>{
   status.textContent=reason+' · '+phase+detail;
   retry.hidden=false;
 });
+
 
 
 
