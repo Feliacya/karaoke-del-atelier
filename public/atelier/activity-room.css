@@ -190,3 +190,9 @@ html.activity .games-page #bingo[data-phase=playing] :is(#bingo-prize-title,.bin
 }
 html.activity .games-page #bingo .bingo-ticket #bingo-ticket-last{color:var(--plum)}
 html:root .embedded #curtain :is(h1,h2,p,small){color:var(--plum);text-shadow:none}
+
+
+html:root body.games-page #notice {
+  background:#492039;color:#fff9fd;border:1px solid #ffabd2;
+  text-shadow:none;box-shadow:0 5px 18px #42173138;
+}

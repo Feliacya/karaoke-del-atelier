@@ -159,14 +159,17 @@ for (const button of document.querySelectorAll('[data-game]')) {
   button.onclick=async()=>{
     const game=button.dataset.game;
     const cinema=game==='cine';
-    select('#join').hidden=!web || cinema || game==='poker';
+    const drawing=!web && game==='draw';
+    select('#join').hidden=(!web && !drawing) || cinema || game==='poker';
+    select('#join').lastChild.textContent=drawing?'Pizarra libre':'Con enlace';
+    select('#join b').hidden=drawing;
     const first=!chosen;
     chosen=button;
     for (const tile of document.querySelectorAll('[data-game]')) {
       tile.setAttribute('aria-pressed',String(tile===button));
     }
     select('#game-panel').hidden=false;
-    select('#create').lastChild.textContent=!web?(cinema?'Unirse al cine':'Unirse a '+titleOf(button)):game==='poker'?'Ver mesa de póker':cinema?'Unirse al cine':'Crear '+titleOf(button);
+    select('#create').lastChild.textContent=drawing?'Teléfono':!web?(cinema?'Unirse al cine':'Unirse a '+titleOf(button)):game==='poker'?'Ver mesa de póker':cinema?'Unirse al cine':'Crear '+titleOf(button);
     status.textContent='';
     select('form').reset();
     select('#invite-error').textContent='';
@@ -201,6 +204,7 @@ select('#create').onclick=()=>{
   if (!web) {
     const mode=chosen.dataset.game;
     if (['poker','cine'].includes(mode)) presence(mode);
+    if (mode==='draw') select('#kind').value='normal';
     if (mode!=='poker') return openGame(chosen);
   }
   if (chosen.dataset.game==='cine') return openGame(chosen);
@@ -235,6 +239,11 @@ select('#confirm-create').onclick=()=>{
   openGame(chosen);
 };
 select('#join').onclick=()=>{
+  if (!web) {
+    if(chosen.dataset.game!=='draw') return;
+    select('#kind').value='free';
+    return openGame(chosen);
+  }
   select('form').hidden=select('#invite-error').hidden=false;
   select('form input').focus();
 };
@@ -279,12 +288,12 @@ async function refreshRooms() {
       enter.onclick=()=>openGame(button,room.code,room.locked);
       if (!web) {
         const local=room.channel.id===channel.id;
-        label.textContent=game;
+        label.textContent=room.mode==='draw'?(room.drawingMode==='free'?'Pizarra libre':'Teléfono'):game;
         meta.textContent='#'+room.channel.name+' · '+room.count+(room.capacity?'/'+room.capacity:' en línea');
         label.append(meta);
         enter.disabled=!local || (room.capacity && action.disabled);
         enter.textContent=local?(room.capacity?action.label:'Unirse'):'Otro canal';
-        enter.onclick=()=>{ if(local){button.click();select('#create').click();} };
+        enter.onclick=()=>{ if(local){button.click();select(room.drawingMode==='free'?'#join':'#create').click();} };
       }
       const icon=button.querySelector("svg").cloneNode(true);
       row.append(icon,label,enter);
@@ -380,6 +389,7 @@ start().catch(error=>{
   status.textContent=reason+' · '+phase+detail;
   retry.hidden=false;
 });
+
 
 
 

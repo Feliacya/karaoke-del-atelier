@@ -170,7 +170,7 @@ function connect(resume) {
   $('enter').disabled = true;
   socket = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') +
     location.host + '/live?' + new URLSearchParams({
-      ...(roomCode ? {sala:roomCode} : {}), ...(discordFrame ? {activityMode:selectedMode} : {})
+      ...(roomCode ? {sala:roomCode} : {}), ...(discordFrame ? {activityMode:selectedMode,...(selectedMode==='draw'?{drawingMode:$('drawing-mode').value}:{})} : {})
     }));
   const connection = socket;
   let joined = false;
@@ -1777,4 +1777,5 @@ $('mic').onclick = () => {
   if (capture) stopMicrophone();
   return openMic(true);
 };
+
 

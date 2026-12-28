@@ -35,7 +35,7 @@ const lessons=[
   ['Cómo se reparte','Primero se apuesta con dos cartas privadas. Después salen tres comunes (flop), una cuarta (turn) y la última (river). Hay una ronda de apuestas en cada paso.'],
   ['Tu turno','Pasar cuesta cero. Igualar añade lo que te falta para alcanzar la apuesta actual. Retirarte te deja fuera de esta mano y pierdes solo lo ya apostado.'],
   ['Apostar o subir','El número indica tu apuesta total en esta ronda. Si pusiste 20 y subes a 60, añades 40. Todo coloca el máximo en el campo. Pulsa Apostar o Subir a para confirmar.'],
-  ['Botones y tiempo','Eliges desde 100 botones hasta todo tu saldo. Si apuestas todo y otros ponen más, solo juegas por la parte que cubriste. Dos personas ponen las ciegas de 10 y 20 automáticamente. Tienes 35 segundos por turno. Si se acaba el tiempo, pasas si es gratis o te retiras.'],
+  ['Botones y tiempo','Cada mano reserva 100 botones. Si los superas, confirma cuánto añadir de tu saldo al apostar o igualar. Si apuestas todo y otros ponen más, solo juegas por la parte que cubriste. Dos personas ponen las ciegas de 10 y 20 automáticamente. Tienes 35 segundos por turno. Si se acaba el tiempo, pasas si es gratis o te retiras.'],
   ['Al final','Recuperas lo que no apostaste y tu parte del bote si ganaste. En empate se reparte. Si dos jugadores tienen la misma pareja, las demás cartas de su mejor mano pueden desempatar.']
 ];
 
@@ -51,10 +51,9 @@ export function openPoker(close){
     </div>
     <div class="pk-info" role="status">Conectando con Cami…</div>
     <div class="pk-controls"></div><div class="pk-error" role="alert"></div>
-    <dialog><h2>Sentarte a jugar</h2><p></p>
-      <div class="pk-buy"><label>Botones para esta mano<input required type="number" inputmode="numeric" step="1"></label><button class="pk-max">Todo mi saldo</button><div class="pk-limit"></div></div>
+    <dialog><h2>Confirmar acción</h2><p></p>
       <p>Ciegas de 10 y 20. Tienes 35 segundos por turno. Si no respondes, pasas o te retiras si hay una apuesta. Salir del menú no detiene la mano.</p>
-      <button class="pk-no">Cancelar</button> <button class="pk-yes primary">Reservar entrada</button>
+      <button class="pk-no">Cancelar</button> <button class="pk-yes primary">Confirmar</button>
     </dialog>
     <dialog class="pk-book" aria-labelledby="pk-heading">
       <div class="pk-book-head"><h2 id="pk-heading"></h2><button class="pk-return">Volver a la mesa</button></div>
@@ -63,7 +62,7 @@ export function openPoker(close){
   document.body.append(root);
   const $=s=>root.querySelector(s);
   const controls=$('.pk-controls'), dialog=$('dialog');
-  let confirmExit=false, reading=false;
+  let confirmAction=null, reading=false;
   let state, timer, pending=false, ended=false, deadline=0, generation=0;
   const button=(label,action,cls='')=>{
     const btn=el('button',cls,label);
@@ -109,21 +108,6 @@ export function openPoker(close){
   $('.pk-hands').onclick=()=>help(true);
   $('.pk-learn').onclick=()=>help(false);
   $('.pk-return').onclick=()=>book.close();
-  const buy=$('.pk-buy input');
-  $('.pk-max').onclick=()=>{buy.value=buy.max;};
-  function chooseEntry(s){
-    confirmExit=false;
-    $('.pk-buy').hidden=false;
-    buy.min=s.entry;
-    buy.max=s.balance;
-    buy.value=s.entry;
-    $('dialog h2').textContent=s.phase==='end'?'¿Otra mano?':'Elige tu entrada';
-    $('dialog p').textContent='Disponible: '+fmt(s.balance)+' botones. Puedes perder toda tu entrada.'+
-      (s.phase==='end'?' Si nadie más confirma, recuperas la reserva.':'');
-    $('.pk-yes').textContent='Reservar entrada';
-    dialog.showModal();
-    showTime();
-  }
   function animateTable(s,previous){
     if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
     const stage=$('.pk-effects'),seats=[...root.querySelectorAll('.pk-seat')];
@@ -205,8 +189,7 @@ export function openPoker(close){
     const me=state?.players.find(p=>p.me);
     if(state?.reserved || (me && state.phase==='waiting')) return update('leave',null,true);
     if(me && !me.fold && state.phase!=='end'){
-      confirmExit=true;
-      $('.pk-buy').hidden=true;
+      confirmAction=exit;
       $('dialog h2').textContent='¿Volver a Juegos?';
       $('dialog p').textContent='Tu mano seguirá activa aunque salgas. Puedes regresar desde Póker.';
       $('.pk-yes').textContent='Volver a Juegos';
@@ -216,17 +199,12 @@ export function openPoker(close){
   };
   $('.pk-no').onclick=()=>dialog.close();
   $('.pk-yes').onclick=()=>{
-    if(!confirmExit&&!buy.reportValidity())return;
     dialog.close();
-    if(confirmExit)exit();else update('join');
+    confirmAction?.();
   };
   function showTime(){
     if(!state)return;
     const left=Math.max(0,Math.ceil((deadline-Date.now())/1000));
-    if(dialog.open&&!confirmExit){
-      $('.pk-limit').textContent='Mínimo '+fmt(state.entry)+(state.phase==='end'?' · Revancha en '+left+' s':'');
-      if(state.phase==='end'&&!left){dialog.close();update();}
-    }
     if(book.open){
       const me=state.players.find(p=>p.me);
       const turn=state.players[state.turn]?.me;
@@ -273,7 +251,7 @@ export function openPoker(close){
       }
       if(!waiting) {
         const net=(p.award||0)-p.spent;
-        const tag=done?(net>0?'+':'')+fmt(net)+' neto':p.fold?'Retiro':p.spent===(p.entry??s.entry)?'Todo dentro':p.bet?'Apuesta '+fmt(p.bet):'';
+        const tag=done?(net>0?'+':'')+fmt(net)+' neto':p.fold?'Retiro':p.allin?'Todo dentro':p.bet?'Apuesta '+fmt(p.bet):'';
         if(tag) seat.append(el('span','pk-tag',tag));
       }
       seats.append(seat);
@@ -283,7 +261,7 @@ export function openPoker(close){
       info.textContent=me?(ps.length>1?'Reparto automático al terminar la cuenta atrás.':'Esperando rival. Si nadie entra, recuperas tu entrada.'):'Mesa pública · Ciegas 10 / 20 · Una mano por entrada';
       if(me) button('Salir y recuperar '+fmt(me.entry??s.entry),()=>update('leave'));
       else if(ps.length<6){
-        const join=button('Sentarme · Desde '+fmt(s.entry)+' botones',()=>chooseEntry(s),'primary');
+        const join=button('Jugar · '+fmt(s.entry)+' botones',()=>update('join'),'primary');
         join.disabled=s.balance<s.entry;
         if(join.disabled) info.textContent='Saldo insuficiente. Puedes mirar la mesa gratis.';
       }else info.textContent='Mesa completa · Estás mirando';
@@ -292,22 +270,31 @@ export function openPoker(close){
       controls.textContent=me?'Apostaste '+fmt(me.spent)+' · Cobraste '+fmt(me.award||0)+' · Neto '+((me.award||0)>me.spent?'+':'')+fmt((me.award||0)-me.spent):'';
       if(s.reserved)button('Cancelar · Recuperar '+fmt(s.reserved),()=>update('leave'));
       else if(s.ready<6){
-        const again=button('Jugar otra · '+s.ready+'/6',()=>chooseEntry(s),'primary');
+        const again=button('Jugar otra · '+fmt(s.entry)+' botones',()=>update('join'),'primary');
         again.disabled=s.balance<s.entry;
         if(again.disabled)again.textContent='Saldo insuficiente';
       }
       if(s.reserved) info.textContent+=' · '+s.ready+' para la revancha';
 
     }else if(mine===s.turn){
-      const available=(me.entry??s.entry)-me.spent, due=Math.min(available,s.price-me.bet), cap=available+me.bet;
+      const reserved=(me.entry??s.entry)-me.spent, available=reserved+(me.extra||0), due=Math.min(available,s.price-me.bet), cap=available+me.bet;
+      const wager=(action,target)=>{
+        const extra=target-me.bet-reserved;
+        if(extra<=0) return update(action,target);
+        confirmAction=()=>update(action,target);
+        $('dialog h2').textContent='¿Apostar '+fmt(target-me.bet)+' botones?';
+        $('dialog p').textContent='Usarás '+fmt(reserved)+' de la mesa y '+fmt(extra)+' adicionales de tu saldo.';
+        $('.pk-yes').textContent='Confirmar apuesta';
+        dialog.showModal();
+      };
       info.textContent='Tu turno · '+(due?'Igualar cuesta '+fmt(due)+' botones':'Puedes pasar gratis');
       button('Retirarme',()=>update('fold'));
-      button(due?(due===available?'Todo · ':'Igualar ')+fmt(due):'Pasar',()=>update('call'),'primary');
+      button(due?(due===available?'Todo · ':'Igualar ')+fmt(due):'Pasar',()=>wager('call',me.bet+due),'primary');
       if(s.price<cap && s.canRaise!==false){
         const input=el('input','');
         input.required=true;input.type='number';input.min=Math.min(cap,s.price+s.step);input.max=cap;input.value=input.min;
         input.setAttribute('aria-label','Apuesta total de esta ronda');
-        button(s.price?'Subir a':'Apostar',()=>{if(input.reportValidity())update('raise',input.valueAsNumber);});
+        button(s.price?'Subir a':'Apostar',()=>{if(input.reportValidity())wager('raise',input.valueAsNumber);});
         controls.append(input);
         button('Todo',()=>{input.value=cap;input.focus();});
       }
@@ -327,7 +314,7 @@ export function openPoker(close){
     if(action){pending=true;root.classList.add('sending');}
     try{
       const res=await fetch('/api/cami/poker',{cache:'no-store',signal:AbortSignal.timeout(10000),
-        ...(action?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action,target,revision:state.revision,entry:action==='join'?buy.valueAsNumber:undefined,replay:state.replay})}:{})});
+        ...(action?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action,target,revision:state.revision,entry:action==='join'?100:undefined,replay:state.replay})}:{})});
       const data=await res.json();
       if(ended||id!==generation)return;
       if(!res.ok) throw new Error(data.error||'No se pudo actualizar la mesa.');
@@ -351,4 +338,5 @@ export function openPoker(close){
   let tick=0;
   timer=setInterval(()=>{showTime();if(++tick%2===0 || (state?.phase==='end' && Date.now()>=deadline))update();},1000);
 }
+
 

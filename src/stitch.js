@@ -90,7 +90,7 @@ export function advanceStitch(room, now) {
     if (!deal(room, now, true)) room.stitch = {phase:'waiting', turn:game.turn, autoStart:true};
     return true;
   }
-  if (game?.autoStart) return deal(room, now, true);
+  if (game?.autoStart && !room.channel) return deal(room, now, true);
   if (game?.phase !== 'playing') return false;
   const remaining = game.order.filter(id => room.members.has(id));
   for (const id of game.order) {
@@ -235,7 +235,7 @@ export function stitchView(room, id) {
     canDraw: canPlay && game.drawn === undefined,
     penalty: game.penalty,
     afterDraw: canPlay && game.drawn !== undefined,
-    restartAt: game.restartAt,
+    startAt: room.startAt, restartAt: game.restartAt,
     playedOut: game.playedOut,
     result: game.result?.map(({ discordId, ...player }) => player),
     top: game.pile?.at(-1), order: game.order ?? [],
@@ -243,3 +243,4 @@ export function stitchView(room, id) {
     hand: hand.map(card => ({ ...card, playable: canPlay && (game.drawn === undefined || card.id === game.drawn) && fits(game, card) }))
   };
 }
+
