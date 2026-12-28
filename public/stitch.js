@@ -53,6 +53,10 @@ function stitchCard(card, playable) {
 }
 
 function updateStitchClock() {
+  if (stitchTurn?.startAt) {
+    const left=Math.max(0,Math.ceil((stitchTurn.startAt-Date.now()-clockOffset)/1000));
+    $('stitch-status').textContent='Reparto en '+left+' s';
+  }
   const timer = $('stitch-next');
   if (timer && stitchTurn?.restartAt) {
     const left = Math.max(0, Math.ceil((stitchTurn.restartAt - Date.now() - clockOffset)/1000));
@@ -341,7 +345,7 @@ function renderStitch(view) {
     'Fin de partida' :
     !view.deadline ? 'Esperando a que vuelva otro jugador' :
       view.active === self ? 'Tu turno' : 'Turno de ' + playerName(view.active);
-  $('stitch-start').hidden = !waiting || !host();
+  $('stitch-start').hidden = Boolean(discordFrame) || !waiting || !host();
   $('stitch-start').disabled = present < 2;
   $('stitch-board').hidden = waiting;
   if (!waiting) renderStitchSeats(members, view);
@@ -444,7 +448,7 @@ function renderStitch(view) {
   }
   clearInterval(stitchClock);
   updateStitchClock();
-  if (view.deadline || view.restartAt) stitchClock = setInterval(updateStitchClock, 250);
+  if (view.startAt || view.deadline || view.restartAt) stitchClock = setInterval(updateStitchClock, 250);
 }
 
 for (const [id, [name, symbol]] of Object.entries(stitchColors)) {
@@ -500,3 +504,4 @@ $('stitch').addEventListener('keydown', event => {
     stitchTools.focus();
   }
 });
+
