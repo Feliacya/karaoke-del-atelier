@@ -110,7 +110,7 @@ function rememberSession(message) {
   if (!message.code || !message.token) return;
   roomCode = message.code;
   const url = new URL('/juegos', location.origin);
-  url.searchParams.set('sala', roomCode);
+  if (!discordFrame) url.searchParams.set('sala', roomCode);
   if (message.mode !== 'karaoke' || message.discordVoice) url.searchParams.set('modo', message.mode);
   if (message.karaokeMode) url.searchParams.set('karaoke', message.karaokeMode);
   history.replaceState(null, '', url);
@@ -169,7 +169,9 @@ function connect(resume) {
   resumeSession = resume;
   $('enter').disabled = true;
   socket = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') +
-    location.host + '/live' + (roomCode ? '?sala=' + encodeURIComponent(roomCode) : ''));
+    location.host + '/live?' + new URLSearchParams({
+      ...(roomCode ? {sala:roomCode} : {}), ...(discordFrame ? {activityMode:selectedMode} : {})
+    }));
   const connection = socket;
   let joined = false;
   let lastMessageAt = Date.now();
@@ -228,6 +230,7 @@ function connect(resume) {
       return;
     }
     if (msg.type === 'error') {
+      if (!self && discordFrame?.leaveGame) return discordFrame.leaveGame(msg.message);
       notice(msg.message);
       if (!self) {
         if (roomCode && /contraseña/.test(msg.message)) {
@@ -374,6 +377,10 @@ function connect(resume) {
     stopMicrophone();
     suspendTopPlayer();
     if (moderation.open) moderation.close('cancel');
+    if (discordFrame?.leaveGame && [4001,4002,4004,4005,4006,4007].includes(event.code)) {
+      forgetSession(roomCode);
+      return discordFrame.leaveGame(event.code===4006?'Vuelve a abrir la actividad para renovar tu sesión.':'');
+    }
     if (event.code === 4007) {
       forgetSession(roomCode);
       location.replace('/juegos?conexion=expulsion');
@@ -406,6 +413,7 @@ function connect(resume) {
     if (event.code === 4000) return;
     const previous = readSession(roomCode) || resumeSession;
     if (!previous) {
+      if (discordFrame?.leaveGame) return discordFrame.leaveGame('No se pudo conectar. Inténtalo de nuevo.');
       notice('No se pudo conectar con la sala.');
       return;
     }
@@ -417,6 +425,7 @@ function connect(resume) {
       setTimeout(() => { if (socket === connection) connect(previous); }, delay);
     } else {
       forgetSession(roomCode);
+      if (discordFrame?.leaveGame) return discordFrame.leaveGame();
       location.replace(location.href);
     }
   };
@@ -481,7 +490,11 @@ function launchActivityRoom() {
       return true;
     }
   }
-  $('entry').requestSubmit();
+  if (discordFrame) {
+    preferredName=gameAccount?.name;
+    if(selectedMode==='karaoke') unlockAudio();
+    connect(null);
+  } else $('entry').requestSubmit();
   return true;
 }
 
@@ -534,6 +547,7 @@ async function prepareGameAccount() {
     }
     $('entry').hidden = false;
     if (user && launchActivityRoom()) return;
+    if (discordFrame?.leaveGame) return discordFrame.leaveGame();
     $('room-directory').hidden = false;
     refreshRooms();
     lobbyTimer = setInterval(() => {
@@ -1763,3 +1777,4 @@ $('mic').onclick = () => {
   if (capture) stopMicrophone();
   return openMic(true);
 };
+
