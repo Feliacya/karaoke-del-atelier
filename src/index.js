@@ -1,3 +1,4 @@
+import { startActivity } from './activity-start.js';
 import { singingTurn } from './singing.js';
 import { activityRoute } from './activity.js';
 import { cinemaRoute } from './cinema-route.js';
@@ -164,7 +165,7 @@ const routes = {
     if (activity) {
       if (!account.grant?.channel || !games.has(mode)) return new Response(null,{status:403});
       const slot=await directory(env).fetch('https://rooms.internal/slot',{method:'POST',
-        body:JSON.stringify({id:account.grant.channel.id,mode,code:invited ? null : code})});
+        body:JSON.stringify({id:account.grant.channel.id,mode:mode==='draw' && url.searchParams.get('drawingMode')==='free'?'draw-free':mode,code:invited ? null : code})});
       code=await slot.text();
       if (!code || (invited && invited!==code)) return new Response(null,{status:410});
       url.searchParams.set('code',code);
@@ -410,6 +411,7 @@ export class KaraokeRoom extends DurableObject {
       clientKey: request.headers.get('x-room-client'),
       grant: JSON.parse(decodeURIComponent(request.headers.get('x-room-grant') || 'null')),
       activityMode: url.searchParams.get('activityMode'),
+      drawingMode:url.searchParams.get('drawingMode')==='free'?'free':'normal',
       checkedAt: Date.now(),
       joining: url.searchParams.has('sala'),
       identity: request.headers.has('x-atelier-user') ?
@@ -469,6 +471,7 @@ export class KaraokeRoom extends DurableObject {
     if (room.contest?.deadline) deadlines.push(room.contest.deadline);
     if (room.bingo?.closesAt) deadlines.push(room.bingo.closesAt);
     if (room.bingo?.deadline) deadlines.push(room.bingo.deadline);
+    if (room.startAt) deadlines.push(room.startAt);
     if (room.stitch?.restartAt) deadlines.push(room.stitch.restartAt);
     if (room.stitch?.deadline) deadlines.push(room.stitch.deadline);
     if (room.thinkie?.deadline) deadlines.push(room.thinkie.deadline);
@@ -490,6 +493,7 @@ export class KaraokeRoom extends DurableObject {
     }
     advanceBingo(room, now);
     advanceStitch(room, now);
+    startActivity(room, now, this.ctx.storage.kv);
     advanceThinkie(room, now);
     expireKaraoke(room, now);
     this.ctx.storage.kv.put('room', room);
@@ -649,12 +653,12 @@ export class KaraokeRoom extends DurableObject {
       return socket.close(4001, 'Conexión anterior');
     if (!member) {
       if (room?.channel && (!session.activity || room.channel.id!==session.grant?.channel?.id ||
-          roomMode(room)!==session.activityMode)) return fail('Entra desde el canal de la partida.');
+          roomMode(room)!==session.activityMode || (room.drawing && room.drawing.mode!==session.drawingMode))) return fail('Entra desde el canal de la partida.');
       if (session.activity) {
         if (!session.grant?.channel || !games.has(session.activityMode) || (room && !room.channel))
           return fail('Vuelve a abrir la actividad.');
         if (msg.type==='create') {
-          Object.assign(msg,{mode:session.activityMode,visibility:'public',password:'',roomTitle:''});
+          Object.assign(msg,{mode:session.activityMode,drawingMode:session.drawingMode,visibility:'public',password:'',roomTitle:''});
           if (room) {
             session.joining=true;
             Object.assign(msg,{type:'join',code:session.code});
@@ -813,6 +817,7 @@ export class KaraokeRoom extends DurableObject {
     }
     if (room.drawing?.mode === 'normal') {
       const reply = update => send(socket, update);
+      if (room.channel && msg.type==='telephone-start') return;
       if (telephoneInput(room, member, msg, this.ctx.storage.kv, now, fail, reply)) return broadcast(room);
       return;
     }
@@ -833,6 +838,7 @@ export class KaraokeRoom extends DurableObject {
       return broadcast(room);
     }
     if (room.stitch) {
+      if (room.channel && msg.type==='stitch-start') return;
       if (stitchInput(room, member, msg, now)) return broadcast(room);
       return;
     }
@@ -953,7 +959,7 @@ export class KaraokeRoom extends DurableObject {
 
   async closeRoom(room, closeCode) {
     if (room.channel) this.ctx.waitUntil(directory(this.env).fetch('https://rooms.internal/slot',{
-      method:'DELETE',body:JSON.stringify({id:room.channel.id,mode:roomMode(room),code:room.code})
+      method:'DELETE',body:JSON.stringify({id:room.channel.id,mode:room.drawing?.mode==='free'?'draw-free':roomMode(room),code:room.code})
     }));
     const update = this.syncDirectory(room.code, null);
     this.ctx.storage.kv.delete('room');
@@ -1006,4 +1012,5 @@ export class KaraokeRoom extends DurableObject {
     return this.removeMember(socket);
   }
 }
+
 
