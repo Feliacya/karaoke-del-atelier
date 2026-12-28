@@ -169,3 +169,24 @@ html.activity .games-page #bingo-result .bingo-nearby{background:#fff7fa;color:v
   html:root .games-page :is(.game-podium,.podium-others) li:nth-child(n){padding:7px;gap:3px}
   html:root .games-page .game-podium .avatar{width:28px;height:28px}
 }
+
+
+/* Keep the light panels readable without changing the ink on playing pieces. */
+html.activity .games-page :is(.room-head,.rail,#top-prepare,.drawing-tools,#karaoke-queue) :is(h1,h2,h3,label,small),
+html.activity .games-page #bingo:not([data-phase=playing]) :is(h1,h2,h3,label,#bingo-countdown,#bingo-ticket-last){
+  color:var(--plum);text-shadow:none;
+}
+html.activity .games-page .room-head a.secondary,
+html.activity .games-page #bingo :is(.bingo-prize-row,.bingo-ticket){
+  color:var(--plum);background:var(--blush);text-shadow:none;
+}
+html.activity .games-page :is(#top-curtain,.contest-draw,#video-title),
+html.activity .games-page #bingo[data-phase=playing] :is(.bingo-prize-line,.bingo-board-panel,.bingo-stage){
+  --ink:#fffafd;--muted:#f6d9ea;color:var(--ink);background-color:#54213e;
+}
+html.activity .games-page #top-curtain p,
+html.activity .games-page #bingo[data-phase=playing] :is(#bingo-prize-title,.bingo-panel-heading h2){
+  color:#fffafd;text-shadow:none;
+}
+html.activity .games-page #bingo .bingo-ticket #bingo-ticket-last{color:var(--plum)}
+html:root .embedded #curtain :is(h1,h2,p,small){color:var(--plum);text-shadow:none}
