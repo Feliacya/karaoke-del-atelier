@@ -122,8 +122,28 @@ export async function activityGrant(request, internal, env) {
   if (discordMode(env) !== 'discord') return false;
   const grant = await unseal(cookie(request, 'atelier-cine'), env);
   if (grant?.kind !== 'cinema' || !snowflake.test(grant.id) || !grant.sid || !(grant.exp > Date.now())) return false;
-  activitySessions.set(internal, {id:grant.sid, userId:grant.id, exp:grant.exp});
+  activitySessions.set(internal, {channel:grant.channel, id:grant.sid, userId:grant.id, exp:grant.exp});
   return true;
+}
+export async function bindActivity(request, internal, env) {
+  const session=activitySessions.get(internal);
+  const {instanceId}=(await internal.json().catch(()=>null)) || {};
+  if (typeof instanceId!=='string' || !/^[a-zA-Z0-9_-]{1,128}$/.test(instanceId)) return json({},400);
+  const read=async path=>{
+    const res=await fetch(api+path,{headers:{Authorization:'Bot '+env.DISCORD_BOT_TOKEN},signal:AbortSignal.timeout(4500)});
+    return res.ok ? res.json() : null;
+  };
+  const instance=await read('/applications/'+env.DISCORD_CLIENT_ID+'/activity-instances/'+instanceId);
+  const id=instance?.location?.channel_id;
+  if (!snowflake.test(id) || instance.location.guild_id!==env.DISCORD_GUILD_ID ||
+      !instance.users?.includes(session.userId)) return json({},403);
+  const info=await read('/channels/'+id).catch(()=>null);
+  const channel={id,name:info?.name || id};
+  const token=await seal({kind:'cinema',id:session.userId,sid:session.id,exp:session.exp,channel},env);
+  const response=json({channel});
+  response.headers.set('Set-Cookie','atelier-cine='+token+'; Domain='+env.DISCORD_CLIENT_ID+
+    '.discordsays.com; Path=/; Secure; HttpOnly; SameSite=None; Partitioned; Max-Age='+Math.floor((session.exp-Date.now())/1000));
+  return response;
 }
 async function loginGrant(request, env) {
   if (activitySessions.has(request)) return activitySessions.get(request);
@@ -328,3 +348,4 @@ export async function cinemaViewer(request, env) {
   if (grant?.kind === 'cinema' && snowflake.test(grant.id)) return grant.id;
   return null;
 }
+
