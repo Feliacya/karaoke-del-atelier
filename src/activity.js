@@ -1,6 +1,7 @@
-import { activityGrant } from './discord.js';
+import { activityGrant, bindActivity } from './discord.js';
 
 const endpoints = new Map([
+  ['/api/activity/bind',['POST']], ['/api/activity/presence',['POST']],
   ['/api/session',['GET']], ['/api/cami/saldo',['GET']], ['/api/cami/poker',['GET','POST']], ['/api/juegos/salas',['GET','DELETE']],
   ['/api/juegos/bingo/permisos',['GET']], ['/api/juegos/estado-premios',['GET']],
   ['/api/juegos/imagen',['GET','POST']], ['/api/juegos/video',['GET','POST']], ['/live',['GET']]
@@ -28,6 +29,8 @@ export async function activityRoute(request,env,url,dispatch) {
     // Only embedded game documents share the Activity backdrop.
     return new HTMLRewriter().on('head',{
       element(head) {
+        head.append('<style>#private-room-tools,#thinkie-share,#thinkie-share-link{display:none!important}</style>',{html:true});
+        if(path==='/thinkie-escenario' || ['thinkie','stitch'].includes(url.searchParams.get('modo'))) return;
         head.append('<link rel="stylesheet" href="/atelier/activity-room.css">',{html:true});
       }
     }).transform(response);
@@ -40,6 +43,7 @@ export async function activityRoute(request,env,url,dispatch) {
   url.pathname=path;
   const internal=new Request(url,request);
   if (!await activityGrant(request,internal,env)) return Response.json({error:'Vuelve a abrir la actividad.'},{status:401});
+  if (path==='/api/activity/bind') return bindActivity(request,internal,env);
   // Membership was just verified at login. Avoid a second member lookup and
   // a guild-wide roles request just to verify the partitioned cookie.
   if (path==='/api/session' && url.searchParams.get('check')==='1')
@@ -48,6 +52,7 @@ export async function activityRoute(request,env,url,dispatch) {
   internal.headers.set('Origin',url.origin);
   return dispatch(internal);
 }
+
 
 
 
